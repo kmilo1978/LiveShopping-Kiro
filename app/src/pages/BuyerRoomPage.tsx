@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ShoppingBag, Volume2, VolumeX, MessageCircle, ArrowUp, Share2, X, CheckCircle2, Sparkles, Clock, ShieldCheck, Heart, Users } from "lucide-react";
+import { ShoppingBag, Volume2, VolumeX, MessageCircle, ArrowUp, Share2, X, CheckCircle2, Sparkles, Clock, ShieldCheck, Heart, Users, Instagram, Facebook, Youtube, Mail, MapPin } from "lucide-react";
 import { formatCOP, type Product } from "../data/store";
 import { useStore } from "../data/StoreContext";
 
@@ -67,11 +67,34 @@ export function BuyerRoomPage() {
   })();
 
   const extraSettings = (() => {
+    const defaults = {
+      legalName: "Mi tienda S.A.S.",
+      taxId: "901.234.567-8",
+      whatsapp: "+57 300 000 0000",
+      email: "hola@mitienda.co",
+      customDomain: "",
+      instagram: "@mitienda",
+      tiktok: "@mitienda",
+      facebook: "facebook.com/mitienda",
+      youtube: "youtube.com/@mitienda",
+    };
     try {
       const saved = localStorage.getItem("mi_tienda_extra_settings_v1");
-      return saved ? JSON.parse(saved) : {};
+      if (!saved) return defaults;
+      const parsed = JSON.parse(saved);
+      return {
+        legalName: parsed.legalName || defaults.legalName,
+        taxId: parsed.taxId || defaults.taxId,
+        whatsapp: parsed.whatsapp || defaults.whatsapp,
+        email: parsed.email || defaults.email,
+        customDomain: parsed.customDomain || defaults.customDomain,
+        instagram: parsed.instagram || defaults.instagram,
+        tiktok: parsed.tiktok || defaults.tiktok,
+        facebook: parsed.facebook || defaults.facebook,
+        youtube: parsed.youtube || defaults.youtube,
+      };
     } catch {
-      return {};
+      return defaults;
     }
   })();
 
@@ -1288,6 +1311,83 @@ export function BuyerRoomPage() {
                     >
                       Volver al video
                     </button>
+                  </div>
+
+                  {/* Información comercial, NIT, contacto y redes sociales */}
+                  <div className="w-full pt-3 mt-1 border-t border-[#E3E3E3] flex flex-col items-center gap-2 text-[11.5px] text-[#565656]">
+                    <p className="font-semibold text-[#141414] tabular-nums">
+                      {extraSettings.legalName} · NIT {extraSettings.taxId}
+                    </p>
+                    <p className="inline-flex items-center gap-1 text-center">
+                      <MapPin className="w-3.5 h-3.5 shrink-0" />
+                      <span>{storeInfo.pickupAddress}</span>
+                    </p>
+                    <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+                      <a href={`mailto:${extraSettings.email}`} className="inline-flex items-center gap-1 hover:text-[#141414]">
+                        <Mail className="w-3 h-3" /> {extraSettings.email}
+                      </a>
+                      <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-[#141414] tabular-nums">
+                        <MessageCircle className="w-3 h-3" /> {extraSettings.whatsapp}
+                      </a>
+                    </div>
+                    <p className="text-[11px]">{livePrefs.businessHours ?? "Lun–Sáb · 9:00 a. m. a 6:00 p. m."}</p>
+                    <div className="flex items-center justify-center gap-2 pt-1">
+                      {extraSettings.instagram && (
+                        <a
+                          href={extraSettings.instagram.startsWith("http") ? extraSettings.instagram : `https://instagram.com/${extraSettings.instagram.replace(/^@/, "")}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label="Instagram"
+                          className="w-8 h-8 rounded-full border border-[#E3E3E3] bg-white text-[#141414] inline-flex items-center justify-center hover:bg-[#EBEBEB]"
+                        >
+                          <Instagram className="w-3.5 h-3.5" />
+                        </a>
+                      )}
+                      {extraSettings.tiktok && (
+                        <a
+                          href={extraSettings.tiktok.startsWith("http") ? extraSettings.tiktok : `https://tiktok.com/@${extraSettings.tiktok.replace(/^@/, "")}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label="TikTok"
+                          className="w-8 h-8 rounded-full border border-[#E3E3E3] bg-white text-[#141414] inline-flex items-center justify-center hover:bg-[#EBEBEB]"
+                        >
+                          <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 fill-current" aria-hidden="true">
+                            <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 0 0-.79-.05A6.34 6.34 0 0 0 3.15 15a6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V8.76a8.26 8.26 0 0 0 4.76 1.5V6.81a4.84 4.84 0 0 1-1-.12Z" />
+                          </svg>
+                        </a>
+                      )}
+                      {extraSettings.facebook && (
+                        <a
+                          href={extraSettings.facebook.startsWith("http") ? extraSettings.facebook : `https://${extraSettings.facebook}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label="Facebook"
+                          className="w-8 h-8 rounded-full border border-[#E3E3E3] bg-white text-[#141414] inline-flex items-center justify-center hover:bg-[#EBEBEB]"
+                        >
+                          <Facebook className="w-3.5 h-3.5" />
+                        </a>
+                      )}
+                      {extraSettings.youtube && (
+                        <a
+                          href={extraSettings.youtube.startsWith("http") ? extraSettings.youtube : `https://${extraSettings.youtube}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label="YouTube"
+                          className="w-8 h-8 rounded-full border border-[#E3E3E3] bg-white text-[#141414] inline-flex items-center justify-center hover:bg-[#EBEBEB]"
+                        >
+                          <Youtube className="w-3.5 h-3.5" />
+                        </a>
+                      )}
+                      <a
+                        href={whatsappHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="WhatsApp"
+                        className="w-8 h-8 rounded-full border border-[#E3E3E3] bg-white text-[#141414] inline-flex items-center justify-center hover:bg-[#EBEBEB]"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
                   </div>
                 </div>
               )}
