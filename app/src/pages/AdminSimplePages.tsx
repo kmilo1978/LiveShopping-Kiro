@@ -1150,6 +1150,42 @@ export function SettingsPage() {
             className="min-h-[44px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]"
           />
         </div>
+        <div className="grid sm:grid-cols-2 gap-4 pt-2 border-t border-[#E3E3E3]">
+          <div className="flex flex-col gap-1">
+            <label className="text-[13px] font-medium text-[#565656]">Razón social</label>
+            <input placeholder="Ej. Essentials Store S.A.S." className="min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[13px] font-medium text-[#565656]">NIT / RUT</label>
+            <input placeholder="Ej. 901.234.567-8" className="min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px] tabular-nums" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[13px] font-medium text-[#565656]">WhatsApp comercial</label>
+            <input placeholder="+57 300 000 0000" className="min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[13px] font-medium text-[#565656]">Correo comercial</label>
+            <input type="email" placeholder="hola@mitienda.co" className="min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
+          </div>
+        </div>
+        <div className="grid sm:grid-cols-2 gap-3 pt-2 border-t border-[#E3E3E3]">
+          <div className="flex flex-col gap-1">
+            <label className="text-[12px] font-medium text-[#565656]">Instagram</label>
+            <input placeholder="@mitienda" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[12px] font-medium text-[#565656]">TikTok</label>
+            <input placeholder="@mitienda" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[12px] font-medium text-[#565656]">Facebook</label>
+            <input placeholder="facebook.com/mitienda" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[12px] font-medium text-[#565656]">YouTube</label>
+            <input placeholder="youtube.com/@mitienda" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
+          </div>
+        </div>
       </div>
 
       {/* Personalizar el en vivo */}
