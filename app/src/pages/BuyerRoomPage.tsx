@@ -112,19 +112,20 @@ export function BuyerRoomPage() {
     ];
   })();
   const [elapsedSec, setElapsedSec] = useState(0);
-  const [dismissedBannerKey, setDismissedBannerKey] = useState<string>("");
+  const [dismissedBannerIds, setDismissedBannerIds] = useState<string[]>([]);
   useEffect(() => {
     const t = setInterval(() => setElapsedSec((s) => s + 1), 1000);
     return () => clearInterval(t);
   }, []);
   const activeBanner = bannerList.find((b) => {
+    if (dismissedBannerIds.includes(b.id)) return false;
     const start = Math.max(0, Number(b.startSec) || 0);
     const dur = Math.max(3, Number(b.durationSec) || 12);
     const cycle = Math.max(start + dur + 18, 35);
     const pos = bannerList.length === 1 && b.id === "demo-banner-live10" ? elapsedSec % cycle : elapsedSec;
     return pos >= start && pos < start + dur;
   }) ?? null;
-  const visibleBanner = activeBanner && `${activeBanner.id}-${Math.floor(elapsedSec / 35)}` !== dismissedBannerKey ? activeBanner : null;
+  const visibleBanner = activeBanner;
 
   const extraSettings = (() => {
     const defaults = {
@@ -526,9 +527,10 @@ export function BuyerRoomPage() {
                   )}
                   <button
                     type="button"
-                    onClick={() => setDismissedBannerKey(`${visibleBanner.id}-${Math.floor(elapsedSec / 35)}`)}
+                    onClick={() => setDismissedBannerIds((prev) => (prev.includes(visibleBanner.id) ? prev : [...prev, visibleBanner.id]))}
                     aria-label="Cerrar banner"
-                    className="w-6 h-6 rounded-full inline-flex items-center justify-center text-[#565656] hover:bg-[#EBEBEB] shrink-0"
+                    title="Cerrar banner"
+                    className="w-7 h-7 rounded-full inline-flex items-center justify-center bg-[#F6F6F6] border border-[#E3E3E3] text-[#141414] hover:bg-[#EBEBEB] shrink-0"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
