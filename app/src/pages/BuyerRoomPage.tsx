@@ -224,16 +224,25 @@ export function BuyerRoomPage() {
   const [formError, setFormError] = useState("");
   const [likes, setLikes] = useState(124);
   const [liked, setLiked] = useState(false);
-  const [hearts, setHearts] = useState<number[]>([]);
+  const [hearts, setHearts] = useState<Array<{ id: number; color: string; drift: number; size: number; tilt: number }>>([]);
+
+  function spawnHeart() {
+    const palette = ["#EF4444", "#F43F5E", "#FB7185", "#E11D48", "#FFFFFF"];
+    const id = Date.now() + Math.random();
+    const color = palette[Math.floor(Math.random() * palette.length)];
+    const drift = Math.round((Math.random() - 0.5) * 48);
+    const size = 18 + Math.round(Math.random() * 8);
+    const tilt = Math.round((Math.random() - 0.5) * 26);
+    setHearts((prev) => [...prev.slice(-10), { id, color, drift, size, tilt }]);
+    setTimeout(() => setHearts((prev) => prev.filter((h) => h.id !== id)), 2150);
+  }
 
   // Simular corazones flotantes y "Me gusta" entrando durante el demo
   useEffect(() => {
     const t = setInterval(() => {
-      const id = Date.now() + Math.random();
-      setHearts((prev) => [...prev.slice(-6), id]);
+      spawnHeart();
       setLikes((n) => n + 1);
-      setTimeout(() => setHearts((prev) => prev.filter((h) => h !== id)), 1100);
-    }, 2600);
+    }, 1800);
     return () => clearInterval(t);
   }, []);
   const [toast, setToast] = useState<string>("");
@@ -569,9 +578,20 @@ export function BuyerRoomPage() {
                 </div>
               )}
               {/* Botón de corazón con animación flotante */}
-              <div className="pointer-events-none absolute right-2 bottom-[104px] w-8 h-28" aria-hidden="true">
-                {hearts.map((id) => (
-                  <Heart key={id} className="absolute bottom-0 right-1 w-5 h-5 fill-white text-white animate-float-heart" />
+              <div className="pointer-events-none absolute right-1 bottom-[98px] w-14 h-44 overflow-visible" aria-hidden="true">
+                {hearts.map((h) => (
+                  <Heart
+                    key={h.id}
+                    className="absolute bottom-0 right-3 animate-float-heart"
+                    style={{
+                      width: `${h.size}px`,
+                      height: `${h.size}px`,
+                      fill: h.color,
+                      color: h.color,
+                      ["--drift" as string]: `${h.drift}px`,
+                      ["--tilt" as string]: `${h.tilt}deg`,
+                    }}
+                  />
                 ))}
               </div>
               <button
@@ -579,14 +599,12 @@ export function BuyerRoomPage() {
                 onClick={() => {
                   setLiked(true);
                   setLikes((n) => n + 1);
-                  const id = Date.now() + Math.random();
-                  setHearts((prev) => [...prev.slice(-6), id]);
-                  setTimeout(() => setHearts((prev) => prev.filter((h) => h !== id)), 1100);
+                  spawnHeart();
                 }}
                 aria-label="Me gusta"
-                className="absolute right-0 bottom-[56px] w-[42px] h-[42px] rounded-full bg-[#141414]/65 backdrop-blur-sm border border-white/20 text-white inline-flex flex-col items-center justify-center hover:scale-105 transition-transform"
+                className="absolute right-0 bottom-[56px] w-[42px] h-[42px] rounded-full bg-[#141414]/75 backdrop-blur-sm border border-white/25 text-white inline-flex items-center justify-center hover:scale-105 active:scale-95 transition-transform shadow-md"
               >
-                <Heart className={`w-5 h-5 ${liked ? "fill-white text-white" : "text-white"}`} />
+                <Heart className={`w-5 h-5 ${liked ? "fill-[#EF4444] text-[#EF4444]" : "text-white"}`} />
               </button>
               <div
                 ref={commentsBoxRef}
