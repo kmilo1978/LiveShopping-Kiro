@@ -510,6 +510,7 @@ export function BuyerRoomPage() {
               onClick={() => setShowComments((v) => !v)}
               aria-label={showComments ? "Ocultar comentarios" : "Mostrar comentarios"}
               className="w-[34px] h-[34px] sm:w-[40px] sm:h-[40px] rounded-full bg-[#141414]/70 backdrop-blur-sm text-white inline-flex items-center justify-center"
+              style={{ color: "#FFFFFF" }}
             >
               <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
@@ -518,6 +519,7 @@ export function BuyerRoomPage() {
               onClick={() => setMuted((m) => !m)}
               aria-label={muted ? "Activar sonido" : "Silenciar"}
               className="w-[34px] h-[34px] sm:w-[40px] sm:h-[40px] rounded-full bg-[#141414]/70 backdrop-blur-sm text-white inline-flex items-center justify-center"
+              style={{ color: "#FFFFFF" }}
             >
               {muted ? <VolumeX className="w-4 h-4 sm:w-5 sm:h-5" /> : <Volume2 className="w-4 h-4 sm:w-5 sm:h-5" />}
             </button>
@@ -526,6 +528,7 @@ export function BuyerRoomPage() {
               onClick={() => setSheet("cart")}
               aria-label="Abrir carrito"
               className="relative w-[34px] h-[34px] sm:w-[40px] sm:h-[40px] rounded-full bg-[#141414]/70 backdrop-blur-sm text-white inline-flex items-center justify-center"
+              style={{ color: "#FFFFFF" }}
             >
               <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
               <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] sm:min-w-[18px] sm:h-[18px] px-1 rounded-full bg-white text-[#141414] text-[9.5px] sm:text-[10px] font-bold inline-flex items-center justify-center tabular-nums">
@@ -573,7 +576,7 @@ export function BuyerRoomPage() {
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center min-h-[28px] px-2.5 text-[11px] font-semibold text-white whitespace-nowrap"
-                        style={{ backgroundColor: ctaBg, borderRadius: ctaRadius }}
+                        style={{ backgroundColor: ctaBg, color: "#FFFFFF", borderRadius: ctaRadius }}
                       >
                         {visibleBanner.ctaText}
                       </a>
@@ -582,7 +585,7 @@ export function BuyerRoomPage() {
                         type="button"
                         onClick={() => setSheet("cart")}
                         className="inline-flex items-center min-h-[28px] px-2.5 text-[11px] font-semibold text-white whitespace-nowrap"
-                        style={{ backgroundColor: ctaBg, borderRadius: ctaRadius }}
+                        style={{ backgroundColor: ctaBg, color: "#FFFFFF", borderRadius: ctaRadius }}
                       >
                         {visibleBanner.ctaText}
                       </button>
@@ -620,6 +623,7 @@ export function BuyerRoomPage() {
                     type="button"
                     onClick={() => setSheet("size")}
                     className="min-h-[28px] px-3 rounded-full bg-white text-[#141414] text-[12px] font-semibold hover:bg-[#EBEBEB]"
+                    style={{ backgroundColor: "#FFFFFF", color: "#141414" }}
                   >
                     Ver &gt;
                   </button>
@@ -731,6 +735,7 @@ export function BuyerRoomPage() {
                   type="button"
                   aria-label="Compartir"
                   className="w-[40px] h-[40px] rounded-full bg-white/15 text-white inline-flex items-center justify-center shrink-0"
+                  style={{ color: "#FFFFFF" }}
                 >
                   <Share2 className="w-4 h-4" />
                 </button>
@@ -767,7 +772,7 @@ export function BuyerRoomPage() {
               type="button"
               onClick={() => setSheet("size")}
               className="min-h-[44px] px-4 text-white text-[14px] font-medium shrink-0"
-              style={{ backgroundColor: ctaBg, borderRadius: ctaRadius }}
+              style={{ backgroundColor: ctaBg, color: "#FFFFFF", borderRadius: ctaRadius }}
             >
               {livePrefs.buyButtonText || "Comprar"}
             </button>
@@ -863,6 +868,7 @@ export function BuyerRoomPage() {
                               ? "bg-[#141414] text-white border-[#141414]"
                               : "bg-[#F6F6F6] text-[#141414] border-[#E3E3E3] hover:bg-[#EBEBEB]"
                           }`}
+                          style={selectedColor === color ? { backgroundColor: "#141414", color: "#FFFFFF", borderColor: "#141414" } : { backgroundColor: "#F6F6F6", color: "#141414" }}
                         >
                           {color}
                         </button>
@@ -887,6 +893,7 @@ export function BuyerRoomPage() {
                               ? "bg-[#141414] text-white border-[#141414]"
                               : "bg-[#F6F6F6] text-[#141414] border-[#E3E3E3] hover:bg-[#EBEBEB]"
                           } disabled:opacity-40 disabled:line-through`}
+                          style={selectedSize === v.size ? { backgroundColor: "#141414", color: "#FFFFFF", borderColor: "#141414" } : { backgroundColor: "#F6F6F6", color: "#141414" }}
                         >
                           {v.size}
                         </button>
@@ -925,7 +932,7 @@ export function BuyerRoomPage() {
                       setSheet("cart");
                     }}
                     className="w-full min-h-[48px] text-white text-[15px] font-semibold tabular-nums"
-                    style={{ backgroundColor: ctaBg, borderRadius: ctaRadius }}
+                    style={{ backgroundColor: ctaBg, color: "#FFFFFF", borderRadius: ctaRadius }}
                   >
                     {livePrefs.buyButtonText || "Comprar ahora"} · {formatCOP(activeProduct.priceCOP * qty)}
                   </button>
@@ -1131,7 +1138,7 @@ export function BuyerRoomPage() {
                     type="button"
                     onClick={() => setSheet("datos")}
                     className="w-full min-h-[48px] text-white text-[15px] font-semibold tabular-nums"
-                    style={{ backgroundColor: ctaBg, borderRadius: ctaRadius }}
+                    style={{ backgroundColor: ctaBg, color: "#FFFFFF", borderRadius: ctaRadius }}
                   >
                     Continuar · {formatCOP(total)}
                   </button>
@@ -1298,7 +1305,7 @@ export function BuyerRoomPage() {
                         setSheet("pago");
                       }}
                       className="flex-1 min-h-[48px] text-white text-[14px] font-semibold tabular-nums"
-                      style={{ backgroundColor: ctaBg, borderRadius: ctaRadius }}
+                      style={{ backgroundColor: ctaBg, color: "#FFFFFF", borderRadius: ctaRadius }}
                     >
                       Elegir cómo pagar · {formatCOP(total)}
                     </button>
@@ -1402,7 +1409,7 @@ export function BuyerRoomPage() {
                         setSheet("resultado");
                       }}
                       className="flex-1 min-h-[48px] text-white text-[14px] font-semibold tabular-nums"
-                      style={{ backgroundColor: ctaBg, borderRadius: ctaRadius }}
+                      style={{ backgroundColor: ctaBg, color: "#FFFFFF", borderRadius: ctaRadius }}
                     >
                       Simular pago · {formatCOP(total)}
                     </button>
@@ -1517,7 +1524,7 @@ export function BuyerRoomPage() {
                           setSheet("pago");
                         }}
                         className="min-h-[36px] px-3 text-white text-[12px] font-medium shrink-0"
-                        style={{ backgroundColor: ctaBg, borderRadius: ctaRadius }}
+                        style={{ backgroundColor: ctaBg, color: "#FFFFFF", borderRadius: ctaRadius }}
                       >
                         Agregar
                       </button>
