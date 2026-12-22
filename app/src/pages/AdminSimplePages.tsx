@@ -1267,6 +1267,105 @@ export function SettingsPage() {
             />
           </label>
           <label className="inline-flex items-center justify-between gap-3 cursor-pointer min-h-[40px]">
+            <span className="text-[14px]">Activar botón flotante de WhatsApp</span>
+            <input
+              type="checkbox"
+              checked={livePrefs.showWhatsappFloat ?? true}
+              onChange={(e) => updatePref({ showWhatsappFloat: e.target.checked })}
+              className="w-5 h-5 accent-[#141414]"
+            />
+          </label>
+          <div className="grid sm:grid-cols-2 gap-3 pt-2 border-t border-[#E3E3E3]">
+            <div className="flex flex-col gap-1">
+              <label className="text-[12px] font-medium text-[#565656]">Horarios de atención</label>
+              <input
+                value={livePrefs.businessHours ?? "Lun–Sáb · 9:00 a. m. a 6:00 p. m."}
+                onChange={(e) => updatePref({ businessHours: e.target.value })}
+                className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]"
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-[12px] font-medium text-[#565656]">Favicon (PNG / SVG / ICO)</label>
+              <label className="inline-flex items-center justify-center min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6] text-[13px] font-medium cursor-pointer hover:bg-[#EBEBEB]">
+                {livePrefs.favicon ? "Favicon cargado" : "Subir favicon"}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (!f) return;
+                    const r = new FileReader();
+                    r.onload = () => updatePref({ favicon: String(r.result || "") });
+                    r.readAsDataURL(f);
+                  }}
+                />
+              </label>
+            </div>
+          </div>
+
+          {/* Identidad visual: colores, tipografía, estilo de botones y vista previa */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-[#E3E3E3]">
+            <label className="flex flex-col gap-1 text-[12px] text-[#565656]">
+              Color primario
+              <input type="color" value={livePrefs.primaryColor ?? "#141414"} onChange={(e) => updatePref({ primaryColor: e.target.value })} className="w-full h-9 rounded-[6px] border border-[#E3E3E3] cursor-pointer" />
+            </label>
+            <label className="flex flex-col gap-1 text-[12px] text-[#565656]">
+              Color secundario
+              <input type="color" value={livePrefs.secondaryColor ?? "#EBEBEB"} onChange={(e) => updatePref({ secondaryColor: e.target.value })} className="w-full h-9 rounded-[6px] border border-[#E3E3E3] cursor-pointer" />
+            </label>
+            <label className="flex flex-col gap-1 text-[12px] text-[#565656]">
+              Color de fondo
+              <input type="color" value={livePrefs.bgColor ?? "#F6F6F6"} onChange={(e) => updatePref({ bgColor: e.target.value })} className="w-full h-9 rounded-[6px] border border-[#E3E3E3] cursor-pointer" />
+            </label>
+            <label className="flex flex-col gap-1 text-[12px] text-[#565656]">
+              Botón de compra
+              <input type="color" value={livePrefs.ctaColor ?? "#141414"} onChange={(e) => updatePref({ ctaColor: e.target.value })} className="w-full h-9 rounded-[6px] border border-[#E3E3E3] cursor-pointer" />
+            </label>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1">
+              <label className="text-[12px] font-medium text-[#565656]">Tipografía</label>
+              <select value={livePrefs.fontFamily ?? "Inter"} onChange={(e) => updatePref({ fontFamily: e.target.value })} className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]">
+                <option value="Inter">Inter</option>
+                <option value="System UI">System UI</option>
+                <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
+                <option value="DM Sans">DM Sans</option>
+              </select>
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-[12px] font-medium text-[#565656]">Estilo de botones</label>
+              <select value={livePrefs.buttonStyle ?? "rounded"} onChange={(e) => updatePref({ buttonStyle: e.target.value })} className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]">
+                <option value="rounded">Redondeados (8 px)</option>
+                <option value="pill">Píldora (9999 px)</option>
+                <option value="square">Rectos (2 px)</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-[10px] border border-[#E3E3E3]" style={{ backgroundColor: livePrefs.bgColor ?? "#F6F6F6", fontFamily: livePrefs.fontFamily ?? "Inter" }}>
+            <div className="flex items-center gap-3">
+              <span className="text-[13px] font-semibold" style={{ color: livePrefs.primaryColor ?? "#141414" }}>Vista previa</span>
+              <button
+                type="button"
+                className="px-4 py-2 text-[13px] font-semibold text-white"
+                style={{
+                  backgroundColor: livePrefs.ctaColor ?? "#141414",
+                  borderRadius: livePrefs.buttonStyle === "pill" ? "9999px" : livePrefs.buttonStyle === "square" ? "2px" : "8px",
+                }}
+              >
+                {livePrefs.buyButtonText || "Comprar ahora"}
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => updatePref({ primaryColor: "#141414", secondaryColor: "#EBEBEB", bgColor: "#F6F6F6", ctaColor: "#141414", fontFamily: "Inter", buttonStyle: "rounded" })}
+              className="text-[12px] font-medium underline text-[#565656] hover:text-[#141414]"
+            >
+              Restablecer diseño predeterminado
+            </button>
+          </div>
+          <label className="inline-flex items-center justify-between gap-3 cursor-pointer min-h-[40px]">
             <span className="text-[14px]">Mostrar contador de oferta en el live</span>
             <input
               type="checkbox"
