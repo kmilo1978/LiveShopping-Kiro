@@ -119,12 +119,37 @@ export function BuyerRoomPage() {
   const capItem: Product = products[2] ?? products[0];
 
   const [sheet, setSheet] = useState<Sheet>(openCartParam ? "cart" : "none");
-  const [selectedSize, setSelectedSize] = useState("M");
-  const [selectedColor, setSelectedColor] = useState("Blanco");
-  const [qty, setQty] = useState(1);
-  const [upgradedToPremium, setUpgradedToPremium] = useState(false);
-  const [addedCap, setAddedCap] = useState(false);
-  const [cartCount, setCartCount] = useState(openCartParam ? 1 : 0);
+  const [selectedSize, setSelectedSize] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("mi_tienda_cart_v1") || "{}").selectedSize || "M"; } catch { return "M"; }
+  });
+  const [selectedColor, setSelectedColor] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("mi_tienda_cart_v1") || "{}").selectedColor || "Blanco"; } catch { return "Blanco"; }
+  });
+  const [qty, setQty] = useState(() => {
+    try { return Number(JSON.parse(localStorage.getItem("mi_tienda_cart_v1") || "{}").qty) || 1; } catch { return 1; }
+  });
+  const [upgradedToPremium, setUpgradedToPremium] = useState(() => {
+    try { return Boolean(JSON.parse(localStorage.getItem("mi_tienda_cart_v1") || "{}").upgradedToPremium); } catch { return false; }
+  });
+  const [addedCap, setAddedCap] = useState(() => {
+    try { return Boolean(JSON.parse(localStorage.getItem("mi_tienda_cart_v1") || "{}").addedCap); } catch { return false; }
+  });
+  const [cartCount, setCartCount] = useState(() => {
+    try {
+      const saved = Number(JSON.parse(localStorage.getItem("mi_tienda_cart_v1") || "{}").cartCount);
+      if (saved > 0) return saved;
+    } catch { /* ignore */ }
+    return openCartParam ? 1 : 0;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        "mi_tienda_cart_v1",
+        JSON.stringify({ selectedSize, selectedColor, qty, upgradedToPremium, addedCap, cartCount })
+      );
+    } catch { /* ignore */ }
+  }, [selectedSize, selectedColor, qty, upgradedToPremium, addedCap, cartCount]);
 
   const [reserveSec, setReserveSec] = useState((Number(livePrefs.reserveMinutes) || 15) * 60);
   useEffect(() => {
