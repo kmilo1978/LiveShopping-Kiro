@@ -475,42 +475,42 @@ export function BuyerRoomPage() {
           </div>
         </header>
 
-        {/* Banner programable desde /configuracion (aparece en X segundos y se oculta solo) */}
-        {visibleBanner && (
-          <div
-            className="relative z-10 mx-auto mt-2 px-4 flex justify-center animate-sheet-up"
-            style={{ width: visibleBanner.width || "100%", maxWidth: "100%" }}
-          >
-            <div
-              className="w-full rounded-[10px] bg-white/95 backdrop-blur-sm border border-[#E3E3E3] px-3 flex items-center justify-between gap-2 overflow-hidden shadow-md"
-              style={{ height: `${Number(visibleBanner.height) || 44}px` }}
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                {visibleBanner.image && (
-                  <img src={visibleBanner.image} alt={visibleBanner.title} className="h-full w-auto object-cover rounded-[4px]" />
-                )}
-                <span className="text-[12px] font-semibold text-[#141414] truncate">{visibleBanner.title}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setDismissedBannerKey(`${visibleBanner.id}-${Math.floor(elapsedSec / 35)}`)}
-                aria-label="Cerrar banner"
-                className="w-6 h-6 rounded-full inline-flex items-center justify-center text-[#565656] hover:bg-[#EBEBEB] shrink-0"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Zona inferior: Comentarios tipo TikTok + Tarjeta fija de producto */}
+        {/* Zona inferior: Banner seguro + Comentarios tipo TikTok + Tarjeta fija de producto */}
         <div
-          className="relative z-10 px-4 pt-12 pb-4 flex flex-col gap-3"
+          className="relative z-10 px-4 pt-12 pb-4 flex flex-col gap-2.5"
           style={{
             background:
               "linear-gradient(to top, rgba(20,20,20,0.92) 0%, rgba(20,20,20,0.58) 58%, rgba(20,20,20,0) 100%)",
           }}
         >
+          {/* Banner programable desde /configuracion (zona baja para no tapar la cara) */}
+          {visibleBanner && sheet === "none" && (
+            <div
+              className="mx-auto flex justify-center animate-sheet-up"
+              style={{ width: visibleBanner.width || "100%", maxWidth: "100%" }}
+            >
+              <div
+                className="w-full rounded-[10px] bg-white/95 backdrop-blur-sm border border-[#E3E3E3] px-3 flex items-center justify-between gap-2 overflow-hidden shadow-md"
+                style={{ height: `${Math.min(52, Math.max(36, Number(visibleBanner.height) || 40))}px` }}
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  {visibleBanner.image && (
+                    <img src={visibleBanner.image} alt={visibleBanner.title} className="h-full w-auto object-cover rounded-[4px]" />
+                  )}
+                  <span className="text-[12px] font-semibold text-[#141414] truncate">{visibleBanner.title}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDismissedBannerKey(`${visibleBanner.id}-${Math.floor(elapsedSec / 35)}`)}
+                  aria-label="Cerrar banner"
+                  className="w-6 h-6 rounded-full inline-flex items-center justify-center text-[#565656] hover:bg-[#EBEBEB] shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
           {showComments && sheet === "none" && (
             <div className="relative flex flex-col gap-2">
               {/* Contador flotante de oferta en vivo (personalizable desde /configuracion) */}
