@@ -1,17 +1,47 @@
-import { useState, type FormEvent } from "react";
-import { Trash2 } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { Trash2, Pencil } from "lucide-react";
 import { useStore } from "../data/StoreContext";
+import { formatCOP } from "../data/store";
+
+interface OfferRule {
+  id: string;
+  name: string;
+  desc: string;
+  priceCOP: number;
+  productId: string;
+  active: boolean;
+}
+
+const DEFAULT_RULES: OfferRule[] = [
+  { id: "upsell", name: "Upsell: Básica → Premium", desc: "Sustituye la prenda conservando talla.", priceCOP: 30000, productId: "cam-02", active: true },
+  { id: "bump", name: "Order bump: Gorra Negra", desc: "Complemento discreto en Paso 1.", priceCOP: 39900, productId: "gor-01", active: true },
+  { id: "bundle", name: "Bundle: Premium + Gorra", desc: "Precio especial en combo.", priceCOP: 119900, productId: "cam-02", active: true },
+  { id: "post", name: "Upsell poscompra", desc: "Oferta opcional en confirmación, pago separado.", priceCOP: 39900, productId: "gor-01", active: false },
+];
 
 export function OffersPage() {
-  const { coupons, setCoupon, removeCoupon } = useStore();
+  const { products, coupons, setCoupon, removeCoupon } = useStore();
   const [newCode, setNewCode] = useState("");
   const [newPct, setNewPct] = useState("10");
-  const [rules, setRules] = useState([
-    { id: "upsell", name: "Upsell: Básica → Premium", desc: "Sustituye la prenda conservando talla (+ $30.000).", active: true },
-    { id: "bump", name: "Order bump: Gorra Negra", desc: "Complemento discreto en Paso 1 (+ $39.900).", active: true },
-    { id: "bundle", name: "Bundle: Premium + Gorra", desc: "Precio especial $119.900 (ahorro $19.900).", active: true },
-    { id: "post", name: "Upsell poscompra", desc: "Oferta opcional en confirmación, pago separado.", active: false },
-  ]);
+  const [openRuleId, setOpenRuleId] = useState<string | null>(null);
+  const [rules, setRules] = useState<OfferRule[]>(() => {
+    try {
+      const saved = localStorage.getItem("mi_tienda_offers_v1");
+      return saved ? JSON.parse(saved) : DEFAULT_RULES;
+    } catch {
+      return DEFAULT_RULES;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("mi_tienda_offers_v1", JSON.stringify(rules));
+    } catch { /* ignore */ }
+  }, [rules]);
+
+  function updateRule(id: string, patch: Partial<OfferRule>) {
+    setRules((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  }
 
   function handleAddCoupon(e: FormEvent) {
     e.preventDefault();
@@ -25,27 +55,86 @@ export function OffersPage() {
     <div className="flex flex-col gap-5 max-w-[820px]">
       <div>
         <h1 className="text-[26px] leading-[32px] font-semibold tracking-[-0.02em]">Ofertas y cupones</h1>
-        <p className="text-[13px] text-[#565656]">Reglas comerciales para aumentar el ticket promedio sin cargos ocultos.</p>
+        <p className="text-[13px] text-[#565656]">Edita cada regla comercial, su precio y producto vinculado.</p>
       </div>
 
-      {/* Mecánicas de oferta */}
+      {/* Mecánicas de oferta editables */}
       <div className="bg-white border border-[#E3E3E3] rounded-[12px] overflow-hidden divide-y divide-[#E3E3E3]">
-        {rules.map((r) => (
-          <label key={r.id} className="flex items-center justify-between gap-4 p-4 cursor-pointer hover:bg-[#F6F6F6]">
-            <div>
-              <p className="text-[14px] font-semibold">{r.name}</p>
-              <p className="text-[13px] text-[#565656]">{r.desc}</p>
+        {rules.map((r) => {
+          const isOpen = openRuleId === r.id;
+          return (
+            <div key={r.id} className="p-4 flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-4">
+                <label className="flex items-center gap-3 cursor-pointer min-w-0">
+                  <input
+                    type="checkbox"
+                    checked={r.active}
+                    onChange={() => updateRule(r.id, { active: !r.active })}
+                    className="w-5 h-5 accent-[#141414] shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <p className="text-[14px] font-semibold truncate">{r.name}</p>
+                    <p className="text-[13px] text-[#565656] truncate">
+                      {r.desc} · <strong className="text-[#141414] tabular-nums">{formatCOP(r.priceCOP)}</strong>
+                    </p>
+                  </div>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setOpenRuleId(isOpen ? null : r.id)}
+                  className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[12px] font-medium hover:bg-[#EBEBEB] shrink-0"
+                >
+                  <Pencil className="w-3.5 h-3.5" /> {isOpen ? "Cerrar" : "Editar"}
+                </button>
+              </div>
+
+              {isOpen && (
+                <div className="grid sm:grid-cols-2 gap-3 pt-3 border-t border-[#E3E3E3]">
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[12px] font-medium text-[#565656]">Nombre de la oferta</label>
+                    <input
+                      value={r.name}
+                      onChange={(e) => updateRule(r.id, { name: e.target.value })}
+                      className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[12px] font-medium text-[#565656]">Precio / diferencia (COP)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={r.priceCOP}
+                      onChange={(e) => updateRule(r.id, { priceCOP: Math.max(0, Number(e.target.value) || 0) })}
+                      className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px] tabular-nums"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[12px] font-medium text-[#565656]">Producto vinculado</label>
+                    <select
+                      value={r.productId}
+                      onChange={(e) => updateRule(r.id, { productId: e.target.value })}
+                      className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]"
+                    >
+                      {products.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} ({formatCOP(p.priceCOP)})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[12px] font-medium text-[#565656]">Descripción corta</label>
+                    <input
+                      value={r.desc}
+                      onChange={(e) => updateRule(r.id, { desc: e.target.value })}
+                      className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
-            <input
-              type="checkbox"
-              checked={r.active}
-              onChange={() =>
-                setRules((prev) => prev.map((x) => (x.id === r.id ? { ...x, active: !x.active } : x)))
-              }
-              className="w-5 h-5 accent-[#141414] shrink-0"
-            />
-          </label>
-        ))}
+          );
+        })}
       </div>
 
       {/* Cupones */}
