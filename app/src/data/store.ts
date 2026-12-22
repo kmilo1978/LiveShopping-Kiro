@@ -36,6 +36,7 @@ export const STORE_INFO = {
   name: "Mi tienda",
   pickupAddress: "Cra. 13 #63-21, Local 104 · Chapinero, Bogotá",
   timezone: "America/Bogota",
+  logo: "/images/demo-logo.svg",
 };
 
 export const PRODUCTS: Product[] = [

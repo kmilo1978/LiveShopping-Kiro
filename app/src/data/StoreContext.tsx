@@ -46,7 +46,11 @@ const StoreContext = createContext<StoreContextValue | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const saved = loadSaved();
-  const [storeInfo, setStoreInfo] = useState<StoreInfo>(saved?.storeInfo ?? DEFAULT_STORE_INFO);
+  const [storeInfo, setStoreInfo] = useState<StoreInfo>(() =>
+    saved?.storeInfo
+      ? { ...DEFAULT_STORE_INFO, ...saved.storeInfo, logo: saved.storeInfo.logo ?? DEFAULT_STORE_INFO.logo }
+      : DEFAULT_STORE_INFO
+  );
   const [products, setProducts] = useState<Product[]>(saved?.products ?? DEFAULT_PRODUCTS);
   const [broadcasts, setBroadcasts] = useState<Broadcast[]>(saved?.broadcasts ?? DEFAULT_BROADCASTS);
   const [coupons, setCoupons] = useState<Record<string, number>>(saved?.coupons ?? DEFAULT_COUPONS);
