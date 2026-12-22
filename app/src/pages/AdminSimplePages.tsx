@@ -59,10 +59,11 @@ const PERIOD_DATA = {
 };
 
 const FUNNEL = [
-  { label: "Espectadores", count: 1240, pct: 100 },
-  { label: "Clic en producto", count: 486, pct: 39 },
-  { label: "Agregaron al carrito", count: 178, pct: 14 },
-  { label: "Compras aprobadas", count: 79, pct: 6.4 },
+  { label: "Espectadores únicos", count: 1240, pct: 100 },
+  { label: "Clics en producto", count: 560, pct: 45.2 },
+  { label: "Carritos creados", count: 280, pct: 22.6 },
+  { label: "Inicios de checkout", count: 160, pct: 12.9 },
+  { label: "Compras aprobadas", count: 79, pct: 6.37 },
 ];
 
 export function HomePage() {
