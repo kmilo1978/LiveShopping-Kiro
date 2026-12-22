@@ -417,13 +417,61 @@ export function BuyerRoomPage() {
   }
 
   const liveUrl = window.location.href.split("?")[0];
+  const liveQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(liveUrl)}`;
 
   return (
     <div
       className="min-h-screen bg-[#141414] lg:bg-[#F6F6F6] flex flex-col lg:items-center lg:justify-center lg:p-6"
       style={{ fontFamily: storeFont }}
     >
-      <div className="w-full max-w-[1120px] flex flex-col lg:flex-row lg:items-stretch lg:justify-center lg:gap-6">
+      <div className="w-full max-w-[1240px] flex flex-col lg:flex-row lg:items-center lg:justify-center lg:gap-8">
+      {/* Columna izquierda solo escritorio: Marca, estado LIVE y código QR para ver en celular */}
+      <aside className="hidden xl:flex flex-col gap-5 w-[270px] shrink-0 text-[#141414]">
+        <div className="flex items-center gap-3">
+          {storeInfo.logo ? (
+            <img
+              src={storeInfo.logo}
+              alt={storeInfo.name}
+              className="w-12 h-12 rounded-full object-cover border border-[#E3E3E3] bg-white shrink-0"
+            />
+          ) : (
+            <div className="w-12 h-12 rounded-full bg-[#141414] text-white text-[18px] font-bold flex items-center justify-center shrink-0">
+              {(storeInfo.name || "M").charAt(0).toUpperCase()}
+            </div>
+          )}
+          <div className="flex flex-col items-start gap-1 min-w-0">
+            <h1 className="text-[20px] font-bold leading-tight truncate">{storeInfo.name}</h1>
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#DC2626] text-white text-[10px] font-bold tracking-wide">
+              <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+              LIVE
+            </span>
+          </div>
+        </div>
+        <p className="text-[13.5px] leading-[20px] text-[#565656]">
+          Estás en el live. Activa el sonido y toca <strong className="text-[#141414]">Comprar</strong> cuando algo te guste.
+        </p>
+        <div className="flex items-center gap-3.5 p-3.5 rounded-[14px] bg-white border border-[#E3E3E3] shadow-sm">
+          <img
+            src={liveQrUrl}
+            alt="Código QR para abrir en tu celular"
+            className="w-[76px] h-[76px] rounded-[8px] border border-[#E3E3E3] bg-white p-1 shrink-0"
+          />
+          <div className="min-w-0">
+            <p className="text-[13.5px] font-semibold text-[#141414] leading-tight">Míralo en tu celular</p>
+            <p className="text-[12px] text-[#565656] leading-snug mt-0.5">Apunta la cámara al código.</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            navigator.clipboard?.writeText(liveUrl);
+            showToast("Enlace copiado");
+          }}
+          className="self-start inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[12.5px] font-medium text-[#141414] hover:bg-[#EBEBEB]"
+        >
+          <Share2 className="w-3.5 h-3.5" /> Copiar enlace
+        </button>
+      </aside>
       {/* Columna central / izquierda: Sala vertical adaptable a cualquier pantalla */}
       <div className="relative w-full sm:max-w-[430px] lg:max-w-[440px] mx-auto lg:mx-0 h-[100dvh] sm:h-[min(844px,calc(100dvh-2rem))] lg:h-[min(780px,calc(100dvh-3rem))] bg-[#141414] overflow-hidden sm:rounded-[24px] lg:rounded-[16px] lg:border lg:border-[#E3E3E3] sm:shadow-2xl lg:shadow-sm flex flex-col justify-between shrink-0">
         {/* Video / escenario vertical */}
