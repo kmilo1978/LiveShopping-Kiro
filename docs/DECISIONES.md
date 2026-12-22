@@ -10,3 +10,7 @@
 - **Múltiples modelos de IA:** arquitectura mediante adaptador configurable (`ContentProvider` y `ReplyProvider`) para alternar entre proveedores (OpenAI, Gemini, Claude o plantillas locales) desde Configuración.
 - **Lety.ai:** adaptador opcional para generación de guion y respuestas del chat inteligente en vivo, manteniendo la venta manual operativa si no está disponible.
 - **Servidor MCP:** herramientas locales y seguras por `stdio` (`list_products`, `get_broadcast`, `get_order_status`, `preview_schedule`, `schedule_recorded`, `preview_chat_plan`, `generate_chat_draft`, `pause_chat`), sin acceso directo a base de datos ni credenciales expuestas.
+
+## Arquitectura de dos agentes de IA
+- **Agente 1 · Comentarios en vivo:** atiende preguntas dentro de la sala pública (`/v/:slug`) usando catálogo y FAQ verificados, con aprobación humana.
+- **Agente 2 · Ventas por WhatsApp (Lety.ai):** atiende seguimiento comercial, cierre de ventas y recuperación de carritos abandonados por WhatsApp.

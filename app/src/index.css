@@ -15,6 +15,11 @@
   font-family: var(--font-sans);
 }
 
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }

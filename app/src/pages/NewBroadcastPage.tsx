@@ -32,6 +32,8 @@ export function NewBroadcastPage() {
   // Paso 1: Video
   const [title, setTitle] = useState("Colección Esenciales");
   const [mode, setMode] = useState<"Pregrabada" | "Directo">("Pregrabada");
+  const [loop24h, setLoop24h] = useState(false);
+  const [startFromZero, setStartFromZero] = useState(false);
   const [scheduledDate, setScheduledDate] = useState("2026-12-22T19:00");
   const [videoFile, setVideoFile] = useState<{ name: string; sizeMB: string; url: string; durationSec: number } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -274,6 +276,30 @@ export function NewBroadcastPage() {
                     </div>
                   </div>
                 )}
+                <label className="flex items-center justify-between gap-3 p-3.5 rounded-[10px] border border-[#E3E3E3] bg-white cursor-pointer">
+                  <div>
+                    <p className="text-[14px] font-medium text-[#141414]">Reproducir 24 horas en bucle</p>
+                    <p className="text-[12px] text-[#565656]">El video vuelve a iniciar automáticamente al terminar.</p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={loop24h}
+                    onChange={(e) => setLoop24h(e.target.checked)}
+                    className="w-5 h-5 accent-[#141414] shrink-0"
+                  />
+                </label>
+                <label className="flex items-center justify-between gap-3 p-3.5 rounded-[10px] border border-[#E3E3E3] bg-white cursor-pointer">
+                  <div>
+                    <p className="text-[14px] font-medium text-[#141414]">Iniciar desde el segundo 0 para cada visitante</p>
+                    <p className="text-[12px] text-[#565656]">Cada persona que entre ve la emisión completa desde el principio.</p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={startFromZero}
+                    onChange={(e) => setStartFromZero(e.target.checked)}
+                    className="w-5 h-5 accent-[#141414] shrink-0"
+                  />
+                </label>
               </div>
             ) : (
               <div className="p-4 rounded-[12px] border border-[#E3E3E3] bg-[#F6F6F6] flex flex-col gap-2 text-[14px]">
@@ -479,7 +505,7 @@ export function NewBroadcastPage() {
             ) : (
               <div className="flex flex-col gap-2 text-[14px]">
                 <p><strong>Título:</strong> {title}</p>
-                <p><strong>Modalidad:</strong> {mode}</p>
+                <p><strong>Modalidad:</strong> {mode}{mode === "Pregrabada" && loop24h ? " · Bucle 24 h" : ""}{mode === "Pregrabada" && startFromZero ? " · Desde 0:00 por visitante" : ""}</p>
                 <p><strong>Video:</strong> {videoFile ? `${videoFile.name} (${fmtTime(videoFile.durationSec)})` : mode === "Pregrabada" ? "Aún no has subido archivo MP4" : "Directo vía OBS"}</p>
                 <p><strong>Productos:</strong> {includedCues.length} seleccionados</p>
                 <p><strong>Chat inteligente:</strong> {chatEnabled ? `${messages.length} mensajes · ${chatMode}` : "Chat desactivado"}</p>

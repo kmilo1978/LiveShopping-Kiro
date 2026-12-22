@@ -180,6 +180,31 @@ export function HomePage() {
         </div>
       </div>
 
+      {/* Alertas operativas: por despachar, pagos pendientes y carritos abandonados */}
+      <div className="grid sm:grid-cols-3 gap-4">
+        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4 flex items-center justify-between gap-2">
+          <div>
+            <p className="text-[12px] text-[#565656]">Carritos abandonados</p>
+            <p className="text-[20px] font-semibold tabular-nums mt-0.5">14</p>
+          </div>
+          <span className="text-[12px] font-medium text-[#565656] tabular-nums">$1.186.000</span>
+        </div>
+        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4 flex items-center justify-between gap-2">
+          <div>
+            <p className="text-[12px] text-[#565656]">Pedidos por despachar</p>
+            <p className="text-[20px] font-semibold tabular-nums mt-0.5">2</p>
+          </div>
+          <Link to="/pedidos" className="text-[12px] font-medium underline text-[#141414]">Ver</Link>
+        </div>
+        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4 flex items-center justify-between gap-2">
+          <div>
+            <p className="text-[12px] text-[#565656]">Pagos pendientes</p>
+            <p className="text-[20px] font-semibold tabular-nums mt-0.5">1</p>
+          </div>
+          <Link to="/pedidos" className="text-[12px] font-medium underline text-[#141414]">Revisar</Link>
+        </div>
+      </div>
+
       {/* Analítica avanzada: Top productos, Métodos de pago y Fuentes UTM */}
       <div className="grid lg:grid-cols-3 gap-4">
         <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-3">
@@ -267,6 +292,8 @@ export function HomePage() {
 
 export function ProductsPage() {
   const { products, addProduct, updateProduct, removeProduct } = useStore();
+  const [searchTerm, setSearchTerm] = useState("");
+  const [csvFeedback, setCsvFeedback] = useState("");
 
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -358,7 +385,14 @@ export function ProductsPage() {
     setShowForm(true);
   }
 
-  const visibleProducts = products;
+  const visibleProducts = searchTerm.trim()
+    ? products.filter(
+        (p) =>
+          p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          p.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          (p.category ?? "").toLowerCase().includes(searchTerm.toLowerCase())
+      )
+    : products;
 
   return (
     <div className="flex flex-col gap-5">
@@ -379,6 +413,58 @@ export function ProductsPage() {
           {showForm ? "Cerrar formulario" : "Agregar producto"}
         </button>
       </div>
+
+      {/* Buscador + Importar CSV en Productos */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <input
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          placeholder="Buscar por nombre, SKU o categoría..."
+          className="flex-1 min-w-[200px] min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]"
+        />
+        <label className="inline-flex items-center min-h-[40px] px-3.5 rounded-[8px] border border-[#141414] bg-white text-[13px] font-medium cursor-pointer hover:bg-[#EBEBEB]">
+          Importar CSV
+          <input
+            type="file"
+            accept=".csv,.txt"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (!f) return;
+              const r = new FileReader();
+              r.onload = () => {
+                const lines = String(r.result || "")
+                  .split(/\r?\n/)
+                  .map((l) => l.trim())
+                  .filter(Boolean);
+                let count = 0;
+                lines.forEach((line, idx) => {
+                  if (idx === 0 && line.toLowerCase().includes("sku")) return;
+                  const [skuRaw, nameRaw, catRaw, priceRaw, stockRaw] = line.split(",").map((c) => c.trim().replace(/^"|"$/g, ""));
+                  if (!nameRaw) return;
+                  const parsedStock = stockRaw !== undefined && stockRaw !== "" ? Number(stockRaw) : 0;
+                  const stock = Number.isNaN(parsedStock) ? 0 : Math.max(0, Math.round(parsedStock));
+                  addProduct({
+                    sku: skuRaw || `CSV-${idx + 1}`,
+                    name: nameRaw,
+                    category: (["Hombre", "Mujer", "Niño", "Niña", "Unisex"].includes(catRaw) ? catRaw : "Unisex") as NonNullable<Product["category"]>,
+                    priceCOP: Math.max(0, Number(priceRaw) || 0),
+                    description: "Importado desde CSV.",
+                    image: "/images/product-basic.png",
+                    variants: [{ size: "Única", stock }],
+                    cueStartSec: 0,
+                    cueEndSec: 30,
+                  });
+                  count += 1;
+                });
+                setCsvFeedback(`Se importaron ${count} producto(s) preservando stock 0.`);
+              };
+              r.readAsText(f);
+            }}
+          />
+        </label>
+      </div>
+      {csvFeedback && <p className="text-[12px] font-medium text-[#141414]">{csvFeedback}</p>}
 
       {showForm && (
         <form onSubmit={handleSave} className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 grid sm:grid-cols-2 gap-4">
@@ -743,6 +829,42 @@ export function OrdersPage() {
             </div>
           </aside>
         )}
+      </div>
+      {/* Carritos abandonados para recuperación */}
+      <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-[16px] font-semibold">Carritos abandonados</h2>
+            <p className="text-[12px] text-[#565656]">Personas que iniciaron compra y no la terminaron.</p>
+          </div>
+          <span className="px-2.5 py-1 rounded-full bg-[#EBEBEB] text-[12px] font-medium tabular-nums">
+            2 recientes · $169.800
+          </span>
+        </div>
+        <div className="divide-y divide-[#E3E3E3]">
+          {[
+            { name: "Valentina Ruiz", phone: "573005550123", items: "Camiseta Premium (M)", amount: 99900, step: "Paso 2 · Datos", time: "Hace 22 min" },
+            { name: "Daniel Castro", phone: "573125550188", items: "Camiseta Básica (L)", amount: 69900, step: "Paso 3 · Pago", time: "Hace 1 h" },
+          ].map((c) => (
+            <div key={c.phone} className="flex flex-wrap items-center justify-between gap-3 py-3 text-[13px]">
+              <div>
+                <p className="font-semibold text-[#141414]">{c.name}</p>
+                <p className="text-[#565656]">{c.items} · {c.step} · {c.time}</p>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="font-semibold tabular-nums">{formatCOP(c.amount)}</span>
+                <a
+                  href={`https://wa.me/${c.phone}?text=${encodeURIComponent(`Hola ${c.name}, guardamos tu ${c.items} en el carrito. ¿Te ayudo a finalizar tu compra?`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center min-h-[36px] px-3 rounded-[8px] border border-[#141414] bg-white text-[12px] font-medium hover:bg-[#EBEBEB]"
+                >
+                  Recuperar por WhatsApp
+                </a>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -1257,7 +1379,8 @@ export function SettingsPage() {
                     if (idx === 0 && line.toLowerCase().includes("sku")) return;
                     const [sku, name, cat, priceRaw, stockRaw] = line.split(",").map((c) => c.trim());
                     if (!name) return;
-                    const stock = Math.max(0, Number(stockRaw) || 10);
+                    const stockParsed = stockRaw !== undefined && stockRaw !== "" ? Number(stockRaw) : 0;
+                    const stock = Number.isNaN(stockParsed) ? 0 : Math.max(0, Math.round(stockParsed));
                     addProduct({
                       sku: sku || `CSV-${idx + 1}`,
                       name,
@@ -1278,6 +1401,54 @@ export function SettingsPage() {
             />
           </label>
           {importStatus && <span className="text-[13px] font-medium text-[#141414]">{importStatus}</span>}
+        </div>
+      </div>
+
+      {/* Integraciones de IA, Lety.ai y MCP (Frontend) */}
+      <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4">
+        <div>
+          <h2 className="text-[16px] font-semibold">Integraciones · IA, Lety.ai y MCP</h2>
+          <p className="text-[13px] text-[#565656]">
+            Configuración lista para conectar cuando activemos el backend. Las claves se muestran ocultas por defecto.
+          </p>
+        </div>
+        <div className="grid sm:grid-cols-2 gap-3">
+          <div className="flex flex-col gap-1">
+            <label className="text-[12px] font-medium text-[#565656]">Modelo / proveedor de IA</label>
+            <select
+              defaultValue="local"
+              className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[14px]"
+            >
+              <option value="local">Plantillas locales (sin API)</option>
+              <option value="openai">OpenAI (GPT)</option>
+              <option value="gemini">Google Gemini</option>
+              <option value="claude">Anthropic Claude</option>
+              <option value="lety">Lety.ai</option>
+            </select>
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[12px] font-medium text-[#565656]">API Key del proveedor</label>
+            <input
+              type="password"
+              placeholder="••••••••••••••••"
+              className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]"
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[12px] font-medium text-[#565656]">Endpoint Lety.ai (opcional)</label>
+            <input
+              type="url"
+              placeholder="https://api.lety.ai/v1"
+              className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]"
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[12px] font-medium text-[#565656]">Estado servidor MCP local</label>
+            <div className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6] text-[13px] flex items-center justify-between">
+              <span>stdio · 8 herramientas</span>
+              <span className="px-2 py-0.5 rounded-full bg-[#EBEBEB] text-[11px] font-medium">Pendiente backend</span>
+            </div>
+          </div>
         </div>
       </div>
 

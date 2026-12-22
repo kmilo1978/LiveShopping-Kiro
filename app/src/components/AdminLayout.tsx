@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NavLink, Outlet, Link } from "react-router-dom";
-import { Home, Video, Tag, Receipt, Settings, Menu, X, ExternalLink } from "lucide-react";
+import { Home, Video, Tag, Percent, Receipt, Settings, Menu, X, ExternalLink } from "lucide-react";
 import { STORE_INFO } from "../data/store";
 import { useStore } from "../data/StoreContext";
 
@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { to: "/inicio", label: "Inicio", icon: Home },
   { to: "/transmisiones", label: "Transmisiones", icon: Video },
   { to: "/productos", label: "Productos", icon: Tag },
+  { to: "/ofertas", label: "Ofertas y cupones", icon: Percent },
   { to: "/pedidos", label: "Pedidos", icon: Receipt },
 ];
 
@@ -47,16 +48,6 @@ export function AdminLayout() {
           >
             <ExternalLink className="w-4 h-4" />
             <span className="hidden sm:inline">Ver sala pública</span>
-          </Link>
-          <Link
-            to="/configuracion"
-            aria-label="Configuración"
-            className="inline-flex items-center gap-2 min-h-[38px] px-2.5 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px] font-medium text-[#141414] hover:bg-[#EBEBEB]"
-          >
-            <span className="w-6 h-6 rounded-full bg-[#EBEBEB] text-[11px] font-semibold inline-flex items-center justify-center">
-              MT
-            </span>
-            <span className="hidden sm:inline">Configuración</span>
           </Link>
         </div>
       </header>

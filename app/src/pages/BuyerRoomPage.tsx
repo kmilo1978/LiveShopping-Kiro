@@ -78,6 +78,16 @@ export function BuyerRoomPage() {
   const [liked, setLiked] = useState(false);
   const [hearts, setHearts] = useState<number[]>([]);
   const [toast, setToast] = useState<string>("");
+  const [thumbIdx, setThumbIdx] = useState(0);
+  const thumbImages = products.slice(0, 3).map((p) => p.image).filter(Boolean);
+
+  useEffect(() => {
+    if (thumbImages.length <= 1) return;
+    const t = setInterval(() => {
+      setThumbIdx((i) => (i + 1) % thumbImages.length);
+    }, 3000);
+    return () => clearInterval(t);
+  }, [thumbImages.length]);
 
   function showToast(msg: string) {
     setToast(msg);
@@ -337,6 +347,9 @@ export function BuyerRoomPage() {
                       <img
                         src={c.avatar}
                         alt={c.author}
+                        onError={(e) => {
+                          (e.currentTarget as HTMLImageElement).style.display = "none";
+                        }}
                         className="w-7 h-7 rounded-full object-cover border border-white/30 shrink-0"
                       />
                     ) : (
@@ -399,11 +412,23 @@ export function BuyerRoomPage() {
           {/* Tarjeta fija de producto (B1) */}
           <article className="bg-white border border-[#E3E3E3] rounded-[12px] p-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <img
-                src={activeProduct.image}
-                alt={activeProduct.name}
-                className="w-14 h-14 rounded-[8px] object-cover border border-[#E3E3E3] shrink-0"
-              />
+              <div className="relative w-14 h-14 shrink-0">
+                <img
+                  src={thumbImages[thumbIdx % thumbImages.length]}
+                  alt={activeProduct.name}
+                  className="w-14 h-14 rounded-[8px] object-cover border border-[#E3E3E3] transition-opacity duration-300"
+                />
+                <div className="absolute bottom-1 left-1/2 -translate-x-1/2 flex items-center gap-1" aria-hidden="true">
+                  {thumbImages.map((_, i) => (
+                    <span
+                      key={i}
+                      className={`h-1 rounded-full transition-all ${
+                        i === thumbIdx % thumbImages.length ? "w-2.5 bg-[#141414]" : "w-1 bg-[#141414]/35"
+                      }`}
+                    />
+                  ))}
+                </div>
+              </div>
               <div className="min-w-0">
                 <p className="text-[14px] font-medium text-[#141414] truncate">{activeProduct.name}</p>
                 <p className="text-[14px] font-semibold text-[#141414] tabular-nums">{formatCOP(activeProduct.priceCOP)}</p>

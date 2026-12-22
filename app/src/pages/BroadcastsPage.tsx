@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Plus, Clock, Radio, CheckCircle2, FileText } from "lucide-react";
-import { BROADCASTS, type Broadcast } from "../data/store";
+import { Plus, Clock, Radio, CheckCircle2, FileText, Copy } from "lucide-react";
+import { type Broadcast } from "../data/store";
+import { useStore } from "../data/StoreContext";
 
 const TABS: Array<"Todas" | Broadcast["status"]> = ["Todas", "Programada", "En vivo", "Finalizada"];
 
@@ -35,8 +36,30 @@ function StatusBadge({ status }: { status: Broadcast["status"] }) {
 }
 
 export function BroadcastsPage() {
+  const { broadcasts, addBroadcast } = useStore();
   const [tab, setTab] = useState<"Todas" | Broadcast["status"]>("Todas");
-  const list = tab === "Todas" ? BROADCASTS : BROADCASTS.filter((b) => b.status === tab);
+  const [search, setSearch] = useState("");
+  const [reusedMsg, setReusedMsg] = useState("");
+  const list = broadcasts.filter((b) => {
+    const matchTab = tab === "Todas" || b.status === tab;
+    const matchSearch = !search.trim() || b.title.toLowerCase().includes(search.toLowerCase());
+    return matchTab && matchSearch;
+  });
+
+  function handleReuse(b: Broadcast) {
+    addBroadcast({
+      slug: `${b.slug}-repeticion`,
+      title: `${b.title} (Repetición)`,
+      mode: "Pregrabada",
+      dateLabel: "Sin fecha",
+      status: "Borrador",
+      durationSec: b.durationSec,
+      thumbnail: b.thumbnail,
+      actionLabel: "Continuar",
+    });
+    setReusedMsg(`«${b.title}» se duplicó como borrador listo para programar.`);
+    setTimeout(() => setReusedMsg(""), 3000);
+  }
 
   return (
     <div className="flex flex-col gap-5">
@@ -51,22 +74,36 @@ export function BroadcastsPage() {
         </Link>
       </div>
 
-      {/* Pestañas */}
-      <div className="flex items-center gap-1 border-b border-[#E3E3E3] overflow-x-auto no-scrollbar">
-        {TABS.map((t) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => setTab(t)}
-            className={`min-h-[44px] px-3 text-[14px] whitespace-nowrap border-b-2 transition-colors ${
-              tab === t
-                ? "border-[#141414] text-[#141414] font-semibold"
-                : "border-transparent text-[#565656] hover:text-[#141414]"
-            }`}
-          >
-            {t === "Programada" ? "Programadas" : t === "Finalizada" ? "Finalizadas" : t}
-          </button>
-        ))}
+      {reusedMsg && (
+        <div className="px-4 py-2.5 rounded-[10px] bg-[#EBEBEB] text-[13px] font-medium text-[#141414]">
+          {reusedMsg}
+        </div>
+      )}
+
+      {/* Pestañas + Buscador */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E3E3E3]">
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+          {TABS.map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setTab(t)}
+              className={`min-h-[44px] px-3 text-[14px] whitespace-nowrap border-b-2 transition-colors ${
+                tab === t
+                  ? "border-[#141414] text-[#141414] font-semibold"
+                  : "border-transparent text-[#565656] hover:text-[#141414]"
+              }`}
+            >
+              {t === "Programada" ? "Programadas" : t === "Finalizada" ? "Finalizadas" : t}
+            </button>
+          ))}
+        </div>
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Buscar emisión..."
+          className="mb-2 sm:mb-0 min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px] w-full sm:w-[220px]"
+        />
       </div>
 
       {/* Tabla escritorio / Lista compacta móvil */}
@@ -102,7 +139,16 @@ export function BroadcastsPage() {
                 <div>
                   <StatusBadge status={b.status} />
                 </div>
-                <div className="md:text-right">
+                <div className="flex flex-wrap md:justify-end gap-2">
+                  {b.status === "Finalizada" && (
+                    <button
+                      type="button"
+                      onClick={() => handleReuse(b)}
+                      className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-[8px] border border-[#141414] bg-white text-[13px] font-medium text-[#141414] hover:bg-[#EBEBEB]"
+                    >
+                      <Copy className="w-3.5 h-3.5" /> Reutilizar
+                    </button>
+                  )}
                   <Link
                     to={b.status === "Borrador" ? "/transmisiones/nueva" : `/transmisiones/${b.id}`}
                     className="inline-flex items-center justify-center min-h-[40px] px-3.5 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px] font-medium text-[#141414] hover:bg-[#EBEBEB]"
