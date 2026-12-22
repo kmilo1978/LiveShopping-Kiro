@@ -95,12 +95,6 @@ export function HomePage() {
               </button>
             ))}
           </div>
-          <Link
-            to="/v/coleccion-esenciales"
-            className="hidden sm:inline-flex items-center min-h-[40px] px-4 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium hover:opacity-90"
-          >
-            Abrir sala pública
-          </Link>
         </div>
       </div>
 
