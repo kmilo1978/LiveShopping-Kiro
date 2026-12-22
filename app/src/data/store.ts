@@ -9,6 +9,9 @@ export interface Product {
   name: string;
   category?: "Hombre" | "Mujer" | "Niño" | "Niña" | "Unisex";
   colors?: string[];
+  colorImages?: Record<string, string>;
+  gallery?: string[];
+  carouselIntervalSec?: number;
   description: string;
   priceCOP: number;
   image: string;

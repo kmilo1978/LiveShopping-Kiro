@@ -78,16 +78,33 @@ export function BuyerRoomPage() {
   const [liked, setLiked] = useState(false);
   const [hearts, setHearts] = useState<number[]>([]);
   const [toast, setToast] = useState<string>("");
+  const [selectedProductId, setSelectedProductId] = useState<string>(products[0]?.id ?? "");
+  const activeProduct: Product = products.find((p) => p.id === selectedProductId) ?? products[0];
+  const premiumProduct: Product = products[1] ?? products[0];
+  const capItem: Product = products[2] ?? products[0];
+
   const [thumbIdx, setThumbIdx] = useState(0);
-  const thumbImages = products.slice(0, 3).map((p) => p.image).filter(Boolean);
+  const variantColorImgs = activeProduct.colorImages ? Object.values(activeProduct.colorImages).filter(Boolean) : [];
+  const productOwnImgs = [
+    ...(activeProduct.gallery ?? []),
+    ...variantColorImgs,
+  ].filter(Boolean);
+  const thumbImages = productOwnImgs.length > 0
+    ? Array.from(new Set([activeProduct.image, ...productOwnImgs]))
+    : [activeProduct.image].filter(Boolean);
+  const carouselMs = Math.max(1, Number(activeProduct.carouselIntervalSec) || 3) * 1000;
+
+  useEffect(() => {
+    setThumbIdx(0);
+  }, [activeProduct.id]);
 
   useEffect(() => {
     if (thumbImages.length <= 1) return;
     const t = setInterval(() => {
       setThumbIdx((i) => (i + 1) % thumbImages.length);
-    }, 3000);
+    }, carouselMs);
     return () => clearInterval(t);
-  }, [thumbImages.length]);
+  }, [thumbImages.length, carouselMs]);
 
   function showToast(msg: string) {
     setToast(msg);
@@ -112,11 +129,6 @@ export function BuyerRoomPage() {
     return () => clearInterval(t);
   }, [showPromoTimer]);
   const promoTimeText = `${Math.floor(promoSec / 60)}:${String(promoSec % 60).padStart(2, "0")}`;
-
-  const [selectedProductId, setSelectedProductId] = useState<string>(products[0]?.id ?? "");
-  const activeProduct: Product = products.find((p) => p.id === selectedProductId) ?? products[0];
-  const premiumProduct: Product = products[1] ?? products[0];
-  const capItem: Product = products[2] ?? products[0];
 
   const [sheet, setSheet] = useState<Sheet>(openCartParam ? "cart" : "none");
   const [selectedSize, setSelectedSize] = useState(() => {
@@ -525,8 +537,8 @@ export function BuyerRoomPage() {
                   <div className="w-10 h-1 rounded-full bg-[#E3E3E3] mx-auto -mt-2 mb-1" aria-hidden="true" />
                   <div className="flex items-start gap-3.5">
                     <img
-                      src={activeProduct.image}
-                      alt={activeProduct.name}
+                      src={activeProduct.colorImages?.[selectedColor] || activeProduct.image}
+                      alt={`${activeProduct.name} ${selectedColor}`}
                       className="w-[84px] h-[84px] rounded-[12px] border border-[#E3E3E3] object-cover bg-[#F6F6F6] shrink-0"
                     />
                     <div className="min-w-0 flex-1">

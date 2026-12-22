@@ -302,6 +302,9 @@ export function ProductsPage() {
   const [sizeInput, setSizeInput] = useState("");
   const [colors, setColors] = useState<string[]>(["Negro", "Blanco"]);
   const [colorInput, setColorInput] = useState("");
+  const [colorImages, setColorImages] = useState<Record<string, string>>({});
+  const [gallery, setGallery] = useState<string[]>([]);
+  const [carouselIntervalSec, setCarouselIntervalSec] = useState("3");
 
   function resetForm() {
     setEditingId(null);
@@ -315,6 +318,9 @@ export function ProductsPage() {
     setSizeInput("");
     setColors(["Negro", "Blanco"]);
     setColorInput("");
+    setColorImages({});
+    setGallery([]);
+    setCarouselIntervalSec("3");
   }
 
   function addSize() {
@@ -338,12 +344,16 @@ export function ProductsPage() {
     const priceCOP = Math.max(0, Number(price) || 0);
     const variants = (sizes.length ? sizes : ["Única"]).map((sz) => ({ size: sz, stock: 10 }));
 
+    const parsedInterval = Math.max(1, Math.min(30, Number(carouselIntervalSec) || 3));
     if (editingId) {
       updateProduct(editingId, {
         name: cleanName,
         sku: sku.trim() || "SKU-" + Math.floor(Math.random() * 900 + 100),
         category,
         colors,
+        colorImages,
+        gallery,
+        carouselIntervalSec: parsedInterval,
         priceCOP,
         description: description.trim() || "Prenda personalizada.",
         image: image.trim() || "/images/product-basic.png",
@@ -355,6 +365,9 @@ export function ProductsPage() {
         sku: sku.trim() || "SKU-" + Math.floor(Math.random() * 900 + 100),
         category,
         colors,
+        colorImages,
+        gallery,
+        carouselIntervalSec: parsedInterval,
         priceCOP,
         description: description.trim() || "Prenda personalizada.",
         image: image.trim() || "/images/product-basic.png",
@@ -377,6 +390,9 @@ export function ProductsPage() {
     setImage(p.image);
     setSizes(p.variants.map((v) => v.size));
     setColors(p.colors ?? ["Negro", "Blanco"]);
+    setColorImages(p.colorImages ?? {});
+    setGallery(p.gallery ?? []);
+    setCarouselIntervalSec(String(p.carouselIntervalSec ?? 3));
     setShowForm(true);
   }
 
@@ -548,14 +564,101 @@ export function ProductsPage() {
             </div>
             <div className="flex flex-wrap gap-1.5">
               {colors.map((cl) => (
-                <span key={cl} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#EBEBEB] text-[12px] font-medium">
-                  {cl}
-                  <button type="button" onClick={() => setColors((prev) => prev.filter((x) => x !== cl))} aria-label={`Quitar color ${cl}`}>
+                <span key={cl} className="inline-flex items-center gap-1.5 pl-1 pr-2 py-1 rounded-full bg-[#EBEBEB] text-[12px] font-medium">
+                  {colorImages[cl] && (
+                    <img src={colorImages[cl]} alt={cl} className="w-4 h-4 rounded-full object-cover border border-[#E3E3E3]" />
+                  )}
+                  <span>{cl}</span>
+                  <label className="text-[11px] underline text-[#565656] hover:text-[#141414] cursor-pointer">
+                    {colorImages[cl] ? "Cambiar" : "Foto"}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (!f) return;
+                        const r = new FileReader();
+                        r.onload = () => setColorImages((prev) => ({ ...prev, [cl]: String(r.result || "") }));
+                        r.readAsDataURL(f);
+                      }}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setColors((prev) => prev.filter((x) => x !== cl));
+                      setColorImages((prev) => {
+                        const next = { ...prev };
+                        delete next[cl];
+                        return next;
+                      });
+                    }}
+                    aria-label={`Quitar color ${cl}`}
+                  >
                     <X className="w-3 h-3" />
                   </button>
                 </span>
               ))}
             </div>
+          </div>
+
+          {/* Galería / Carrusel de este producto (variantes o ángulos) */}
+          <div className="sm:col-span-2 flex flex-col gap-2 p-3.5 rounded-[10px] border border-[#E3E3E3] bg-[#F6F6F6]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-[13px] font-medium text-[#141414]">Galería / Carrusel del producto</p>
+                <p className="text-[12px] text-[#565656]">Sube varios ángulos o colores del mismo producto para el carrusel automático.</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <label className="text-[12px] text-[#565656] inline-flex items-center gap-1.5">
+                  Cada
+                  <input
+                    type="number"
+                    min="1"
+                    max="30"
+                    value={carouselIntervalSec}
+                    onChange={(e) => setCarouselIntervalSec(e.target.value)}
+                    className="w-14 min-h-[34px] px-2 rounded-[6px] border border-[#E3E3E3] bg-white text-[13px] tabular-nums"
+                  />
+                  s
+                </label>
+                <label className="inline-flex items-center min-h-[34px] px-3 rounded-[8px] border border-[#141414] bg-white text-[12px] font-medium cursor-pointer hover:bg-[#EBEBEB]">
+                  Subir fotos
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    onChange={(e) => {
+                      const files = Array.from(e.target.files ?? []);
+                      files.forEach((f) => {
+                        const r = new FileReader();
+                        r.onload = () => setGallery((prev) => [...prev, String(r.result || "")]);
+                        r.readAsDataURL(f);
+                      });
+                    }}
+                  />
+                </label>
+              </div>
+            </div>
+            {gallery.length > 0 && (
+              <div className="flex flex-wrap gap-2 pt-1">
+                {gallery.map((src, idx) => (
+                  <div key={idx} className="relative w-14 h-14">
+                    <img src={src} alt={`Ángulo ${idx + 1}`} className="w-14 h-14 rounded-[8px] object-cover border border-[#E3E3E3] bg-white" />
+                    <button
+                      type="button"
+                      onClick={() => setGallery((prev) => prev.filter((_, i) => i !== idx))}
+                      aria-label={`Quitar foto ${idx + 1}`}
+                      className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#141414] text-white inline-flex items-center justify-center"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex flex-col gap-1">
