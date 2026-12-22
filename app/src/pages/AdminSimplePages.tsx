@@ -1045,13 +1045,13 @@ export function SettingsPage() {
   const [settingsTab, setSettingsTab] = useState<"general" | "live" | "banners" | "pagos" | "envios" | "politicas" | "tracking" | "integraciones" | "avanzada">("general");
   const SETTINGS_TABS = [
     { id: "general", label: "General" },
-    { id: "live", label: "En vivo y apariencia" },
+    { id: "live", label: "En vivo" },
     { id: "banners", label: "Banners" },
     { id: "pagos", label: "Pagos" },
     { id: "envios", label: "Envíos" },
     { id: "politicas", label: "Políticas" },
-    { id: "tracking", label: "Seguimiento y QR" },
-    { id: "integraciones", label: "IA, Lety.ai y MCP" },
+    { id: "tracking", label: "Tracking" },
+    { id: "integraciones", label: "IA y MCP" },
     { id: "avanzada", label: "Avanzada" },
   ] as const;
 
@@ -1085,13 +1085,13 @@ export function SettingsPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-1.5 border-b border-[#E3E3E3] pb-2">
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-[#E3E3E3] pb-2">
         {SETTINGS_TABS.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => setSettingsTab(t.id)}
-            className={`min-h-[36px] px-3.5 rounded-full text-[13px] font-medium border transition-colors ${
+            className={`min-h-[36px] px-3.5 rounded-full text-[13px] font-medium border transition-colors whitespace-nowrap shrink-0 ${
               settingsTab === t.id
                 ? "bg-[#141414] text-white border-[#141414]"
                 : "bg-white text-[#565656] border-[#E3E3E3] hover:text-[#141414]"
