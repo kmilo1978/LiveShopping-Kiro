@@ -1184,6 +1184,16 @@ export function SettingsPage() {
             <input type="email" placeholder="hola@mitienda.co" className="min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
           </div>
         </div>
+        <div className="pt-2 border-t border-[#E3E3E3] flex flex-col gap-2">
+          <label className="text-[13px] font-medium text-[#565656]">Dominio propio</label>
+          <div className="flex flex-wrap gap-2">
+            <input placeholder="ej. tienda.tudominio.com" className="flex-1 min-w-[200px] min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
+            <span className="inline-flex items-center px-3 rounded-[8px] bg-[#EBEBEB] text-[12px] font-medium">Pendiente de verificación</span>
+          </div>
+          <p className="text-[12px] text-[#565656]">
+            En tu proveedor DNS crea un registro <code>CNAME</code> apuntando a <code>live.mitienda.co</code>.
+          </p>
+        </div>
         <div className="grid sm:grid-cols-2 gap-3 pt-2 border-t border-[#E3E3E3]">
           <div className="flex flex-col gap-1">
             <label className="text-[12px] font-medium text-[#565656]">Instagram</label>
@@ -1448,11 +1458,7 @@ export function SettingsPage() {
 
       {/* Políticas comerciales */}
       <div className={settingsTab === "politicas" ? "bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4" : "hidden"}>
-        <h2 className="text-[16px] font-semibold">Políticas comerciales y dominio</h2>
-        <div className="flex flex-col gap-1">
-          <label className="text-[12px] font-medium text-[#565656]">Dominio propio</label>
-          <input placeholder="ej. tienda.tudominio.com" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
-        </div>
+        <h2 className="text-[16px] font-semibold">Políticas comerciales</h2>
         {[
           "Términos y condiciones",
           "Política de privacidad",
