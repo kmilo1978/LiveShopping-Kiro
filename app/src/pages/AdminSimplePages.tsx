@@ -1042,15 +1042,31 @@ export function SettingsPage() {
     });
   }
 
-  const [settingsTab, setSettingsTab] = useState<"general" | "live" | "banners" | "tracking" | "integraciones" | "avanzada">("general");
+  const [settingsTab, setSettingsTab] = useState<"general" | "live" | "banners" | "pagos" | "envios" | "politicas" | "tracking" | "integraciones" | "avanzada">("general");
   const SETTINGS_TABS = [
     { id: "general", label: "General" },
     { id: "live", label: "En vivo y apariencia" },
     { id: "banners", label: "Banners" },
+    { id: "pagos", label: "Pagos" },
+    { id: "envios", label: "Envíos" },
+    { id: "politicas", label: "Políticas" },
     { id: "tracking", label: "Seguimiento y QR" },
     { id: "integraciones", label: "IA, Lety.ai y MCP" },
     { id: "avanzada", label: "Avanzada" },
   ] as const;
+
+  const [paymentMode, setPaymentMode] = useState<"demo" | "prod">("demo");
+  const [openMethod, setOpenMethod] = useState<string | null>(null);
+  const [enabledMethods, setEnabledMethods] = useState<Record<string, boolean>>({
+    tarjeta: true,
+    pse: true,
+    transferencia: true,
+    llave: true,
+    nequi: true,
+    daviplata: false,
+    addi: true,
+    contraentrega: false,
+  });
 
   function handleAddCoupon(e: FormEvent) {
     e.preventDefault();
@@ -1356,6 +1372,101 @@ export function SettingsPage() {
             ))}
           </div>
         )}
+      </div>
+
+      {/* Pagos (activación individual + credenciales desplegables) */}
+      <div className={settingsTab === "pagos" ? "bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4" : "hidden"}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-[16px] font-semibold">Métodos de pago</h2>
+            <p className="text-[13px] text-[#565656]">Activa cada método y despliégalo para ingresar sus credenciales.</p>
+          </div>
+          <div className="inline-flex p-1 rounded-[8px] bg-[#EBEBEB] text-[12px]">
+            <button type="button" onClick={() => setPaymentMode("demo")} className={`px-3 py-1 rounded-[6px] font-medium ${paymentMode === "demo" ? "bg-white text-[#141414]" : "text-[#565656]"}`}>Demo</button>
+            <button type="button" onClick={() => setPaymentMode("prod")} className={`px-3 py-1 rounded-[6px] font-medium ${paymentMode === "prod" ? "bg-white text-[#141414]" : "text-[#565656]"}`}>Producción</button>
+          </div>
+        </div>
+        <div className="divide-y divide-[#E3E3E3] border border-[#E3E3E3] rounded-[10px]">
+          {[
+            { id: "tarjeta", label: "Tarjetas débito y crédito" },
+            { id: "pse", label: "PSE" },
+            { id: "transferencia", label: "Transferencia bancaria" },
+            { id: "llave", label: "Llaves de pago / Bre-B" },
+            { id: "nequi", label: "Nequi" },
+            { id: "daviplata", label: "Daviplata" },
+            { id: "addi", label: "Addi" },
+            { id: "contraentrega", label: "Contraentrega" },
+          ].map((m) => (
+            <div key={m.id} className="p-3.5 flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-3">
+                <label className="inline-flex items-center gap-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(enabledMethods[m.id])}
+                    onChange={() => setEnabledMethods((prev) => ({ ...prev, [m.id]: !prev[m.id] }))}
+                    className="w-4 h-4 accent-[#141414]"
+                  />
+                  <span className="text-[14px] font-medium">{m.label}</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setOpenMethod(openMethod === m.id ? null : m.id)}
+                  className="text-[12px] font-medium underline text-[#565656] hover:text-[#141414]"
+                >
+                  {openMethod === m.id ? "Ocultar credenciales" : "Credenciales"}
+                </button>
+              </div>
+              {openMethod === m.id && (
+                <div className="grid sm:grid-cols-2 gap-2.5 pt-2 border-t border-[#E3E3E3]">
+                  <input type="password" placeholder="API Key / Llave pública" className="min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
+                  <input type="password" placeholder="Secret / Token privado" className="min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
+                  <input placeholder="Instrucciones para el comprador (opcional)" className="sm:col-span-2 min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Envíos y entregas */}
+      <div className={settingsTab === "envios" ? "bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4" : "hidden"}>
+        <h2 className="text-[16px] font-semibold">Envíos y entregas</h2>
+        <div className="grid sm:grid-cols-2 gap-3 text-[13px]">
+          <label className="flex items-center gap-2"><input type="checkbox" defaultChecked className="w-4 h-4 accent-[#141414]" /> Envío a domicilio</label>
+          <label className="flex items-center gap-2"><input type="checkbox" defaultChecked className="w-4 h-4 accent-[#141414]" /> Recogida en tienda</label>
+          <label className="flex items-center gap-2"><input type="checkbox" className="w-4 h-4 accent-[#141414]" /> Entrega de productos digitales</label>
+        </div>
+        <div className="grid sm:grid-cols-2 gap-3">
+          <input placeholder="Cobertura (ej. Toda Colombia)" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
+          <input type="number" placeholder="Tarifa base envío (COP)" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px] tabular-nums" />
+          <input type="number" placeholder="Envío gratis desde (COP)" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px] tabular-nums" />
+          <input placeholder="Tiempo estimado (ej. 2 a 4 días hábiles)" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
+          <input placeholder="Horarios de recogida (ej. Lun–Sáb 9 a.m.–6 p.m.)" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
+          <input placeholder="Transportadoras (ej. Coordinadora, Servientrega)" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
+        </div>
+      </div>
+
+      {/* Políticas comerciales */}
+      <div className={settingsTab === "politicas" ? "bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4" : "hidden"}>
+        <h2 className="text-[16px] font-semibold">Políticas comerciales y dominio</h2>
+        <div className="flex flex-col gap-1">
+          <label className="text-[12px] font-medium text-[#565656]">Dominio propio</label>
+          <input placeholder="ej. tienda.tudominio.com" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
+        </div>
+        {[
+          "Términos y condiciones",
+          "Política de privacidad",
+          "Tratamiento de datos personales",
+          "Política de cambios y devoluciones",
+          "Política de envíos",
+          "Política de garantías",
+          "Preguntas frecuentes (FAQ)",
+        ].map((pol) => (
+          <div key={pol} className="flex flex-col gap-1">
+            <label className="text-[12px] font-medium text-[#565656]">{pol}</label>
+            <textarea rows={2} placeholder={`Escribe o pega tu ${pol.toLowerCase()}...`} className="w-full p-2.5 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6] text-[13px]" />
+          </div>
+        ))}
       </div>
 
       {/* Píxeles, Mapa de calor, UTM, QR y Enlaces */}
