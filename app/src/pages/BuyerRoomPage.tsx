@@ -91,7 +91,7 @@ export function BuyerRoomPage() {
     }
   })();
 
-  const bannerList: Array<{ id: string; title: string; image?: string; ctaText?: string; ctaUrl?: string; width?: string; height?: number; startSec?: number; durationSec?: number; active?: boolean }> = (() => {
+  const bannerList: Array<{ id: string; kind?: "text" | "image"; title: string; image?: string; ctaText?: string; ctaUrl?: string; dismissible?: boolean; width?: string; height?: number; startSec?: number; durationSec?: number; active?: boolean }> = (() => {
     try {
       const saved = localStorage.getItem("mi_tienda_banners_v1");
       const list = saved ? JSON.parse(saved) : [];
@@ -100,9 +100,11 @@ export function BuyerRoomPage() {
     return [
       {
         id: "demo-banner-live10",
+        kind: "text",
         title: "Cupón LIVE10 (-10%)",
         ctaText: "Ver oferta",
         ctaUrl: "#carrito",
+        dismissible: true,
         width: "100%",
         height: 44,
         startSec: 5,
@@ -498,9 +500,15 @@ export function BuyerRoomPage() {
               >
                 <div className="flex items-center gap-2 min-w-0">
                   {visibleBanner.image && (
-                    <img src={visibleBanner.image} alt={visibleBanner.title} className="h-full w-auto object-cover rounded-[4px]" />
+                    <img
+                      src={visibleBanner.image}
+                      alt={visibleBanner.title}
+                      className={visibleBanner.kind === "image" ? "h-8 w-auto max-w-[180px] object-contain rounded-[4px]" : "h-full w-auto object-cover rounded-[4px]"}
+                    />
                   )}
-                  <span className="text-[12px] font-semibold text-[#141414] truncate">{visibleBanner.title}</span>
+                  {visibleBanner.kind !== "image" && (
+                    <span className="text-[12px] font-semibold text-[#141414] truncate">{visibleBanner.title}</span>
+                  )}
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
                   {visibleBanner.ctaText && (
@@ -525,15 +533,17 @@ export function BuyerRoomPage() {
                       </button>
                     )
                   )}
-                  <button
-                    type="button"
-                    onClick={() => setDismissedBannerIds((prev) => (prev.includes(visibleBanner.id) ? prev : [...prev, visibleBanner.id]))}
-                    aria-label="Cerrar banner"
-                    title="Cerrar banner"
-                    className="w-7 h-7 rounded-full inline-flex items-center justify-center bg-[#F6F6F6] border border-[#E3E3E3] text-[#141414] hover:bg-[#EBEBEB] shrink-0"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
+                  {visibleBanner.dismissible !== false && (
+                    <button
+                      type="button"
+                      onClick={() => setDismissedBannerIds((prev) => (prev.includes(visibleBanner.id) ? prev : [...prev, visibleBanner.id]))}
+                      aria-label="Cerrar banner"
+                      title="Cerrar banner"
+                      className="w-7 h-7 rounded-full inline-flex items-center justify-center bg-[#F6F6F6] border border-[#E3E3E3] text-[#141414] hover:bg-[#EBEBEB] shrink-0"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

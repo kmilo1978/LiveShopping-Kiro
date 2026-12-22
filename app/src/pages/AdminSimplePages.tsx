@@ -1060,10 +1060,12 @@ export function OrdersPage() {
 
 interface BannerConfig {
   id: string;
+  kind?: "text" | "image";
   title: string;
   image?: string;
   ctaText?: string;
   ctaUrl?: string;
+  dismissible?: boolean;
   width: string;
   height: number;
   startSec: number;
@@ -1086,10 +1088,12 @@ export function SettingsPage() {
       return [];
     }
   });
+  const [bannerKind, setBannerKind] = useState<"text" | "image">("text");
   const [bannerTitle, setBannerTitle] = useState("");
   const [bannerImage, setBannerImage] = useState("");
   const [bannerCtaText, setBannerCtaText] = useState("Ver oferta");
   const [bannerCtaUrl, setBannerCtaUrl] = useState("");
+  const [bannerDismissible, setBannerDismissible] = useState(true);
   const [bannerWidth, setBannerWidth] = useState("100%");
   const [bannerHeight, setBannerHeight] = useState("64");
   const [bannerStartMin, setBannerStartMin] = useState("0");
@@ -1152,10 +1156,12 @@ export function SettingsPage() {
       ...banners,
       {
         id: "ban-" + Date.now(),
-        title: bannerTitle.trim() || "Banner promocional",
+        kind: bannerKind,
+        title: bannerTitle.trim() || (bannerKind === "image" ? "Banner imagen PNG" : "Banner promocional"),
         image: bannerImage || undefined,
         ctaText: bannerCtaText.trim() || undefined,
         ctaUrl: bannerCtaUrl.trim() || undefined,
+        dismissible: bannerDismissible,
         width: bannerWidth.trim() || "100%",
         height: Math.max(32, Number(bannerHeight) || 64),
         startSec: Math.max(0, Math.round((Number(bannerStartMin) || 0) * 60)),
@@ -1593,36 +1599,77 @@ export function SettingsPage() {
       <div className={settingsTab === "banners" ? "bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4" : "hidden"}>
         <div>
           <h2 className="text-[16px] font-semibold">Banners programables</h2>
-          <p className="text-[13px] text-[#565656]">Define medidas, minuto de aparición y duración en pantalla.</p>
+          <p className="text-[13px] text-[#565656]">Elige banner de texto o imagen PNG, personaliza su botón CTA, enlace y si se puede cerrar.</p>
         </div>
         <form onSubmit={handleAddBanner} className="grid sm:grid-cols-2 gap-3">
-          <div className="flex flex-col gap-1">
-            <label className="text-[12px] font-medium text-[#565656]">Texto o título del banner</label>
-            <input
-              value={bannerTitle}
-              onChange={(e) => setBannerTitle(e.target.value)}
-              placeholder="Ej. 10% OFF con BIENVENIDO10"
-              className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]"
-            />
+          <div className="sm:col-span-2 flex items-center gap-2">
+            <div className="inline-flex p-1 rounded-[8px] bg-[#EBEBEB] text-[12.5px]">
+              <button
+                type="button"
+                onClick={() => setBannerKind("text")}
+                className={`px-3 py-1.5 rounded-[6px] font-medium ${bannerKind === "text" ? "bg-white text-[#141414] shadow-sm" : "text-[#565656]"}`}
+              >
+                Banner de texto
+              </button>
+              <button
+                type="button"
+                onClick={() => setBannerKind("image")}
+                className={`px-3 py-1.5 rounded-[6px] font-medium ${bannerKind === "image" ? "bg-white text-[#141414] shadow-sm" : "text-[#565656]"}`}
+              >
+                Banner de imagen (PNG)
+              </button>
+            </div>
           </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-[12px] font-medium text-[#565656]">Imagen opcional</label>
-            <label className="inline-flex items-center justify-center min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6] text-[13px] font-medium cursor-pointer hover:bg-[#EBEBEB]">
-              {bannerImage ? "Imagen cargada" : "Subir imagen del banner"}
+          {bannerKind === "text" ? (
+            <div className="sm:col-span-2 flex flex-col gap-1">
+              <label className="text-[12px] font-medium text-[#565656]">Texto o título del banner</label>
               <input
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (!f) return;
-                  const r = new FileReader();
-                  r.onload = () => setBannerImage(String(r.result || ""));
-                  r.readAsDataURL(f);
-                }}
+                value={bannerTitle}
+                onChange={(e) => setBannerTitle(e.target.value)}
+                placeholder="Ej. 10% OFF con LIVE10"
+                className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]"
               />
-            </label>
-          </div>
+            </div>
+          ) : (
+            <>
+              <div className="flex flex-col gap-1">
+                <label className="text-[12px] font-medium text-[#565656]">Imagen del banner (PNG recomendado)</label>
+                <label className="inline-flex items-center justify-center min-h-[40px] px-3 rounded-[8px] border border-[#141414] bg-[#F6F6F6] text-[13px] font-medium cursor-pointer hover:bg-[#EBEBEB]">
+                  {bannerImage ? "Cambiar imagen PNG" : "Subir banner PNG"}
+                  <input
+                    type="file"
+                    accept="image/png"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      const r = new FileReader();
+                      r.onload = () => setBannerImage(String(r.result || ""));
+                      r.readAsDataURL(f);
+                    }}
+                  />
+                </label>
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className="text-[12px] font-medium text-[#565656]">Texto alternativo / descripción (opcional)</label>
+                <input
+                  value={bannerTitle}
+                  onChange={(e) => setBannerTitle(e.target.value)}
+                  placeholder="Ej. Promo fin de semana"
+                  className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]"
+                />
+              </div>
+              {bannerImage && (
+                <div className="sm:col-span-2 flex items-center gap-3 p-2 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6]">
+                  <img src={bannerImage} alt="Vista previa PNG" className="h-10 w-auto object-contain rounded-[4px]" />
+                  <span className="text-[12px] text-[#565656]">Vista previa PNG cargada</span>
+                  <button type="button" onClick={() => setBannerImage("")} className="ml-auto text-[12px] underline text-[#565656] hover:text-[#141414]">
+                    Quitar
+                  </button>
+                </div>
+              )}
+            </>
+          )}
           <div className="flex flex-col gap-1">
             <label className="text-[12px] font-medium text-[#565656]">Ancho (ej. 100% o 320px)</label>
             <input value={bannerWidth} onChange={(e) => setBannerWidth(e.target.value)} className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
@@ -1647,6 +1694,15 @@ export function SettingsPage() {
             <label className="text-[12px] font-medium text-[#565656]">Enlace del botón (URL o #carrito)</label>
             <input value={bannerCtaUrl} onChange={(e) => setBannerCtaUrl(e.target.value)} placeholder="https://... o #carrito" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
           </div>
+          <label className="sm:col-span-2 inline-flex items-center justify-between gap-3 cursor-pointer min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6]">
+            <span className="text-[13px] font-medium text-[#141414]">Permitir que el usuario cierre el banner (×)</span>
+            <input
+              type="checkbox"
+              checked={bannerDismissible}
+              onChange={(e) => setBannerDismissible(e.target.checked)}
+              className="w-4 h-4 accent-[#141414]"
+            />
+          </label>
           <div className="sm:col-span-2 flex justify-end">
             <button type="submit" className="min-h-[42px] px-4 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium">
               Agregar banner
@@ -1661,9 +1717,19 @@ export function SettingsPage() {
                 <div className="flex items-center gap-3 min-w-0">
                   {b.image && <img src={b.image} alt={b.title} className="w-12 h-8 rounded-[6px] object-cover border border-[#E3E3E3]" />}
                   <div>
-                    <p className="font-semibold">{b.title}</p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="font-semibold">{b.title}</p>
+                      <span className="px-2 py-0.5 rounded-full bg-[#EBEBEB] text-[10.5px] font-medium">
+                        {b.kind === "image" ? "PNG" : "Texto"}
+                      </span>
+                      {b.ctaText && (
+                        <span className="px-2 py-0.5 rounded-full bg-[#141414] text-white text-[10.5px] font-medium">
+                          CTA: {b.ctaText}
+                        </span>
+                      )}
+                    </div>
                     <p className="text-[#565656] tabular-nums">
-                      {b.width} × {b.height}px · Sale en el minuto {(b.startSec / 60).toFixed(1)} · Dura {b.durationSec}s
+                      {b.width} × {b.height}px · Sale en el minuto {(b.startSec / 60).toFixed(1)} · Dura {b.durationSec}s · {b.dismissible === false ? "Fijo" : "Cerrable (×)"}
                     </p>
                   </div>
                 </div>
