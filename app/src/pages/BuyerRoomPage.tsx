@@ -415,8 +415,8 @@ export function BuyerRoomPage() {
       style={{ fontFamily: storeFont }}
     >
       <div className="w-full max-w-[1120px] flex flex-col lg:flex-row lg:items-stretch lg:justify-center lg:gap-6">
-      {/* Columna central / izquierda: Sala vertical móvil */}
-      <div className="relative w-full max-w-[390px] lg:max-w-[440px] mx-auto lg:mx-0 h-[100dvh] sm:h-[844px] lg:h-[780px] bg-[#141414] overflow-hidden sm:rounded-[24px] lg:rounded-[16px] lg:border lg:border-[#E3E3E3] sm:shadow-2xl lg:shadow-sm flex flex-col justify-between shrink-0">
+      {/* Columna central / izquierda: Sala vertical adaptable a cualquier pantalla */}
+      <div className="relative w-full sm:max-w-[430px] lg:max-w-[440px] mx-auto lg:mx-0 h-[100dvh] sm:h-[min(844px,calc(100dvh-2rem))] lg:h-[min(780px,calc(100dvh-3rem))] bg-[#141414] overflow-hidden sm:rounded-[24px] lg:rounded-[16px] lg:border lg:border-[#E3E3E3] sm:shadow-2xl lg:shadow-sm flex flex-col justify-between shrink-0">
         {/* Video / escenario vertical */}
         <img
           src="/images/live-stage.png"
@@ -424,54 +424,54 @@ export function BuyerRoomPage() {
           className="absolute inset-0 w-full h-full object-cover object-top"
         />
 
-        {/* Barra superior flotante (sin menús administrativos) */}
-        <header className="relative z-10 px-4 pt-4 flex items-start justify-between gap-2">
-          <div className="bg-[#141414]/75 backdrop-blur-md border border-white/15 text-white rounded-full pl-1.5 pr-2 py-1 flex items-center gap-2.5 max-w-[70%]">
+        {/* Barra superior flotante (adaptable desde 360 px hasta escritorio) */}
+        <header className="relative z-10 px-3 sm:px-4 pt-3 sm:pt-4 flex items-center justify-between gap-1.5 sm:gap-2">
+          <div className="bg-[#141414]/75 backdrop-blur-md border border-white/15 text-white rounded-full pl-1 pr-1.5 sm:pl-1.5 sm:pr-2 py-1 flex items-center gap-1.5 sm:gap-2.5 max-w-[56%] sm:max-w-[65%] min-w-0">
             {storeInfo.logo ? (
-              <img src={storeInfo.logo} alt={storeInfo.name} className="w-8 h-8 rounded-full object-cover ring-2 ring-white/80 shrink-0" />
+              <img src={storeInfo.logo} alt={storeInfo.name} className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover ring-2 ring-white/80 shrink-0" />
             ) : (
-              <div className="w-8 h-8 rounded-full bg-white text-[#141414] text-[12px] font-bold flex items-center justify-center ring-2 ring-white/60 shrink-0">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white text-[#141414] text-[11px] sm:text-[12px] font-bold flex items-center justify-center ring-2 ring-white/60 shrink-0">
                 {(storeInfo.name || "M").charAt(0).toUpperCase()}
               </div>
             )}
-            <div className="min-w-0 pr-1">
-              <p className="text-[12.5px] font-semibold leading-tight truncate">{storeInfo.name}</p>
-              <p className="text-[10.5px] text-white/80 leading-tight tabular-nums">{likes} Me gusta</p>
+            <div className="min-w-0 pr-0.5 sm:pr-1">
+              <p className="text-[11.5px] sm:text-[12.5px] font-semibold leading-tight truncate">{storeInfo.name}</p>
+              <p className="text-[10px] sm:text-[10.5px] text-white/80 leading-tight tabular-nums truncate">{likes} Me gusta</p>
             </div>
-            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-[#DC2626] text-white text-[9.5px] font-bold tracking-wide shrink-0 shadow-sm">
+            <span className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full bg-[#DC2626] text-white text-[9px] sm:text-[9.5px] font-bold tracking-wide shrink-0 shadow-sm">
               <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
               LIVE
             </span>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 px-2.5 h-[34px] rounded-full bg-[#141414]/70 backdrop-blur-sm text-white text-[12px] font-medium tabular-nums">
-              <Users className="w-3.5 h-3.5" />
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <span className="inline-flex items-center gap-1 px-2 h-[30px] sm:h-[34px] rounded-full bg-[#141414]/70 backdrop-blur-sm text-white text-[11px] sm:text-[12px] font-medium tabular-nums">
+              <Users className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
               {viewerCount}
             </span>
             <button
               type="button"
               onClick={() => setShowComments((v) => !v)}
               aria-label={showComments ? "Ocultar comentarios" : "Mostrar comentarios"}
-              className="w-[40px] h-[40px] rounded-full bg-[#141414]/70 backdrop-blur-sm text-white inline-flex items-center justify-center"
+              className="w-[34px] h-[34px] sm:w-[40px] sm:h-[40px] rounded-full bg-[#141414]/70 backdrop-blur-sm text-white inline-flex items-center justify-center"
             >
-              <MessageCircle className="w-5 h-5" />
+              <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
             <button
               type="button"
               onClick={() => setMuted((m) => !m)}
               aria-label={muted ? "Activar sonido" : "Silenciar"}
-              className="w-[40px] h-[40px] rounded-full bg-[#141414]/70 backdrop-blur-sm text-white inline-flex items-center justify-center"
+              className="w-[34px] h-[34px] sm:w-[40px] sm:h-[40px] rounded-full bg-[#141414]/70 backdrop-blur-sm text-white inline-flex items-center justify-center"
             >
-              {muted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+              {muted ? <VolumeX className="w-4 h-4 sm:w-5 sm:h-5" /> : <Volume2 className="w-4 h-4 sm:w-5 sm:h-5" />}
             </button>
             <button
               type="button"
               onClick={() => setSheet("cart")}
               aria-label="Abrir carrito"
-              className="relative w-[40px] h-[40px] rounded-full bg-[#141414]/70 backdrop-blur-sm text-white inline-flex items-center justify-center"
+              className="relative w-[34px] h-[34px] sm:w-[40px] sm:h-[40px] rounded-full bg-[#141414]/70 backdrop-blur-sm text-white inline-flex items-center justify-center"
             >
-              <ShoppingBag className="w-5 h-5" />
-              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-white text-[#141414] text-[10px] font-bold inline-flex items-center justify-center tabular-nums">
+              <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
+              <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] sm:min-w-[18px] sm:h-[18px] px-1 rounded-full bg-white text-[#141414] text-[9.5px] sm:text-[10px] font-bold inline-flex items-center justify-center tabular-nums">
                 {cartCount}
               </span>
             </button>
@@ -1578,7 +1578,7 @@ export function BuyerRoomPage() {
 
       {/* Panel lateral editorial de conversión (solo escritorio, se abre al escoger un producto o el carrito) */}
       {sheet !== "none" && (
-      <aside className="hidden lg:flex flex-col w-[420px] h-[780px] bg-white border border-[#E3E3E3] rounded-[16px] overflow-hidden shrink-0">
+      <aside className="hidden lg:flex flex-col w-[420px] h-[min(780px,calc(100dvh-3rem))] bg-white border border-[#E3E3E3] rounded-[16px] overflow-hidden shrink-0">
         {/* Cabecera de tienda */}
         <div className="px-5 py-4 border-b border-[#E3E3E3] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -1712,17 +1712,19 @@ export function BuyerRoomPage() {
       )}
       </div>
 
-      {/* Botón flotante de WhatsApp (solo cuando está activo en /configuracion) */}
+      {/* Botón flotante de WhatsApp (solo cuando está activo en /configuracion, sin tapar controles en móvil) */}
       {showWhatsappFloat && (
         <a
           href={whatsappHref}
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Escribir por WhatsApp"
-          className="fixed bottom-4 right-4 z-30 inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full bg-[#141414] text-white text-[13px] font-medium border border-white/20 shadow-lg hover:opacity-90 transition-opacity max-lg:bottom-[92px]"
+          className={`fixed z-30 inline-flex items-center gap-2 rounded-full bg-[#141414] text-white text-[13px] font-medium border border-white/20 shadow-lg hover:opacity-90 transition-opacity lg:bottom-5 lg:right-5 lg:min-h-[44px] lg:px-4 max-lg:top-[58px] max-lg:right-3 max-lg:w-[34px] max-lg:h-[34px] max-lg:justify-center ${
+            sheet !== "none" ? "max-lg:hidden" : ""
+          }`}
         >
           <MessageCircle className="w-4 h-4 shrink-0" />
-          <span className="hidden sm:inline">WhatsApp</span>
+          <span className="hidden lg:inline">WhatsApp</span>
         </a>
       )}
     </div>
