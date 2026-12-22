@@ -217,9 +217,20 @@ export function BuyerRoomPage() {
     if (el) el.scrollTop = el.scrollHeight;
   }, [comments.length, aiTyping]);
   const [formError, setFormError] = useState("");
-  const [likes, setLikes] = useState(0);
+  const [likes, setLikes] = useState(124);
   const [liked, setLiked] = useState(false);
   const [hearts, setHearts] = useState<number[]>([]);
+
+  // Simular corazones flotantes y "Me gusta" entrando durante el demo
+  useEffect(() => {
+    const t = setInterval(() => {
+      const id = Date.now() + Math.random();
+      setHearts((prev) => [...prev.slice(-6), id]);
+      setLikes((n) => n + 1);
+      setTimeout(() => setHearts((prev) => prev.filter((h) => h !== id)), 1100);
+    }, 2600);
+    return () => clearInterval(t);
+  }, []);
   const [toast, setToast] = useState<string>("");
   const [selectedProductId, setSelectedProductId] = useState<string>(products[0]?.id ?? "");
   const activeProduct: Product = products.find((p) => p.id === selectedProductId) ?? products[0];
@@ -232,8 +243,11 @@ export function BuyerRoomPage() {
     ...(activeProduct.gallery ?? []),
     ...variantColorImgs,
   ].filter(Boolean);
+  const demoCatalogImgs = Array.from(new Set(products.map((p) => p.image).filter(Boolean))).slice(0, 5);
   const thumbImages = productOwnImgs.length > 0
-    ? Array.from(new Set([activeProduct.image, ...productOwnImgs]))
+    ? Array.from(new Set([activeProduct.image, ...productOwnImgs])).slice(0, 5)
+    : demoCatalogImgs.length > 0
+    ? demoCatalogImgs
     : [activeProduct.image].filter(Boolean);
   const carouselMs = Math.max(1, Number(activeProduct.carouselIntervalSec) || 3) * 1000;
 
