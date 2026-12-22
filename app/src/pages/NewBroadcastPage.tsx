@@ -520,30 +520,97 @@ export function NewBroadcastPage() {
                   ))}
                 </div>
 
+                {/* Descripción dinámica según la pestaña */}
+                <p className="text-[13px] text-[#565656]">
+                  {chatMode === "Manual" && "Escribe tus mensajes o sube una tabla CSV/Excel con formato tiempo,texto."}
+                  {chatMode === "Automático" && "La IA prepara la secuencia completa de mensajes según tus productos y tono."}
+                  {chatMode === "Híbrido" && "Combina mensajes generados con IA, tu archivo CSV/Excel y ediciones manuales."}
+                </p>
+
+                {/* Acciones diferenciadas */}
                 <div className="flex flex-wrap gap-2">
-                  <input
-                    type="number"
-                    min="0"
-                    value={newMsgTime}
-                    onChange={(e) => setNewMsgTime(e.target.value)}
-                    placeholder="Seg"
-                    className="w-20 min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px] tabular-nums"
-                  />
-                  <input
-                    value={newMsgText}
-                    maxLength={240}
-                    onChange={(e) => setNewMsgText(e.target.value)}
-                    placeholder="Escribe un mensaje programado (máx. 240 caracteres)..."
-                    className="flex-1 min-w-[200px] min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleAddMessage}
-                    className="inline-flex items-center gap-1 min-h-[42px] px-4 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium"
-                  >
-                    <Plus className="w-4 h-4" /> Agregar
-                  </button>
+                  {(chatMode === "Automático" || chatMode === "Híbrido") && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMessages([
+                          { id: "ia-1", timeSec: 5, text: "¡Bienvenidos a la transmisión! Cuéntennos qué talla buscan." },
+                          { id: "ia-2", timeSec: 32, text: "Ya estamos mostrando el segundo producto. Revisa colores y tallas en Comprar." },
+                          { id: "ia-3", timeSec: 62, text: "Aprovecha el combo disponible antes de que termine el video." },
+                        ]);
+                      }}
+                      className="min-h-[40px] px-4 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium hover:opacity-90"
+                    >
+                      Generar mensajes con IA
+                    </button>
+                  )}
+
+                  {(chatMode === "Manual" || chatMode === "Híbrido") && (
+                    <label className="inline-flex items-center min-h-[40px] px-4 rounded-[8px] border border-[#141414] bg-white text-[13px] font-medium cursor-pointer hover:bg-[#EBEBEB]">
+                      Subir CSV / Excel de mensajes
+                      <input
+                        type="file"
+                        accept=".csv,.txt"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (!f) return;
+                          const r = new FileReader();
+                          r.onload = () => {
+                            const lines = String(r.result || "")
+                              .split(/\r?\n/)
+                              .map((l) => l.trim())
+                              .filter(Boolean);
+                            const imported: ScriptMessage[] = [];
+                            lines.forEach((line, idx) => {
+                              if (idx === 0 && line.toLowerCase().includes("tiempo")) return;
+                              const [timeRaw, ...rest] = line.split(",");
+                              const text = rest.join(",").trim().replace(/^"|"$/g, "").slice(0, 240);
+                              if (!text) return;
+                              let sec = Number(timeRaw) || 0;
+                              if (timeRaw && timeRaw.includes(":")) {
+                                const parts = timeRaw.split(":").map((n) => Number(n) || 0);
+                                sec = parts.length === 3 ? parts[0] * 3600 + parts[1] * 60 + parts[2] : parts[0] * 60 + parts[1];
+                              }
+                              imported.push({ id: `csv-${Date.now()}-${idx}`, timeSec: Math.max(0, sec), text });
+                            });
+                            if (imported.length > 0) {
+                              setMessages((prev) => [...prev, ...imported].sort((a, b) => a.timeSec - b.timeSec));
+                            }
+                          };
+                          r.readAsText(f);
+                        }}
+                      />
+                    </label>
+                  )}
                 </div>
+
+                {(chatMode === "Manual" || chatMode === "Híbrido") && (
+                  <div className="flex flex-wrap gap-2">
+                    <input
+                      type="number"
+                      min="0"
+                      value={newMsgTime}
+                      onChange={(e) => setNewMsgTime(e.target.value)}
+                      placeholder="Seg"
+                      className="w-20 min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px] tabular-nums"
+                    />
+                    <input
+                      value={newMsgText}
+                      maxLength={240}
+                      onChange={(e) => setNewMsgText(e.target.value)}
+                      placeholder="Escribe un mensaje programado (máx. 240 caracteres)..."
+                      className="flex-1 min-w-[200px] min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddMessage}
+                      className="inline-flex items-center gap-1 min-h-[42px] px-4 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium"
+                    >
+                      <Plus className="w-4 h-4" /> Agregar
+                    </button>
+                  </div>
+                )}
 
                 <div className="divide-y divide-[#E3E3E3] border border-[#E3E3E3] rounded-[10px]">
                   {messages.map((m) => (
