@@ -437,8 +437,8 @@ export function BuyerRoomPage() {
               <p className="text-[12.5px] font-semibold leading-tight truncate">{storeInfo.name}</p>
               <p className="text-[10.5px] text-white/80 leading-tight tabular-nums">{likes} Me gusta</p>
             </div>
-            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white text-[#141414] text-[9.5px] font-bold tracking-wide shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#141414]" />
+            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-[#DC2626] text-white text-[9.5px] font-bold tracking-wide shrink-0 shadow-sm">
+              <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
               LIVE
             </span>
           </div>

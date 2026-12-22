@@ -9,7 +9,7 @@ const TABS: Array<"Todas" | Broadcast["status"]> = ["Todas", "Programada", "En v
 function StatusBadge({ status }: { status: Broadcast["status"] }) {
   if (status === "En vivo") {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#141414] text-white text-[12px] font-medium">
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#DC2626] text-white text-[12px] font-medium">
         <Radio className="w-3.5 h-3.5" /> En vivo
       </span>
     );
