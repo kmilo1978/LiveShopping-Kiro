@@ -603,14 +603,18 @@ export function ProductsPage() {
             </div>
           </div>
 
-          {/* Galería / Carrusel de este producto (variantes o ángulos) */}
-          <div className="sm:col-span-2 flex flex-col gap-2 p-3.5 rounded-[10px] border border-[#E3E3E3] bg-[#F6F6F6]">
+          {/* Galería / Carrusel de este producto (hasta 5 imágenes o productos) */}
+          <div className="sm:col-span-2 flex flex-col gap-2.5 p-3.5 rounded-[10px] border border-[#E3E3E3] bg-[#F6F6F6]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="text-[13px] font-medium text-[#141414]">Galería / Carrusel del producto</p>
-                <p className="text-[12px] text-[#565656]">Sube varios ángulos o colores del mismo producto para el carrusel automático.</p>
+                <p className="text-[13px] font-semibold text-[#141414] tabular-nums">
+                  Agregar carrusel ({gallery.length}/5)
+                </p>
+                <p className="text-[12px] text-[#565656]">
+                  Sube hasta 5 imágenes o agrega productos del catálogo para el carrusel automático.
+                </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <label className="text-[12px] text-[#565656] inline-flex items-center gap-1.5">
                   Cada
                   <input
@@ -623,20 +627,50 @@ export function ProductsPage() {
                   />
                   s
                 </label>
-                <label className="inline-flex items-center min-h-[34px] px-3 rounded-[8px] border border-[#141414] bg-white text-[12px] font-medium cursor-pointer hover:bg-[#EBEBEB]">
-                  Subir fotos
+                <select
+                  value=""
+                  disabled={gallery.length >= 5}
+                  onChange={(e) => {
+                    const prod = products.find((p) => p.id === e.target.value);
+                    if (!prod?.image) return;
+                    setGallery((prev) => (prev.length >= 5 ? prev : [...prev, prod.image]));
+                  }}
+                  aria-label="Agregar producto al carrusel"
+                  className="min-h-[34px] px-2.5 rounded-[8px] border border-[#E3E3E3] bg-white text-[12px] font-medium disabled:opacity-45"
+                >
+                  <option value="">+ Agregar producto</option>
+                  {products
+                    .filter((p) => p.id !== editingId && p.image)
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                </select>
+                <label
+                  className={`inline-flex items-center min-h-[34px] px-3 rounded-[8px] border text-[12px] font-medium ${
+                    gallery.length >= 5
+                      ? "border-[#E3E3E3] bg-[#EBEBEB] text-[#565656] cursor-not-allowed"
+                      : "border-[#141414] bg-white text-[#141414] cursor-pointer hover:bg-[#EBEBEB]"
+                  }`}
+                >
+                  {gallery.length >= 5 ? "Límite 5/5" : "Subir imagen"}
                   <input
                     type="file"
                     accept="image/*"
                     multiple
+                    disabled={gallery.length >= 5}
                     className="hidden"
                     onChange={(e) => {
-                      const files = Array.from(e.target.files ?? []);
+                      const remaining = Math.max(0, 5 - gallery.length);
+                      const files = Array.from(e.target.files ?? []).slice(0, remaining);
                       files.forEach((f) => {
                         const r = new FileReader();
-                        r.onload = () => setGallery((prev) => [...prev, String(r.result || "")]);
+                        r.onload = () =>
+                          setGallery((prev) => (prev.length >= 5 ? prev : [...prev, String(r.result || "")]));
                         r.readAsDataURL(f);
                       });
+                      e.target.value = "";
                     }}
                   />
                 </label>
@@ -646,11 +680,14 @@ export function ProductsPage() {
               <div className="flex flex-wrap gap-2 pt-1">
                 {gallery.map((src, idx) => (
                   <div key={idx} className="relative w-14 h-14">
-                    <img src={src} alt={`Ángulo ${idx + 1}`} className="w-14 h-14 rounded-[8px] object-cover border border-[#E3E3E3] bg-white" />
+                    <img src={src} alt={`Elemento ${idx + 1}`} className="w-14 h-14 rounded-[8px] object-cover border border-[#E3E3E3] bg-white" />
+                    <span className="absolute bottom-0.5 left-0.5 px-1 rounded-[4px] bg-[#141414]/80 text-white text-[9px] font-semibold tabular-nums">
+                      {idx + 1}
+                    </span>
                     <button
                       type="button"
                       onClick={() => setGallery((prev) => prev.filter((_, i) => i !== idx))}
-                      aria-label={`Quitar foto ${idx + 1}`}
+                      aria-label={`Quitar elemento ${idx + 1}`}
                       className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#141414] text-white inline-flex items-center justify-center"
                     >
                       <X className="w-3 h-3" />
