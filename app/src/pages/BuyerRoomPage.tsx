@@ -66,6 +66,42 @@ export function BuyerRoomPage() {
     }
   })();
 
+  const extraSettings = (() => {
+    try {
+      const saved = localStorage.getItem("mi_tienda_extra_settings_v1");
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  })();
+
+  const offerRules: Array<{ id: string; name: string; desc: string; priceCOP: number; productId: string; active: boolean }> = (() => {
+    try {
+      const saved = localStorage.getItem("mi_tienda_offers_v1");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch { /* ignore */ }
+    return [
+      { id: "upsell", name: "Upsell: Básica → Premium", desc: "Sustituye la prenda conservando talla.", priceCOP: 30000, productId: "cam-02", active: true },
+      { id: "bump", name: "Order bump: Gorra Negra", desc: "Complemento discreto en Paso 1.", priceCOP: 39900, productId: "gor-01", active: true },
+      { id: "bundle", name: "Bundle: Premium + Gorra", desc: "Precio especial en combo.", priceCOP: 119900, productId: "cam-02", active: true },
+      { id: "post", name: "Upsell poscompra", desc: "Oferta opcional en confirmación, pago separado.", priceCOP: 39900, productId: "gor-01", active: false },
+    ];
+  })();
+  const upsellRule = offerRules.find((r) => r.id === "upsell");
+  const bumpRule = offerRules.find((r) => r.id === "bump");
+  const bundleRule = offerRules.find((r) => r.id === "bundle");
+  const postRule = offerRules.find((r) => r.id === "post");
+
+  const ctaBg = livePrefs.ctaColor || "#141414";
+  const ctaRadius = livePrefs.buttonStyle === "pill" ? "9999px" : livePrefs.buttonStyle === "square" ? "2px" : "8px";
+  const storeFont = livePrefs.fontFamily || "Inter";
+  const showWhatsappFloat = livePrefs.showWhatsappFloat ?? true;
+  const whatsappDigits = String(extraSettings.whatsapp || "573000000000").replace(/\D/g, "") || "573000000000";
+  const whatsappHref = `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(`Hola ${storeInfo.name}, tengo una pregunta sobre el live.`)}`;
+
   const [muted, setMuted] = useState(true);
   const [showComments, setShowComments] = useState<boolean>(Boolean(livePrefs.showComments));
   const [comments, setComments] = useState<Comment[]>(() => [
@@ -192,8 +228,10 @@ export function BuyerRoomPage() {
   const [orderRef, setOrderRef] = useState("DEMO-1042");
 
   const mainItem = upgradedToPremium ? premiumProduct : activeProduct;
-  const rawSubtotal = mainItem.priceCOP * qty + (addedCap ? capItem.priceCOP : 0);
-  const bundleSavings = bundleApplied && upgradedToPremium && addedCap ? Math.max(0, mainItem.priceCOP + capItem.priceCOP - 119900) : 0;
+  const bumpPrice = bumpRule?.priceCOP ?? capItem.priceCOP;
+  const bundleTargetPrice = bundleRule?.priceCOP ?? 119900;
+  const rawSubtotal = mainItem.priceCOP * qty + (addedCap ? bumpPrice : 0);
+  const bundleSavings = bundleApplied && upgradedToPremium && addedCap ? Math.max(0, mainItem.priceCOP + bumpPrice - bundleTargetPrice) : 0;
   const subtotal = Math.max(0, rawSubtotal - bundleSavings);
 
   function calcCouponAmount(code: string, base: number): { label: string; amount: number } | null {
@@ -239,7 +277,10 @@ export function BuyerRoomPage() {
   const liveUrl = window.location.href.split("?")[0];
 
   return (
-    <div className="min-h-screen bg-[#141414] lg:bg-[#F6F6F6] flex flex-col lg:items-center lg:justify-center lg:p-6">
+    <div
+      className="min-h-screen bg-[#141414] lg:bg-[#F6F6F6] flex flex-col lg:items-center lg:justify-center lg:p-6"
+      style={{ fontFamily: storeFont }}
+    >
       <div className="w-full max-w-[1120px] flex flex-col lg:flex-row lg:items-stretch lg:justify-center lg:gap-6">
       {/* Columna central / izquierda: Sala vertical móvil */}
       <div className="relative w-full max-w-[390px] lg:max-w-[440px] mx-auto lg:mx-0 h-[100dvh] sm:h-[844px] lg:h-[780px] bg-[#141414] overflow-hidden sm:rounded-[24px] lg:rounded-[16px] lg:border lg:border-[#E3E3E3] sm:shadow-2xl lg:shadow-sm flex flex-col justify-between shrink-0">
@@ -474,7 +515,8 @@ export function BuyerRoomPage() {
             <button
               type="button"
               onClick={() => setSheet("size")}
-              className="min-h-[44px] px-4 rounded-[8px] bg-[#141414] text-white text-[14px] font-medium shrink-0"
+              className="min-h-[44px] px-4 text-white text-[14px] font-medium shrink-0"
+              style={{ backgroundColor: ctaBg, borderRadius: ctaRadius }}
             >
               {livePrefs.buyButtonText || "Comprar"}
             </button>
@@ -630,7 +672,8 @@ export function BuyerRoomPage() {
                       setCartCount(qty + (addedCap ? 1 : 0));
                       setSheet("cart");
                     }}
-                    className="w-full min-h-[48px] rounded-[12px] bg-[#141414] text-white text-[15px] font-semibold tabular-nums"
+                    className="w-full min-h-[48px] text-white text-[15px] font-semibold tabular-nums"
+                    style={{ backgroundColor: ctaBg, borderRadius: ctaRadius }}
                   >
                     {livePrefs.buyButtonText || "Comprar ahora"} · {formatCOP(activeProduct.priceCOP * qty)}
                   </button>
@@ -691,10 +734,10 @@ export function BuyerRoomPage() {
                   </div>
 
                   {/* Mejora opcional 1 clic */}
-                  {!upgradedToPremium && activeProduct.id !== premiumProduct.id ? (
+                  {upsellRule?.active !== false && !upgradedToPremium && activeProduct.id !== premiumProduct.id ? (
                     <div className="p-3 rounded-[12px] bg-[#F6F6F6] border border-[#E3E3E3] flex flex-col gap-2">
                       <p className="text-[13px] font-semibold tabular-nums">
-                        Mejora a {premiumProduct.name} por {formatCOP(Math.max(0, premiumProduct.priceCOP - activeProduct.priceCOP))} más
+                        {upsellRule?.name || `Mejora a ${premiumProduct.name}`} (+{formatCOP(upsellRule?.priceCOP ?? Math.max(0, premiumProduct.priceCOP - activeProduct.priceCOP))})
                       </p>
                       <div className="flex items-center gap-2">
                         <button
@@ -717,45 +760,53 @@ export function BuyerRoomPage() {
                   ) : null}
 
                   {/* Upsell complementario / Bundle */}
-                  <div className="p-3 rounded-[12px] bg-[#F6F6F6] border border-[#E3E3E3] flex flex-col gap-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <img src={capItem.image} alt={capItem.name} className="w-10 h-10 rounded-[6px] border border-[#E3E3E3] object-cover shrink-0" />
-                        <div className="min-w-0">
-                          <p className="text-[13px] font-semibold truncate">Completa con {capItem.name}</p>
-                          <p className="text-[12px] text-[#565656] tabular-nums">+{formatCOP(capItem.priceCOP)}</p>
+                  {(bumpRule?.active !== false || bundleRule?.active !== false) && (
+                    <div className="p-3 rounded-[12px] bg-[#F6F6F6] border border-[#E3E3E3] flex flex-col gap-2">
+                      {bumpRule?.active !== false && (
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <img src={capItem.image} alt={capItem.name} className="w-10 h-10 rounded-[6px] border border-[#E3E3E3] object-cover shrink-0" />
+                            <div className="min-w-0">
+                              <p className="text-[13px] font-semibold truncate">{bumpRule?.name || `Completa con ${capItem.name}`}</p>
+                              <p className="text-[12px] text-[#565656] tabular-nums">+{formatCOP(bumpPrice)}</p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = !addedCap;
+                              setAddedCap(next);
+                              if (!next) setBundleApplied(false);
+                              setCartCount(qty + (next ? 1 : 0));
+                            }}
+                            className={`min-h-[36px] px-3 rounded-[8px] border text-[13px] font-medium shrink-0 ${
+                              addedCap
+                                ? "bg-[#141414] text-white border-[#141414]"
+                                : "border-[#141414] bg-white text-[#141414]"
+                            }`}
+                          >
+                            {addedCap ? "Quitar" : "Agregar"}
+                          </button>
                         </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const next = !addedCap;
-                          setAddedCap(next);
-                          if (!next) setBundleApplied(false);
-                          setCartCount(qty + (next ? 1 : 0));
-                        }}
-                        className={`min-h-[36px] px-3 rounded-[8px] border text-[13px] font-medium shrink-0 ${
-                          addedCap
-                            ? "bg-[#141414] text-white border-[#141414]"
-                            : "border-[#141414] bg-white text-[#141414]"
-                        }`}
-                      >
-                        {addedCap ? "Quitar" : "Agregar"}
-                      </button>
+                      )}
+                      {bundleRule?.active !== false && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setUpgradedToPremium(true);
+                            setAddedCap(true);
+                            setBundleApplied(true);
+                            setCartCount(qty + 1);
+                          }}
+                          className="w-full min-h-[36px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[12px] font-medium text-[#141414] hover:bg-[#EBEBEB] tabular-nums"
+                        >
+                          {bundleApplied
+                            ? `Bundle aplicado · ${formatCOP(bundleTargetPrice)}`
+                            : `${bundleRule?.name || "Agregar Bundle"} · ${formatCOP(bundleTargetPrice)}`}
+                        </button>
+                      )}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setUpgradedToPremium(true);
-                        setAddedCap(true);
-                        setBundleApplied(true);
-                        setCartCount(qty + 1);
-                      }}
-                      className="w-full min-h-[36px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[12px] font-medium text-[#141414] hover:bg-[#EBEBEB] tabular-nums"
-                    >
-                      {bundleApplied ? "Bundle aplicado · Premium + Gorra ($119.900)" : "Agregar Bundle: Premium + Gorra por $119.900"}
-                    </button>
-                  </div>
+                  )}
 
                   {/* Cupón de descuento plegado */}
                   <div className="border border-[#E3E3E3] rounded-[10px] p-3 flex flex-col gap-2">
@@ -827,7 +878,8 @@ export function BuyerRoomPage() {
                   <button
                     type="button"
                     onClick={() => setSheet("datos")}
-                    className="w-full min-h-[48px] rounded-[8px] bg-[#141414] text-white text-[15px] font-semibold tabular-nums"
+                    className="w-full min-h-[48px] text-white text-[15px] font-semibold tabular-nums"
+                    style={{ backgroundColor: ctaBg, borderRadius: ctaRadius }}
                   >
                     Continuar · {formatCOP(total)}
                   </button>
@@ -986,7 +1038,8 @@ export function BuyerRoomPage() {
                         setFormError("");
                         setSheet("pago");
                       }}
-                      className="flex-1 min-h-[48px] rounded-[8px] bg-[#141414] text-white text-[14px] font-semibold tabular-nums"
+                      className="flex-1 min-h-[48px] text-white text-[14px] font-semibold tabular-nums"
+                      style={{ backgroundColor: ctaBg, borderRadius: ctaRadius }}
                     >
                       Elegir cómo pagar · {formatCOP(total)}
                     </button>
@@ -1059,11 +1112,38 @@ export function BuyerRoomPage() {
                           }));
                           updateProduct(capItem.id, { variants: capVariants });
                         }
-                        setOrderRef(`DEMO-${1042 + Math.floor(Math.random() * 50)}`);
+                        const newRef = `DEMO-${1043 + Math.floor(Math.random() * 890)}`;
+                        // Guardar pedido de demostración en localStorage para que aparezca en /pedidos
+                        try {
+                          const existing = JSON.parse(localStorage.getItem("mi_tienda_orders_v1") || "[]");
+                          const orderItems = [
+                            { sku: mainItem.sku, name: mainItem.name, size: selectedSize, color: selectedColor, priceCOP: mainItem.priceCOP * qty },
+                            ...(addedCap ? [{ sku: capItem.sku, name: capItem.name, size: capItem.variants?.[0]?.size ?? "Única", priceCOP: bumpPrice }] : []),
+                          ];
+                          const newOrder = {
+                            reference: newRef,
+                            broadcast: "Colección Esenciales",
+                            date: "Hoy, ahora",
+                            buyerName: buyerName.trim() || "Comprador invitado",
+                            buyerPhone: buyerPhone.trim() || "Sin teléfono",
+                            items: orderItems,
+                            coupon: appliedCoupon?.code,
+                            discountCOP: discount + bundleSavings,
+                            totalCOP: total,
+                            paymentStatus: "Aprobado",
+                            pickupStatus: "Por entregar",
+                          };
+                          localStorage.setItem(
+                            "mi_tienda_orders_v1",
+                            JSON.stringify([newOrder, ...(Array.isArray(existing) ? existing : [])])
+                          );
+                        } catch { /* ignore */ }
+                        setOrderRef(newRef);
                         setPayOutcome("approved");
                         setSheet("resultado");
                       }}
-                      className="flex-1 min-h-[48px] rounded-[8px] bg-[#141414] text-white text-[14px] font-semibold tabular-nums"
+                      className="flex-1 min-h-[48px] text-white text-[14px] font-semibold tabular-nums"
+                      style={{ backgroundColor: ctaBg, borderRadius: ctaRadius }}
                     >
                       Simular pago · {formatCOP(total)}
                     </button>
@@ -1162,12 +1242,12 @@ export function BuyerRoomPage() {
                   </div>
 
                   {/* Oferta posterior a compra (opcional, compra separada) */}
-                  {payOutcome === "approved" && !addedCap && (
+                  {payOutcome === "approved" && postRule?.active === true && !addedCap && (
                     <div className="w-full text-left p-3 rounded-[10px] border border-[#141414] bg-white flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-[12px] font-semibold">Oferta posterior a compra</p>
+                        <p className="text-[12px] font-semibold">{postRule.name || "Oferta posterior a compra"}</p>
                         <p className="text-[12px] text-[#565656] truncate">
-                          Añade {capItem.name} en un pedido separado · {formatCOP(capItem.priceCOP)}
+                          {postRule.desc || `Añade ${capItem.name} en un pedido separado`} · {formatCOP(postRule.priceCOP || capItem.priceCOP)}
                         </p>
                       </div>
                       <button
@@ -1177,7 +1257,8 @@ export function BuyerRoomPage() {
                           setCartCount(1);
                           setSheet("pago");
                         }}
-                        className="min-h-[36px] px-3 rounded-[8px] bg-[#141414] text-white text-[12px] font-medium shrink-0"
+                        className="min-h-[36px] px-3 text-white text-[12px] font-medium shrink-0"
+                        style={{ backgroundColor: ctaBg, borderRadius: ctaRadius }}
                       >
                         Agregar
                       </button>
@@ -1267,7 +1348,8 @@ export function BuyerRoomPage() {
           <button
             type="button"
             onClick={() => setSheet("size")}
-            className="w-full min-h-[48px] rounded-[10px] bg-[#141414] text-white text-[14px] font-semibold hover:opacity-90 transition-opacity tabular-nums"
+            className="w-full min-h-[48px] text-white text-[14px] font-semibold hover:opacity-90 transition-opacity tabular-nums"
+            style={{ backgroundColor: ctaBg, borderRadius: ctaRadius }}
           >
             {livePrefs.buyButtonText || "Comprar ahora"} · {formatCOP(activeProduct.priceCOP)}
           </button>
@@ -1342,6 +1424,20 @@ export function BuyerRoomPage() {
       </aside>
       )}
       </div>
+
+      {/* Botón flotante de WhatsApp (solo cuando está activo en /configuracion) */}
+      {showWhatsappFloat && (
+        <a
+          href={whatsappHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Escribir por WhatsApp"
+          className="fixed bottom-4 right-4 z-30 inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full bg-[#141414] text-white text-[13px] font-medium border border-white/20 shadow-lg hover:opacity-90 transition-opacity max-lg:bottom-[92px]"
+        >
+          <MessageCircle className="w-4 h-4 shrink-0" />
+          <span className="hidden sm:inline">WhatsApp</span>
+        </a>
+      )}
     </div>
   );
 }

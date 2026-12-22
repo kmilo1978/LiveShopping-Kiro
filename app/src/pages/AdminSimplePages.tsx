@@ -803,17 +803,31 @@ const SAMPLE_ORDERS: DemoOrder[] = [
 ];
 
 export function OrdersPage() {
-  const [orders, setOrders] = useState<DemoOrder[]>(SAMPLE_ORDERS);
+  const [orders, setOrders] = useState<DemoOrder[]>(() => {
+    try {
+      const saved = localStorage.getItem("mi_tienda_orders_v1");
+      if (saved) {
+        const parsed = JSON.parse(saved) as DemoOrder[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const seen = new Set(parsed.map((o) => o.reference));
+          return [...parsed, ...SAMPLE_ORDERS.filter((o) => !seen.has(o.reference))];
+        }
+      }
+    } catch { /* ignore */ }
+    return SAMPLE_ORDERS;
+  });
   const [filter, setFilter] = useState<"Todos" | DemoOrder["paymentStatus"]>("Todos");
-  const [selectedRef, setSelectedRef] = useState<string>(SAMPLE_ORDERS[0].reference);
+  const [selectedRef, setSelectedRef] = useState<string>(() => orders[0]?.reference ?? SAMPLE_ORDERS[0].reference);
 
   const visible = filter === "Todos" ? orders : orders.filter((o) => o.paymentStatus === filter);
   const selected = orders.find((o) => o.reference === selectedRef) ?? visible[0] ?? null;
 
   function markDelivered(ref: string) {
-    setOrders((prev) =>
-      prev.map((o) => (o.reference === ref ? { ...o, pickupStatus: "Entregado" } : o))
-    );
+    setOrders((prev) => {
+      const next = prev.map((o) => (o.reference === ref ? { ...o, pickupStatus: "Entregado" as const } : o));
+      try { localStorage.setItem("mi_tienda_orders_v1", JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
   }
 
   return (
@@ -1145,6 +1159,35 @@ export function SettingsPage() {
     });
   }
 
+  // Datos empresariales, contacto, redes y dominio (persistidos en localStorage)
+  const [extraSettings, setExtraSettings] = useState(() => {
+    const defaults = {
+      legalName: "",
+      taxId: "",
+      whatsapp: "",
+      email: "",
+      customDomain: "",
+      instagram: "",
+      tiktok: "",
+      facebook: "",
+      youtube: "",
+    };
+    try {
+      const saved = localStorage.getItem("mi_tienda_extra_settings_v1");
+      return saved ? { ...defaults, ...JSON.parse(saved) } : defaults;
+    } catch {
+      return defaults;
+    }
+  });
+
+  function updateExtra(patch: Partial<typeof extraSettings>) {
+    setExtraSettings((prev: typeof extraSettings) => {
+      const next = { ...prev, ...patch };
+      try { localStorage.setItem("mi_tienda_extra_settings_v1", JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
+  }
+
   const [settingsTab, setSettingsTab] = useState<"general" | "live" | "banners" | "pagos" | "envios" | "politicas" | "tracking" | "integraciones" | "avanzada">("general");
   const SETTINGS_TABS = [
     { id: "general", label: "General" },
@@ -1272,25 +1315,25 @@ export function SettingsPage() {
         <div className="grid sm:grid-cols-2 gap-4 pt-2 border-t border-[#E3E3E3]">
           <div className="flex flex-col gap-1">
             <label className="text-[13px] font-medium text-[#565656]">Razón social</label>
-            <input placeholder="Ej. Essentials Store S.A.S." className="min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
+            <input value={extraSettings.legalName} onChange={(e) => updateExtra({ legalName: e.target.value })} placeholder="Ej. Essentials Store S.A.S." className="min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-[13px] font-medium text-[#565656]">NIT / RUT</label>
-            <input placeholder="Ej. 901.234.567-8" className="min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px] tabular-nums" />
+            <input value={extraSettings.taxId} onChange={(e) => updateExtra({ taxId: e.target.value })} placeholder="Ej. 901.234.567-8" className="min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px] tabular-nums" />
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-[13px] font-medium text-[#565656]">WhatsApp comercial</label>
-            <input placeholder="+57 300 000 0000" className="min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
+            <input value={extraSettings.whatsapp} onChange={(e) => updateExtra({ whatsapp: e.target.value })} placeholder="+57 300 000 0000" className="min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-[13px] font-medium text-[#565656]">Correo comercial</label>
-            <input type="email" placeholder="hola@mitienda.co" className="min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
+            <input type="email" value={extraSettings.email} onChange={(e) => updateExtra({ email: e.target.value })} placeholder="hola@mitienda.co" className="min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
           </div>
         </div>
         <div className="pt-2 border-t border-[#E3E3E3] flex flex-col gap-2">
           <label className="text-[13px] font-medium text-[#565656]">Dominio propio</label>
           <div className="flex flex-wrap gap-2">
-            <input placeholder="ej. tienda.tudominio.com" className="flex-1 min-w-[200px] min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
+            <input value={extraSettings.customDomain} onChange={(e) => updateExtra({ customDomain: e.target.value })} placeholder="ej. tienda.tudominio.com" className="flex-1 min-w-[200px] min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
             <span className="inline-flex items-center px-3 rounded-[8px] bg-[#EBEBEB] text-[12px] font-medium">Pendiente de verificación</span>
           </div>
           <p className="text-[12px] text-[#565656]">
@@ -1300,19 +1343,19 @@ export function SettingsPage() {
         <div className="grid sm:grid-cols-2 gap-3 pt-2 border-t border-[#E3E3E3]">
           <div className="flex flex-col gap-1">
             <label className="text-[12px] font-medium text-[#565656]">Instagram</label>
-            <input placeholder="@mitienda" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
+            <input value={extraSettings.instagram} onChange={(e) => updateExtra({ instagram: e.target.value })} placeholder="@mitienda" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-[12px] font-medium text-[#565656]">TikTok</label>
-            <input placeholder="@mitienda" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
+            <input value={extraSettings.tiktok} onChange={(e) => updateExtra({ tiktok: e.target.value })} placeholder="@mitienda" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-[12px] font-medium text-[#565656]">Facebook</label>
-            <input placeholder="facebook.com/mitienda" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
+            <input value={extraSettings.facebook} onChange={(e) => updateExtra({ facebook: e.target.value })} placeholder="facebook.com/mitienda" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-[12px] font-medium text-[#565656]">YouTube</label>
-            <input placeholder="youtube.com/@mitienda" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
+            <input value={extraSettings.youtube} onChange={(e) => updateExtra({ youtube: e.target.value })} placeholder="youtube.com/@mitienda" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
           </div>
         </div>
       </div>
@@ -1901,6 +1944,35 @@ export function SettingsPage() {
               </button>
             </span>
           ))}
+        </div>
+        <div className="pt-4 mt-2 border-t border-[#E3E3E3] flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-[13px] font-semibold text-[#141414]">Restablecer datos de demostración</p>
+            <p className="text-[12px] text-[#565656]">Vuelve el catálogo, cupones y configuración a los valores iniciales.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (!window.confirm("¿Restaurar todos los datos de demostración a sus valores iniciales?")) return;
+              resetDefaults();
+              localStorage.removeItem("mi_tienda_orders_v1");
+              localStorage.removeItem("mi_tienda_extra_settings_v1");
+              setExtraSettings({
+                legalName: "",
+                taxId: "",
+                whatsapp: "",
+                email: "",
+                customDomain: "",
+                instagram: "",
+                tiktok: "",
+                facebook: "",
+                youtube: "",
+              });
+            }}
+            className="min-h-[38px] px-3.5 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px] font-medium text-[#565656] hover:text-[#141414] hover:border-[#141414]"
+          >
+            Restaurar valores por defecto
+          </button>
         </div>
       </div>
     </div>
