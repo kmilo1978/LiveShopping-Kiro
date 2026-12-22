@@ -1456,6 +1456,7 @@ export function SettingsPage() {
               className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[14px]"
             >
               <option value="local">Plantillas locales (sin API)</option>
+              <option value="openrouter">OpenRouter (multi-modelo)</option>
               <option value="openai">OpenAI (GPT)</option>
               <option value="gemini">Google Gemini</option>
               <option value="claude">Anthropic Claude</option>
