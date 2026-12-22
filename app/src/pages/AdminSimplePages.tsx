@@ -417,8 +417,25 @@ export function ProductsPage() {
           placeholder="Buscar por nombre, SKU o categoría..."
           className="flex-1 min-w-[200px] min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]"
         />
-        <label className="inline-flex items-center min-h-[40px] px-3.5 rounded-[8px] border border-[#141414] bg-white text-[13px] font-medium cursor-pointer hover:bg-[#EBEBEB]">
-          Importar CSV
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              const sample = "sku,nombre,categoria,precio,stock\nCAM-03,Camiseta Azul,Unisex,74900,10\nGOR-02,Gorra Blanca,Unisex,39900,0";
+              const blob = new Blob([sample], { type: "text/csv;charset=utf-8;" });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = "plantilla-productos.csv";
+              a.click();
+              URL.revokeObjectURL(url);
+            }}
+            className="inline-flex items-center min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px] font-medium hover:bg-[#EBEBEB]"
+          >
+            Plantilla CSV
+          </button>
+          <label className="inline-flex items-center min-h-[40px] px-3.5 rounded-[8px] border border-[#141414] bg-white text-[13px] font-medium cursor-pointer hover:bg-[#EBEBEB]">
+            Importar CSV
           <input
             type="file"
             accept=".csv,.txt"
@@ -458,6 +475,7 @@ export function ProductsPage() {
             }}
           />
         </label>
+        </div>
       </div>
       {csvFeedback && <p className="text-[12px] font-medium text-[#141414]">{csvFeedback}</p>}
 
