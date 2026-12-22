@@ -302,12 +302,33 @@ export function NewBroadcastPage() {
                 </label>
               </div>
             ) : (
-              <div className="p-4 rounded-[12px] border border-[#E3E3E3] bg-[#F6F6F6] flex flex-col gap-2 text-[14px]">
-                <p className="font-semibold">Conecta OBS · Estado: Esperando señal</p>
-                <p className="text-[13px] text-[#565656]">
-                  Usa tu clave de transmisión privada desde{" "}
-                  <Link to="/configuracion" className="underline text-[#141414]">Configuración</Link>.
-                </p>
+              <div className="p-4 rounded-[12px] border border-[#E3E3E3] bg-[#F6F6F6] flex flex-col gap-3 text-[13px]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[14px] font-semibold">Conecta OBS Studio · Estado: Esperando señal</p>
+                  <span className="px-2.5 py-0.5 rounded-full bg-white border border-[#E3E3E3] text-[11px] font-medium">RTMP</span>
+                </div>
+                <ol className="list-decimal list-inside flex flex-col gap-1.5 text-[#565656]">
+                  <li>Abre <strong className="text-[#141414]">OBS Studio</strong> (si no lo tienes, descárgalo gratis en <a href="https://obsproject.com/es" target="_blank" rel="noopener noreferrer" className="underline text-[#141414]">obsproject.com</a>).</li>
+                  <li>Ve a <strong className="text-[#141414]">Ajustes → Emisión</strong> y en Servicio elige <strong className="text-[#141414]">Personalizado</strong>.</li>
+                  <li>Pega la <strong className="text-[#141414]">URL del servidor</strong> y tu <strong className="text-[#141414]">clave de transmisión privada</strong> desde <Link to="/configuracion" className="underline text-[#141414]">Configuración</Link>.</li>
+                  <li>Pulsa <strong className="text-[#141414]">Iniciar transmisión</strong> en OBS y espera a que el estado cambie a <strong className="text-[#141414]">Señal recibida</strong>.</li>
+                </ol>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <a
+                    href="https://www.youtube.com/results?search_query=como+configurar+obs+studio+rtmp+personalizado+espanol"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center min-h-[38px] px-3.5 rounded-[8px] border border-[#141414] bg-white text-[12px] font-medium text-[#141414] hover:bg-[#EBEBEB]"
+                  >
+                    Ver video tutorial de OBS en YouTube
+                  </a>
+                  <Link
+                    to="/configuracion"
+                    className="inline-flex items-center min-h-[38px] px-3.5 rounded-[8px] border border-[#E3E3E3] bg-white text-[12px] font-medium text-[#141414] hover:bg-[#EBEBEB]"
+                  >
+                    Ir a Configuración
+                  </Link>
+                </div>
               </div>
             )}
           </>
