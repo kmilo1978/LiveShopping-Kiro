@@ -1030,6 +1030,16 @@ export function SettingsPage() {
     });
   }
 
+  const [settingsTab, setSettingsTab] = useState<"general" | "live" | "banners" | "tracking" | "integraciones" | "avanzada">("general");
+  const SETTINGS_TABS = [
+    { id: "general", label: "General" },
+    { id: "live", label: "En vivo y apariencia" },
+    { id: "banners", label: "Banners" },
+    { id: "tracking", label: "Seguimiento y QR" },
+    { id: "integraciones", label: "IA, Lety.ai y MCP" },
+    { id: "avanzada", label: "Avanzada" },
+  ] as const;
+
   function handleAddCoupon(e: FormEvent) {
     e.preventDefault();
     if (!newCode.trim()) return;
@@ -1043,19 +1053,29 @@ export function SettingsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[26px] leading-[32px] font-semibold tracking-[-0.02em]">Configuración</h1>
-          <p className="text-[13px] text-[#565656]">Personaliza tu tienda, el en vivo y tus cupones.</p>
+          <p className="text-[13px] text-[#565656]">Navegación agrupada por subsecciones.</p>
         </div>
-        <button
-          type="button"
-          onClick={resetDefaults}
-          className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px] font-medium hover:bg-[#EBEBEB]"
-        >
-          <RotateCcw className="w-4 h-4" /> Restaurar valores por defecto
-        </button>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5 border-b border-[#E3E3E3] pb-2">
+        {SETTINGS_TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setSettingsTab(t.id)}
+            className={`min-h-[36px] px-3.5 rounded-full text-[13px] font-medium border transition-colors ${
+              settingsTab === t.id
+                ? "bg-[#141414] text-white border-[#141414]"
+                : "bg-white text-[#565656] border-[#E3E3E3] hover:text-[#141414]"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
 
       {/* Personalizar la tienda */}
-      <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4">
+      <div className={settingsTab === "general" ? "bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4" : "hidden"}>
         <h2 className="text-[16px] font-semibold">Personalizar la tienda</h2>
         <div className="flex flex-wrap items-center gap-4 pb-2 border-b border-[#E3E3E3]">
           {storeInfo.logo ? (
@@ -1121,7 +1141,7 @@ export function SettingsPage() {
       </div>
 
       {/* Personalizar el en vivo */}
-      <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4">
+      <div className={settingsTab === "live" ? "bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4" : "hidden"}>
         <h2 className="text-[16px] font-semibold">Personalizar el en vivo</h2>
         <div className="grid sm:grid-cols-2 gap-4">
           <div className="flex flex-col gap-1">
@@ -1207,7 +1227,7 @@ export function SettingsPage() {
       </div>
 
       {/* Banners programables */}
-      <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4">
+      <div className={settingsTab === "banners" ? "bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4" : "hidden"}>
         <div>
           <h2 className="text-[16px] font-semibold">Banners programables</h2>
           <p className="text-[13px] text-[#565656]">Define medidas, minuto de aparición y duración en pantalla.</p>
@@ -1291,7 +1311,7 @@ export function SettingsPage() {
       </div>
 
       {/* Píxeles, Mapa de calor, UTM, QR y Enlaces */}
-      <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4">
+      <div className={settingsTab === "tracking" ? "bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4" : "hidden"}>
         <div>
           <h2 className="text-[16px] font-semibold">Analítica, Píxeles y Mapa de calor</h2>
           <p className="text-[13px] text-[#565656]">Mide cada visita, clic y compra dentro de tu sala de en vivo.</p>
@@ -1317,7 +1337,7 @@ export function SettingsPage() {
       </div>
 
       {/* Generador UTM + Código QR + Compartir */}
-      <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4">
+      <div className={settingsTab === "tracking" ? "bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4" : "hidden"}>
         <div>
           <h2 className="text-[16px] font-semibold">Enlaces UTM, Código QR y Compartir</h2>
           <p className="text-[13px] text-[#565656]">Genera enlaces rastreables y un código QR listo para tu transmisión.</p>
@@ -1373,7 +1393,7 @@ export function SettingsPage() {
       </div>
 
       {/* Cargar base de datos de productos e inventario (CSV) */}
-      <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-3">
+      <div className={settingsTab === "avanzada" ? "bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-3" : "hidden"}>
         <div>
           <h2 className="text-[16px] font-semibold">Cargar base de datos (CSV)</h2>
           <p className="text-[13px] text-[#565656]">
@@ -1427,7 +1447,7 @@ export function SettingsPage() {
       </div>
 
       {/* Integraciones de IA, Lety.ai y MCP (Frontend) */}
-      <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4">
+      <div className={settingsTab === "integraciones" ? "bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4" : "hidden"}>
         <div>
           <h2 className="text-[16px] font-semibold">Integraciones · IA, Lety.ai y MCP</h2>
           <p className="text-[13px] text-[#565656]">
@@ -1475,7 +1495,7 @@ export function SettingsPage() {
       </div>
 
       {/* Cupones */}
-      <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4">
+      <div className={settingsTab === "avanzada" ? "bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4" : "hidden"}>
         <h2 className="text-[16px] font-semibold">Cupones de descuento</h2>
         <form onSubmit={handleAddCoupon} className="flex flex-wrap gap-2">
           <input
