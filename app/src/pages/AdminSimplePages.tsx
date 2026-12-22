@@ -1062,6 +1062,8 @@ interface BannerConfig {
   id: string;
   title: string;
   image?: string;
+  ctaText?: string;
+  ctaUrl?: string;
   width: string;
   height: number;
   startSec: number;
@@ -1086,6 +1088,8 @@ export function SettingsPage() {
   });
   const [bannerTitle, setBannerTitle] = useState("");
   const [bannerImage, setBannerImage] = useState("");
+  const [bannerCtaText, setBannerCtaText] = useState("Ver oferta");
+  const [bannerCtaUrl, setBannerCtaUrl] = useState("");
   const [bannerWidth, setBannerWidth] = useState("100%");
   const [bannerHeight, setBannerHeight] = useState("64");
   const [bannerStartMin, setBannerStartMin] = useState("0");
@@ -1150,6 +1154,8 @@ export function SettingsPage() {
         id: "ban-" + Date.now(),
         title: bannerTitle.trim() || "Banner promocional",
         image: bannerImage || undefined,
+        ctaText: bannerCtaText.trim() || undefined,
+        ctaUrl: bannerCtaUrl.trim() || undefined,
         width: bannerWidth.trim() || "100%",
         height: Math.max(32, Number(bannerHeight) || 64),
         startSec: Math.max(0, Math.round((Number(bannerStartMin) || 0) * 60)),
@@ -1160,6 +1166,7 @@ export function SettingsPage() {
     saveBanners(next);
     setBannerTitle("");
     setBannerImage("");
+    setBannerCtaUrl("");
   }
 
   // Preferencias del en vivo (guardadas en localStorage)
@@ -1631,6 +1638,14 @@ export function SettingsPage() {
           <div className="flex flex-col gap-1">
             <label className="text-[12px] font-medium text-[#565656]">Duración visible (segundos)</label>
             <input type="number" min="3" max="300" value={bannerDuration} onChange={(e) => setBannerDuration(e.target.value)} className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px] tabular-nums" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[12px] font-medium text-[#565656]">Texto del botón (CTA)</label>
+            <input value={bannerCtaText} onChange={(e) => setBannerCtaText(e.target.value)} placeholder="Ej. Ver oferta" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[12px] font-medium text-[#565656]">Enlace del botón (URL o #carrito)</label>
+            <input value={bannerCtaUrl} onChange={(e) => setBannerCtaUrl(e.target.value)} placeholder="https://... o #carrito" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
           </div>
           <div className="sm:col-span-2 flex justify-end">
             <button type="submit" className="min-h-[42px] px-4 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium">

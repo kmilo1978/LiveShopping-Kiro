@@ -91,7 +91,7 @@ export function BuyerRoomPage() {
     }
   })();
 
-  const bannerList: Array<{ id: string; title: string; image?: string; width?: string; height?: number; startSec?: number; durationSec?: number; active?: boolean }> = (() => {
+  const bannerList: Array<{ id: string; title: string; image?: string; ctaText?: string; ctaUrl?: string; width?: string; height?: number; startSec?: number; durationSec?: number; active?: boolean }> = (() => {
     try {
       const saved = localStorage.getItem("mi_tienda_banners_v1");
       const list = saved ? JSON.parse(saved) : [];
@@ -100,7 +100,9 @@ export function BuyerRoomPage() {
     return [
       {
         id: "demo-banner-live10",
-        title: "Demo · Cupón LIVE10 (-10%) activo ahora",
+        title: "Cupón LIVE10 (-10%)",
+        ctaText: "Ver oferta",
+        ctaUrl: "#carrito",
         width: "100%",
         height: 44,
         startSec: 5,
@@ -499,14 +501,38 @@ export function BuyerRoomPage() {
                   )}
                   <span className="text-[12px] font-semibold text-[#141414] truncate">{visibleBanner.title}</span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setDismissedBannerKey(`${visibleBanner.id}-${Math.floor(elapsedSec / 35)}`)}
-                  aria-label="Cerrar banner"
-                  className="w-6 h-6 rounded-full inline-flex items-center justify-center text-[#565656] hover:bg-[#EBEBEB] shrink-0"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {visibleBanner.ctaText && (
+                    visibleBanner.ctaUrl && !visibleBanner.ctaUrl.startsWith("#") ? (
+                      <a
+                        href={visibleBanner.ctaUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center min-h-[28px] px-2.5 text-[11px] font-semibold text-white whitespace-nowrap"
+                        style={{ backgroundColor: ctaBg, borderRadius: ctaRadius }}
+                      >
+                        {visibleBanner.ctaText}
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setSheet("cart")}
+                        className="inline-flex items-center min-h-[28px] px-2.5 text-[11px] font-semibold text-white whitespace-nowrap"
+                        style={{ backgroundColor: ctaBg, borderRadius: ctaRadius }}
+                      >
+                        {visibleBanner.ctaText}
+                      </button>
+                    )
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setDismissedBannerKey(`${visibleBanner.id}-${Math.floor(elapsedSec / 35)}`)}
+                    aria-label="Cerrar banner"
+                    className="w-6 h-6 rounded-full inline-flex items-center justify-center text-[#565656] hover:bg-[#EBEBEB] shrink-0"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
             </div>
           )}
