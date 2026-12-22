@@ -26,8 +26,12 @@ function fmtTime(sec: number) {
 }
 
 export function NewBroadcastPage() {
-  const { products, addBroadcast } = useStore();
+  const { products, addBroadcast, addProduct } = useStore();
   const [step, setStep] = useState(0);
+  const [showQuickAdd, setShowQuickAdd] = useState(false);
+  const [quickName, setQuickName] = useState("");
+  const [quickPrice, setQuickPrice] = useState("79900");
+  const [quickCat, setQuickCat] = useState<"Hombre" | "Mujer" | "Niño" | "Niña" | "Unisex">("Unisex");
 
   // Paso 1: Video
   const [title, setTitle] = useState("Colección Esenciales");
@@ -341,10 +345,83 @@ export function NewBroadcastPage() {
               <p className="text-[14px] text-[#565656]">
                 Selecciona los productos de tu catálogo y ajusta cuándo aparecen.
               </p>
-              <Link to="/productos" className="text-[13px] font-medium underline">
-                Administrar catálogo
-              </Link>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowQuickAdd((v) => !v)}
+                  className="inline-flex items-center gap-1 min-h-[36px] px-3 rounded-[8px] border border-[#141414] bg-white text-[12px] font-medium hover:bg-[#EBEBEB]"
+                >
+                  <Plus className="w-3.5 h-3.5" /> {showQuickAdd ? "Cerrar" : "Agregar producto rápido"}
+                </button>
+                <Link to="/productos" className="text-[13px] font-medium underline">
+                  Administrar catálogo
+                </Link>
+              </div>
             </div>
+            {showQuickAdd && (
+              <div className="p-3.5 rounded-[10px] border border-[#E3E3E3] bg-[#F6F6F6] grid sm:grid-cols-[1.5fr_0.9fr_0.9fr_auto] gap-2 items-end">
+                <div className="flex flex-col gap-1">
+                  <label className="text-[11px] font-medium text-[#565656]">Nombre del producto</label>
+                  <input
+                    value={quickName}
+                    onChange={(e) => setQuickName(e.target.value)}
+                    placeholder="Ej. Buzo Oversize"
+                    className="min-h-[38px] px-2.5 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]"
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className="text-[11px] font-medium text-[#565656]">Precio (COP)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={quickPrice}
+                    onChange={(e) => setQuickPrice(e.target.value)}
+                    className="min-h-[38px] px-2.5 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px] tabular-nums"
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className="text-[11px] font-medium text-[#565656]">Categoría</label>
+                  <select
+                    value={quickCat}
+                    onChange={(e) => setQuickCat(e.target.value as typeof quickCat)}
+                    className="min-h-[38px] px-2 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]"
+                  >
+                    <option>Unisex</option>
+                    <option>Hombre</option>
+                    <option>Mujer</option>
+                    <option>Niño</option>
+                    <option>Niña</option>
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const clean = quickName.trim();
+                    if (!clean) return;
+                    addProduct({
+                      sku: "NEW-" + Math.floor(Math.random() * 900 + 100),
+                      name: clean,
+                      category: quickCat,
+                      priceCOP: Math.max(0, Number(quickPrice) || 0),
+                      description: "Agregado desde Nueva transmisión.",
+                      image: "/images/product-basic.png",
+                      variants: [
+                        { size: "S", stock: 5 },
+                        { size: "M", stock: 10 },
+                        { size: "L", stock: 5 },
+                      ],
+                      cueStartSec: products.length * 30,
+                      cueEndSec: (products.length + 1) * 30,
+                    });
+                    setQuickName("");
+                    setShowQuickAdd(false);
+                  }}
+                  className="min-h-[38px] px-3.5 rounded-[8px] bg-[#141414] text-white text-[12px] font-medium"
+                >
+                  Guardar
+                </button>
+              </div>
+            )}
             {hasOverlap && (
               <div className="flex items-center gap-2 p-3 rounded-[8px] border border-[#141414] bg-[#F6F6F6] text-[13px] font-medium">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
