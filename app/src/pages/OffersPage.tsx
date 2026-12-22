@@ -9,6 +9,7 @@ interface OfferRule {
   desc: string;
   priceCOP: number;
   productId: string;
+  image?: string;
   active: boolean;
 }
 
@@ -62,6 +63,8 @@ export function OffersPage() {
       <div className="bg-white border border-[#E3E3E3] rounded-[12px] overflow-hidden divide-y divide-[#E3E3E3]">
         {rules.map((r) => {
           const isOpen = openRuleId === r.id;
+          const linked = products.find((p) => p.id === r.productId);
+          const thumb = r.image || linked?.image || "/images/product-basic.png";
           return (
             <div key={r.id} className="p-4 flex flex-col gap-3">
               <div className="flex items-center justify-between gap-4">
@@ -71,6 +74,11 @@ export function OffersPage() {
                     checked={r.active}
                     onChange={() => updateRule(r.id, { active: !r.active })}
                     className="w-5 h-5 accent-[#141414] shrink-0"
+                  />
+                  <img
+                    src={thumb}
+                    alt={r.name}
+                    className="w-11 h-11 rounded-[8px] object-cover border border-[#E3E3E3] bg-[#F6F6F6] shrink-0"
                   />
                   <div className="min-w-0">
                     <p className="text-[14px] font-semibold truncate">{r.name}</p>
@@ -129,6 +137,32 @@ export function OffersPage() {
                       onChange={(e) => updateRule(r.id, { desc: e.target.value })}
                       className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]"
                     />
+                  </div>
+                  <div className="sm:col-span-2 flex flex-wrap items-center gap-3">
+                    <label className="inline-flex items-center min-h-[38px] px-3 rounded-[8px] border border-[#141414] bg-white text-[12px] font-medium cursor-pointer hover:bg-[#EBEBEB]">
+                      Subir imagen de la oferta
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (!f) return;
+                          const reader = new FileReader();
+                          reader.onload = () => updateRule(r.id, { image: String(reader.result || "") });
+                          reader.readAsDataURL(f);
+                        }}
+                      />
+                    </label>
+                    {r.image && (
+                      <button
+                        type="button"
+                        onClick={() => updateRule(r.id, { image: "" })}
+                        className="text-[12px] text-[#565656] underline"
+                      >
+                        Usar foto del producto
+                      </button>
+                    )}
                   </div>
                 </div>
               )}
