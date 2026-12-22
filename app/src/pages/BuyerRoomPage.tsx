@@ -1306,6 +1306,24 @@ export function BuyerRoomPage() {
                     )}
                     <button
                       type="button"
+                      onClick={() => {
+                        const shareText = `¡Acabo de comprar ${mainItem.name} en ${storeInfo.name}! Mira el live aquí:`;
+                        if (navigator.share) {
+                          navigator.share({ title: storeInfo.name, text: shareText, url: liveUrl }).catch(() => {
+                            navigator.clipboard?.writeText(liveUrl);
+                            showToast("Enlace copiado");
+                          });
+                        } else {
+                          navigator.clipboard?.writeText(liveUrl);
+                          showToast("Enlace copiado");
+                        }
+                      }}
+                      className="flex-1 min-h-[44px] px-4 rounded-[8px] border border-[#141414] bg-white text-[#141414] text-[14px] font-medium inline-flex items-center justify-center gap-1.5 hover:bg-[#EBEBEB]"
+                    >
+                      <Share2 className="w-4 h-4" /> Compartir
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setSheet("none")}
                       className="flex-1 min-h-[44px] px-4 rounded-[8px] border border-[#E3E3E3] bg-white text-[14px] font-medium"
                     >
