@@ -496,9 +496,9 @@ export function BuyerRoomPage() {
           }}
         >
           {/* Banner programable desde /configuracion (zona baja para no tapar la cara) */}
-          {visibleBanner && sheet === "none" && (
+          {visibleBanner && (
             <div
-              className="mx-auto flex justify-center animate-sheet-up"
+              className={`mx-auto flex justify-center animate-sheet-up ${sheet !== "none" ? "max-lg:hidden" : ""}`}
               style={{ width: visibleBanner.width || "100%", maxWidth: "100%" }}
             >
               <div
@@ -556,8 +556,8 @@ export function BuyerRoomPage() {
             </div>
           )}
 
-          {showComments && sheet === "none" && (
-            <div className="relative flex flex-col gap-2">
+          {showComments && (
+            <div className={`relative flex flex-col gap-2 ${sheet !== "none" ? "max-lg:hidden" : ""}`}>
               {/* Contador flotante de oferta en vivo (programable por minuto y segundo desde /configuracion) */}
               {showPromoTimer && promoStarted && promoSec > 0 && (
                 <div className="inline-flex items-center gap-2.5 self-start bg-[#141414]/85 backdrop-blur-md border border-white/20 text-white rounded-full pl-2 pr-1.5 py-1 shadow-lg">
@@ -732,17 +732,18 @@ export function BuyerRoomPage() {
             {toast}
           </div>
         )}
+      </div>
 
-        {/* Hojas inferiores B2 / B3 / B4 */}
-        {sheet !== "none" && (
-          <div
-            className="absolute inset-0 z-20 flex flex-col justify-end bg-[#141414]/45"
-            onClick={() => setSheet("none")}
+      {/* Flujo unificado: hoja inferior en móvil / panel derecho en escritorio (nunca tapa el video en PC) */}
+      {sheet !== "none" && (
+        <div
+          className="fixed inset-0 z-40 flex flex-col justify-end bg-[#141414]/45 lg:static lg:inset-auto lg:z-auto lg:block lg:w-[420px] lg:h-[min(780px,calc(100dvh-3rem))] lg:bg-transparent lg:shrink-0"
+          onClick={() => setSheet("none")}
+        >
+          <aside
+            className="bg-white rounded-t-[20px] p-5 max-h-[88dvh] overflow-y-auto no-scrollbar flex flex-col gap-4 animate-sheet-up lg:h-full lg:max-h-none lg:rounded-[16px] lg:border lg:border-[#E3E3E3] lg:shadow-sm"
+            onClick={(e) => e.stopPropagation()}
           >
-            <div
-              className="bg-white rounded-t-[20px] p-5 max-h-[85%] overflow-y-auto no-scrollbar flex flex-col gap-4 animate-sheet-up"
-              onClick={(e) => e.stopPropagation()}
-            >
               <div className="flex items-center justify-between">
                 <h2 className="text-[18px] font-semibold text-[#141414]">
                   {sheet === "size" && "Elige tu talla"}
@@ -1589,144 +1590,8 @@ export function BuyerRoomPage() {
                   </div>
                 </div>
               )}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Panel lateral editorial de conversión (solo escritorio, se abre al escoger un producto o el carrito) */}
-      {sheet !== "none" && (
-      <aside className="hidden lg:flex flex-col w-[420px] h-[min(780px,calc(100dvh-3rem))] bg-white border border-[#E3E3E3] rounded-[16px] overflow-hidden shrink-0">
-        {/* Cabecera de tienda */}
-        <div className="px-5 py-4 border-b border-[#E3E3E3] flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            {storeInfo.logo ? (
-              <img src={storeInfo.logo} alt={storeInfo.name} className="w-8 h-8 rounded-[8px] object-cover border border-[#E3E3E3]" />
-            ) : (
-              <span className="w-8 h-8 rounded-[8px] bg-[#141414] text-white text-[13px] font-bold inline-flex items-center justify-center">
-                {(storeInfo.name || "M").charAt(0).toUpperCase()}
-              </span>
-            )}
-            <div className="min-w-0">
-              <p className="text-[14px] font-semibold truncate">{storeInfo.name}</p>
-              <p className="text-[11px] text-[#565656]">Emisión programada · Pregrabada</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setSheet("cart")}
-              className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px] font-medium hover:bg-[#EBEBEB]"
-            >
-              <ShoppingBag className="w-4 h-4" />
-              <span className="tabular-nums">{cartCount}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSheet("none")}
-              aria-label="Cerrar panel"
-              className="inline-flex items-center justify-center w-[36px] h-[36px] rounded-[8px] border border-[#E3E3E3] hover:bg-[#EBEBEB]"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
+          </aside>
         </div>
-
-        {/* Producto principal destacado */}
-        <div className="p-5 flex-1 overflow-y-auto no-scrollbar flex flex-col gap-5">
-          <div className="flex items-start gap-4">
-            <img
-              src={activeProduct.image}
-              alt={activeProduct.name}
-              className="w-[88px] h-[88px] rounded-[12px] object-cover border border-[#E3E3E3] bg-[#F6F6F6] shrink-0"
-            />
-            <div className="min-w-0 flex-1">
-              <span className="inline-flex px-2 py-0.5 rounded-[6px] bg-[#141414] text-white text-[10px] font-semibold">
-                Destacado ahora
-              </span>
-              <h2 className="text-[16px] font-semibold text-[#141414] mt-1">{activeProduct.name}</h2>
-              <p className="text-[20px] font-bold tabular-nums mt-0.5">{formatCOP(activeProduct.priceCOP)}</p>
-              <p className="text-[12px] text-[#565656] mt-0.5">{activeProduct.description}</p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setSheet("size")}
-            className="w-full min-h-[48px] text-white text-[14px] font-semibold hover:opacity-90 transition-opacity tabular-nums"
-            style={{ backgroundColor: ctaBg, borderRadius: ctaRadius }}
-          >
-            {livePrefs.buyButtonText || "Comprar ahora"} · {formatCOP(activeProduct.priceCOP)}
-          </button>
-
-          {/* Catálogo rápido de la emisión */}
-          <div className="border-t border-[#E3E3E3] pt-4 flex flex-col gap-3">
-            <p className="text-[12px] font-semibold text-[#565656]">Otros productos en este video</p>
-            <div className="flex flex-col gap-2">
-              {products.filter((p) => p.id !== activeProduct.id).map((p) => (
-                <div key={p.id} className="flex items-center justify-between gap-3 p-2.5 rounded-[10px] border border-[#E3E3E3] bg-[#F6F6F6]">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <img src={p.image} alt={p.name} className="w-11 h-11 rounded-[8px] object-cover border border-[#E3E3E3]" />
-                    <div className="min-w-0">
-                      <p className="text-[13px] font-semibold truncate">{p.name}</p>
-                      <p className="text-[12px] text-[#565656] tabular-nums">{formatCOP(p.priceCOP)}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedProductId(p.id);
-                        setSelectedColor(p.colors?.[0] ?? "Negro");
-                        setSelectedSize(p.variants?.[0]?.size ?? "M");
-                        setQty(1);
-                        setSheet("size");
-                      }}
-                      className="min-h-[34px] px-2.5 rounded-[8px] border border-[#E3E3E3] bg-white text-[12px] font-medium hover:bg-[#EBEBEB]"
-                    >
-                      Ver
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (p.id === capItem.id) {
-                          setAddedCap(true);
-                          setCartCount((c) => (c === 0 ? 1 : c + 1));
-                        } else {
-                          setSelectedProductId(p.id);
-                          setSelectedColor(p.colors?.[0] ?? "Negro");
-                          setSelectedSize(p.variants?.[0]?.size ?? "M");
-                          setQty((q) => q + 1);
-                          setCartCount((c) => c + 1);
-                        }
-                        setSheet("cart");
-                      }}
-                      className="min-h-[34px] px-2.5 rounded-[8px] bg-[#141414] text-white text-[12px] font-medium hover:opacity-90"
-                    >
-                      + Agregar
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Pie compacto: Compartir + Retiro gratis */}
-        <div className="px-5 py-3.5 border-t border-[#E3E3E3] bg-[#F6F6F6] flex items-center justify-between gap-3 text-[12px] text-[#565656]">
-          <span>Retiro en tienda sin costo</span>
-          <button
-            type="button"
-            onClick={() => {
-              navigator.clipboard?.writeText(liveUrl);
-              showToast("Enlace copiado");
-            }}
-            className="inline-flex items-center gap-1.5 font-medium text-[#141414] hover:underline"
-          >
-            <Share2 className="w-3.5 h-3.5" /> Copiar enlace
-          </button>
-        </div>
-      </aside>
       )}
       </div>
 
