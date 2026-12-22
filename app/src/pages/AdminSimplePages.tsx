@@ -1581,13 +1581,35 @@ export function SettingsPage() {
               />
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-[12px] font-medium text-[#565656]">Minutos de la oferta</label>
+              <label className="text-[12px] font-medium text-[#565656]">Duración de la oferta (minutos)</label>
               <input
                 type="number"
                 min="1"
                 max="60"
                 value={livePrefs.promoMinutes ?? 3}
                 onChange={(e) => updatePref({ promoMinutes: Number(e.target.value) || 3 })}
+                className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px] tabular-nums"
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-[12px] font-medium text-[#565656]">Aparece en el minuto</label>
+              <input
+                type="number"
+                min="0"
+                max="180"
+                value={livePrefs.promoStartMin ?? 0}
+                onChange={(e) => updatePref({ promoStartMin: Math.max(0, Number(e.target.value) || 0) })}
+                className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px] tabular-nums"
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-[12px] font-medium text-[#565656]">Aparece en el segundo (0–59)</label>
+              <input
+                type="number"
+                min="0"
+                max="59"
+                value={livePrefs.promoStartSec ?? 0}
+                onChange={(e) => updatePref({ promoStartSec: Math.min(59, Math.max(0, Number(e.target.value) || 0)) })}
                 className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px] tabular-nums"
               />
             </div>

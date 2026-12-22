@@ -284,12 +284,10 @@ export function BuyerRoomPage() {
   const viewerCount = baseViewers + 1;
   const showPromoTimer = livePrefs.showPromoTimer ?? true;
   const promoLabel = livePrefs.promoLabel ?? "Promo en vivo";
-  const [promoSec, setPromoSec] = useState((Number(livePrefs.promoMinutes) || 3) * 60);
-  useEffect(() => {
-    if (!showPromoTimer) return;
-    const t = setInterval(() => setPromoSec((s) => (s > 0 ? s - 1 : 0)), 1000);
-    return () => clearInterval(t);
-  }, [showPromoTimer]);
+  const promoStartTotalSec = Math.max(0, (Number(livePrefs.promoStartMin) || 0) * 60 + (Number(livePrefs.promoStartSec) || 0));
+  const promoDurationSec = Math.max(1, Number(livePrefs.promoMinutes) || 3) * 60;
+  const promoStarted = elapsedSec >= promoStartTotalSec;
+  const promoSec = promoStarted ? Math.max(0, promoDurationSec - (elapsedSec - promoStartTotalSec)) : promoDurationSec;
   const promoTimeText = `${Math.floor(promoSec / 60)}:${String(promoSec % 60).padStart(2, "0")}`;
 
   const [sheet, setSheet] = useState<Sheet>(openCartParam ? "cart" : "none");
@@ -551,8 +549,8 @@ export function BuyerRoomPage() {
 
           {showComments && sheet === "none" && (
             <div className="relative flex flex-col gap-2">
-              {/* Contador flotante de oferta en vivo (personalizable desde /configuracion) */}
-              {showPromoTimer && promoSec > 0 && (
+              {/* Contador flotante de oferta en vivo (programable por minuto y segundo desde /configuracion) */}
+              {showPromoTimer && promoStarted && promoSec > 0 && (
                 <div className="inline-flex items-center gap-2.5 self-start bg-[#141414]/85 backdrop-blur-md border border-white/20 text-white rounded-full pl-2 pr-1.5 py-1 shadow-lg">
                   <span className="w-7 h-7 rounded-full bg-white/15 inline-flex items-center justify-center shrink-0">
                     <Clock className="w-4 h-4" />
