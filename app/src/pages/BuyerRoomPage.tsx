@@ -900,6 +900,13 @@ export function BuyerRoomPage() {
                         setBuyerName("Laura Gómez");
                         setBuyerPhone("+57 300 555 0142");
                         setBuyerEmail("laura.demo@ejemplo.co");
+                        setBuyerDepartment("Cundinamarca");
+                        setBuyerCity("Bogotá");
+                        setBuyerAddress("Calle 72 #10-34");
+                        setBuyerApt("Apto 302");
+                        setBuyerNeighborhood("Chapinero");
+                        setBuyerNotes("Portería gris, timbre 2");
+                        setFormError("");
                       }}
                       className="text-[12px] font-medium underline text-[#141414]"
                     >
