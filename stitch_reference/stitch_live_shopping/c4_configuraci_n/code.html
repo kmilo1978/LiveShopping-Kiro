@@ -1,0 +1,195 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>C4 · Configuración — Mi tienda</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'canvas': '#F6F6F6',
+        'surface': '#FFFFFF',
+        'on-surface': '#141414',
+        'on-surface-variant': '#565656',
+        'primary': '#141414',
+        'on-primary': '#FFFFFF',
+        'secondary': '#EBEBEB',
+        'on-secondary': '#141414',
+        'surface-container': '#EBEBEB',
+        'outline': '#E3E3E3',
+        'outline-strong': '#141414',
+        'video-scrim': '#141414',
+        'on-video': '#FFFFFF',
+      },
+      borderRadius: {
+        'DEFAULT': '8px',
+        'button': '8px',
+        'card': '12px',
+        'sheet': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.02em', fontWeight: '600' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-md-mobile': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-md': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+        'label-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; } }
+  </style>
+</head>
+<body class="bg-canvas text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col md:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Barra lateral de escritorio (224 px) -->
+    <aside class="hidden md:flex md:flex-col md:w-[224px] md:shrink-0 min-h-[1024px] bg-surface border-r border-outline" aria-label="Navegación principal" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="h-[60px] px-lg flex items-center gap-sm border-b border-outline shrink-0">
+        <span class="inline-flex items-center justify-center w-[28px] h-[28px] rounded-button bg-primary text-on-primary font-headline text-label-md font-medium" aria-hidden="true">M</span>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg font-medium text-on-surface">Mi tienda</span>
+      </div>
+      <nav class="flex-1 p-md flex flex-col gap-xs" aria-label="Secciones del vendedor">
+        <a href="#inicio" class="flex items-center gap-md min-h-[44px] px-md py-sm rounded-button text-on-surface-variant font-label text-label-lg font-medium hover:bg-canvas hover:text-on-surface">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">home</span>
+          <span data-design-text-token="label-lg" class="font-medium">Inicio</span>
+        </a>
+        <a href="#transmisiones" class="flex items-center gap-md min-h-[44px] px-md py-sm rounded-button text-on-surface-variant font-label text-label-lg font-medium hover:bg-canvas hover:text-on-surface">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">videocam</span>
+          <span data-design-text-token="label-lg" class="font-medium">Transmisiones</span>
+        </a>
+        <a href="#productos" class="flex items-center gap-md min-h-[44px] px-md py-sm rounded-button text-on-surface-variant font-label text-label-lg font-medium hover:bg-canvas hover:text-on-surface">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">inventory_2</span>
+          <span data-design-text-token="label-lg" class="font-medium">Productos</span>
+        </a>
+        <a href="#pedidos" class="flex items-center gap-md min-h-[44px] px-md py-sm rounded-button text-on-surface-variant font-label text-label-lg font-medium hover:bg-canvas hover:text-on-surface">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">receipt_long</span>
+          <span data-design-text-token="label-lg" class="font-medium">Pedidos</span>
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Columna principal -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="h-[60px] bg-surface border-b border-outline px-lg md:px-2xl flex items-center justify-between shrink-0">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Perfil y configuración</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md font-medium text-on-surface">Mi tienda</span>
+      </header>
+
+      <main class="flex-1 w-full max-w-[1120px] mx-auto px-lg py-xl md:p-2xl flex flex-col gap-xl">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg font-semibold text-on-surface">Configuración</h1>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-xl">
+          <!-- Perfil y dirección de retiro -->
+          <section class="bg-surface border border-outline rounded-card p-xl flex flex-col gap-lg">
+            <h2 data-design-text-token="title-md" class="font-headline text-title-md font-semibold text-on-surface">Perfil y retiro en tienda</h2>
+            <div>
+              <label for="store-name" class="block font-label text-label-md font-medium text-on-surface mb-xs">Nombre de la tienda</label>
+              <input id="store-name" type="text" value="Mi tienda" class="w-full min-h-[44px] px-md border border-outline rounded-button font-body text-body-md">
+            </div>
+            <div>
+              <label for="pickup-addr" class="block font-label text-label-md font-medium text-on-surface mb-xs">Dirección de retiro en tienda</label>
+              <input id="pickup-addr" type="text" value="Cra. 13 #63-21, Local 104 · Chapinero, Bogotá" class="w-full min-h-[44px] px-md border border-outline rounded-button font-body text-body-md">
+            </div>
+          </section>
+
+          <!-- Pagos (Wompi) -->
+          <section class="bg-surface border border-outline rounded-card p-xl flex flex-col gap-lg">
+            <div class="flex items-center justify-between gap-sm">
+              <h2 data-design-text-token="title-md" class="font-headline text-title-md font-semibold text-on-surface">Pagos con Wompi</h2>
+              <span data-design-text-token="label-sm" class="px-md py-xs bg-secondary text-on-secondary rounded-full font-label text-label-sm">Entorno de prueba</span>
+            </div>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">
+              Modo de prueba activo. Cambia a producción cuando valides tus llaves reales.
+            </p>
+            <div>
+              <label for="wompi-key" class="block font-label text-label-md font-medium text-on-surface mb-xs">Llave pública</label>
+              <div class="flex items-center gap-sm">
+                <input id="wompi-key" type="password" value="pub_test_xxxxxxxxxxxx" readonly class="flex-1 min-h-[44px] px-md border border-outline rounded-button font-body text-body-md bg-canvas">
+                <button id="reveal-wompi" type="button" class="min-h-[44px] px-md border border-outline rounded-button font-label text-label-md font-medium hover:bg-secondary">Mostrar</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Conexión de video (OBS) -->
+          <section class="md:col-span-2 bg-surface border border-outline rounded-card p-xl flex flex-col gap-lg">
+            <h2 data-design-text-token="title-md" class="font-headline text-title-md font-semibold text-on-surface">Conexión de video (OBS)</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-lg">
+              <div>
+                <label for="rtmp-url" class="block font-label text-label-md font-medium text-on-surface mb-xs">Servidor RTMP</label>
+                <input id="rtmp-url" type="password" value="rtmps://live.mitienda.co/app" readonly class="w-full min-h-[44px] px-md border border-outline rounded-button font-body text-body-md bg-canvas">
+              </div>
+              <div>
+                <label for="stream-key" class="block font-label text-label-md font-medium text-on-surface mb-xs">Clave de transmisión</label>
+                <div class="flex items-center gap-sm">
+                  <input id="stream-key" type="password" value="live_sk_928374928374" readonly class="flex-1 min-h-[44px] px-md border border-outline rounded-button font-body text-body-md bg-canvas">
+                  <button id="reveal-stream" type="button" class="min-h-[44px] px-md border border-outline rounded-button font-label text-label-md font-medium hover:bg-secondary">Mostrar</button>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      function bindReveal(btnId, inputId) {
+        const btn = document.getElementById(btnId);
+        const inp = document.getElementById(inputId);
+        btn.addEventListener('click', () => {
+          const hidden = inp.type === 'password';
+          inp.type = hidden ? 'text' : 'password';
+          btn.textContent = hidden ? 'Ocultar' : 'Mostrar';
+        });
+      }
+      bindReveal('reveal-wompi', 'wompi-key');
+      bindReveal('reveal-stream', 'stream-key');
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,30 @@
+import { Navigate, Route, Routes } from "react-router-dom";
+import { AdminLayout } from "./components/AdminLayout";
+import { BroadcastsPage } from "./pages/BroadcastsPage";
+import { BroadcastControlPage } from "./pages/BroadcastControlPage";
+import { NewBroadcastPage } from "./pages/NewBroadcastPage";
+import { HomePage, ProductsPage, OrdersPage, SettingsPage } from "./pages/AdminSimplePages";
+import { BuyerRoomPage } from "./pages/BuyerRoomPage";
+
+export default function App() {
+  return (
+    <Routes>
+      {/* Mundo 1: Panel del vendedor (privado) */}
+      <Route element={<AdminLayout />}>
+        <Route path="/" element={<Navigate to="/transmisiones" replace />} />
+        <Route path="/inicio" element={<HomePage />} />
+        <Route path="/transmisiones" element={<BroadcastsPage />} />
+        <Route path="/transmisiones/nueva" element={<NewBroadcastPage />} />
+        <Route path="/transmisiones/:id" element={<BroadcastControlPage />} />
+        <Route path="/productos" element={<ProductsPage />} />
+        <Route path="/pedidos" element={<OrdersPage />} />
+        <Route path="/configuracion" element={<SettingsPage />} />
+      </Route>
+
+      {/* Mundo 2: Sala pública del comprador (sin menús administrativos) */}
+      <Route path="/v/:slug" element={<BuyerRoomPage />} />
+
+      <Route path="*" element={<Navigate to="/transmisiones" replace />} />
+    </Routes>
+  );
+}

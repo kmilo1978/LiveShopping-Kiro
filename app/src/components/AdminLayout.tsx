@@ -1,0 +1,160 @@
+import { useState } from "react";
+import { NavLink, Outlet, Link } from "react-router-dom";
+import { Home, Video, Tag, Receipt, Settings, Menu, X, ExternalLink } from "lucide-react";
+import { STORE_INFO } from "../data/store";
+import { useStore } from "../data/StoreContext";
+
+const NAV_ITEMS = [
+  { to: "/inicio", label: "Inicio", icon: Home },
+  { to: "/transmisiones", label: "Transmisiones", icon: Video },
+  { to: "/productos", label: "Productos", icon: Tag },
+  { to: "/pedidos", label: "Pedidos", icon: Receipt },
+];
+
+export function AdminLayout() {
+  const { storeInfo } = useStore();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  return (
+    <div className="min-h-screen bg-[#F6F6F6] text-[#141414]">
+      {/* Cabecera superior fija */}
+      <header className="fixed top-0 left-0 right-0 h-[60px] bg-white border-b border-[#E3E3E3] z-30 flex items-center justify-between px-4 lg:px-6">
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Abrir menú"
+            className="lg:hidden inline-flex items-center justify-center w-[44px] h-[44px] rounded-[8px] border border-[#E3E3E3] text-[#141414] hover:bg-[#EBEBEB]"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+          <div className="flex items-center gap-2.5 min-w-0">
+            {storeInfo.logo ? (
+              <img src={storeInfo.logo} alt={storeInfo.name} className="w-7 h-7 rounded-[7px] object-cover border border-[#E3E3E3] shrink-0" />
+            ) : (
+              <span className="w-7 h-7 rounded-[7px] bg-[#141414] text-white text-[13px] font-bold inline-flex items-center justify-center shrink-0">
+                {(storeInfo.name || "M").charAt(0).toUpperCase()}
+              </span>
+            )}
+            <span className="text-[15px] font-semibold truncate">{storeInfo.name}</span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Link
+            to="/v/coleccion-esenciales"
+            className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px] font-medium text-[#141414] hover:bg-[#EBEBEB]"
+          >
+            <ExternalLink className="w-4 h-4" />
+            <span className="hidden sm:inline">Ver sala pública</span>
+          </Link>
+          <Link
+            to="/configuracion"
+            aria-label="Configuración"
+            className="inline-flex items-center gap-2 min-h-[38px] px-2.5 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px] font-medium text-[#141414] hover:bg-[#EBEBEB]"
+          >
+            <span className="w-6 h-6 rounded-full bg-[#EBEBEB] text-[11px] font-semibold inline-flex items-center justify-center">
+              MT
+            </span>
+            <span className="hidden sm:inline">Configuración</span>
+          </Link>
+        </div>
+      </header>
+
+      {/* Fondo translúcido drawer móvil */}
+      {drawerOpen && (
+        <div
+          className="fixed inset-0 bg-[#141414]/40 z-35 lg:hidden"
+          onClick={() => setDrawerOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Barra lateral fija en escritorio (224px) / drawer en móvil */}
+      <aside
+        className={`fixed top-0 lg:top-[60px] left-0 bottom-0 w-[260px] lg:w-[224px] bg-white border-r border-[#E3E3E3] z-40 flex flex-col justify-between p-3 transition-transform duration-200 ${
+          drawerOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+        }`}
+        aria-label="Navegación del panel"
+      >
+        <div>
+          <div className="flex items-center justify-between pb-3 mb-2 border-b border-[#E3E3E3] lg:hidden">
+            <span className="text-[15px] font-semibold">{STORE_INFO.name}</span>
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(false)}
+              aria-label="Cerrar menú"
+              className="inline-flex items-center justify-center w-[40px] h-[40px] rounded-[8px] border border-[#E3E3E3]"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+          <nav className="flex flex-col gap-1">
+            {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                onClick={() => setDrawerOpen(false)}
+                className={({ isActive }) =>
+                  `min-h-[44px] px-3 rounded-[8px] flex items-center gap-3 text-[14px] transition-colors ${
+                    isActive
+                      ? "bg-[#EBEBEB] font-semibold text-[#141414]"
+                      : "text-[#565656] hover:bg-[#F6F6F6] hover:text-[#141414]"
+                  }`
+                }
+              >
+                <Icon className="w-[18px] h-[18px] shrink-0" />
+                <span>{label}</span>
+              </NavLink>
+            ))}
+          </nav>
+        </div>
+
+        <div className="border-t border-[#E3E3E3] pt-2">
+          <NavLink
+            to="/configuracion"
+            onClick={() => setDrawerOpen(false)}
+            className={({ isActive }) =>
+              `min-h-[44px] px-3 rounded-[8px] flex items-center gap-3 text-[14px] transition-colors ${
+                isActive
+                  ? "bg-[#EBEBEB] font-semibold text-[#141414]"
+                  : "text-[#565656] hover:bg-[#F6F6F6] hover:text-[#141414]"
+              }`
+            }
+          >
+            <Settings className="w-[18px] h-[18px] shrink-0" />
+            <span>Configuración</span>
+          </NavLink>
+        </div>
+      </aside>
+
+      {/* Contenido principal */}
+      <main className="pt-[60px] lg:pl-[224px] pb-[80px] lg:pb-10">
+        <div className="max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <Outlet />
+        </div>
+      </main>
+
+      {/* Barra inferior fija en móvil (4 accesos del vendedor) */}
+      <nav
+        className="lg:hidden fixed bottom-0 left-0 right-0 h-[64px] bg-white border-t border-[#E3E3E3] grid grid-cols-4 z-30"
+        aria-label="Navegación móvil"
+      >
+        {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+          <NavLink
+            key={to}
+            to={to}
+            className={({ isActive }) =>
+              `flex flex-col items-center justify-center gap-1 text-[11px] min-h-[44px] ${
+                isActive ? "text-[#141414] font-semibold" : "text-[#565656]"
+              }`
+            }
+          >
+            <Icon className="w-5 h-5" />
+            <span>{label}</span>
+          </NavLink>
+        ))}
+      </nav>
+    </div>
+  );
+}

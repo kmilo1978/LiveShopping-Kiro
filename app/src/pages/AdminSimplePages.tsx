@@ -1,0 +1,1327 @@
+import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
+import { Plus, Trash2, Pencil, RotateCcw, X } from "lucide-react";
+import { formatCOP, type Product } from "../data/store";
+import { useStore } from "../data/StoreContext";
+
+const CATEGORIES: Array<NonNullable<Product["category"]>> = ["Hombre", "Mujer", "Niño", "Niña", "Unisex"];
+
+const PERIOD_DATA = {
+  hoy: {
+    label: "Hoy",
+    sales: "$314.000",
+    orders: "4",
+    conversion: "7,1%",
+    avgTicket: "$78.500",
+    views: "342",
+    avgWatch: "04:18",
+    bars: [
+      { day: "9am", value: 42000 },
+      { day: "12pm", value: 68000 },
+      { day: "3pm", value: 54000 },
+      { day: "6pm", value: 92000 },
+      { day: "7pm", value: 58000 },
+    ],
+  },
+  semana: {
+    label: "7 días",
+    sales: "$1.842.000",
+    orders: "19",
+    conversion: "6,4%",
+    avgTicket: "$96.947",
+    views: "2.480",
+    avgWatch: "04:32",
+    bars: [
+      { day: "Lun", value: 185000 },
+      { day: "Mar", value: 240000 },
+      { day: "Mié", value: 198000 },
+      { day: "Jue", value: 310000 },
+      { day: "Vie", value: 395000 },
+      { day: "Sáb", value: 314000 },
+      { day: "Dom", value: 200000 },
+    ],
+  },
+  mes: {
+    label: "30 días",
+    sales: "$7.460.000",
+    orders: "78",
+    conversion: "6,8%",
+    avgTicket: "$95.641",
+    views: "9.840",
+    avgWatch: "05:06",
+    bars: [
+      { day: "Sem 1", value: 1620000 },
+      { day: "Sem 2", value: 1980000 },
+      { day: "Sem 3", value: 1740000 },
+      { day: "Sem 4", value: 2120000 },
+    ],
+  },
+};
+
+const FUNNEL = [
+  { label: "Espectadores", count: 1240, pct: 100 },
+  { label: "Clic en producto", count: 486, pct: 39 },
+  { label: "Agregaron al carrito", count: 178, pct: 14 },
+  { label: "Compras aprobadas", count: 79, pct: 6.4 },
+];
+
+export function HomePage() {
+  const { products, broadcasts } = useStore();
+  const [period, setPeriod] = useState<"hoy" | "semana" | "mes">("semana");
+  const current = PERIOD_DATA[period];
+  const nextBroadcast = broadcasts[0];
+  const maxSale = Math.max(...current.bars.map((d) => d.value));
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-[26px] leading-[32px] font-semibold tracking-[-0.02em]">Inicio</h1>
+          <p className="text-[13px] text-[#565656]">Control total del negocio y métricas en tiempo real.</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="inline-flex p-1 rounded-[8px] bg-[#EBEBEB]">
+            {(["hoy", "semana", "mes"] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setPeriod(k)}
+                className={`px-3 py-1.5 rounded-[6px] text-[13px] font-medium ${
+                  period === k ? "bg-white text-[#141414]" : "text-[#565656]"
+                }`}
+              >
+                {PERIOD_DATA[k].label}
+              </button>
+            ))}
+          </div>
+          <Link
+            to="/v/coleccion-esenciales"
+            className="hidden sm:inline-flex items-center min-h-[40px] px-4 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium hover:opacity-90"
+          >
+            Abrir sala pública
+          </Link>
+        </div>
+      </div>
+
+      {/* KPIs principales + visualizaciones y tiempo promedio */}
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4">
+          <p className="text-[12px] text-[#565656]">Ventas ({current.label})</p>
+          <p className="text-[22px] font-semibold tabular-nums mt-1">{current.sales}</p>
+        </div>
+        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4">
+          <p className="text-[12px] text-[#565656]">Pedidos aprobados</p>
+          <p className="text-[22px] font-semibold tabular-nums mt-1">{current.orders}</p>
+        </div>
+        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4">
+          <p className="text-[12px] text-[#565656]">Conversión del en vivo</p>
+          <p className="text-[22px] font-semibold tabular-nums mt-1">{current.conversion}</p>
+        </div>
+        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4">
+          <p className="text-[12px] text-[#565656]">Ticket promedio</p>
+          <p className="text-[22px] font-semibold tabular-nums mt-1">{current.avgTicket}</p>
+        </div>
+        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4">
+          <p className="text-[12px] text-[#565656]">Visualizaciones</p>
+          <p className="text-[22px] font-semibold tabular-nums mt-1">{current.views}</p>
+        </div>
+        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4">
+          <p className="text-[12px] text-[#565656]">Tiempo promedio visto</p>
+          <p className="text-[22px] font-semibold tabular-nums mt-1">{current.avgWatch}</p>
+        </div>
+      </div>
+
+      {/* Gráficas: Ventas por periodo + Embudo de conversión */}
+      <div className="grid lg:grid-cols-2 gap-4">
+        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[16px] font-semibold">Ventas ({current.label})</h2>
+            <span className="text-[12px] text-[#565656]">COP</span>
+          </div>
+          <div className="h-[180px] flex items-end justify-between gap-2 pt-4">
+            {current.bars.map((d) => {
+              const hPct = Math.round((d.value / maxSale) * 100);
+              return (
+                <div key={d.day} className="flex-1 flex flex-col items-center gap-2 h-full justify-end">
+                  <div className="w-full max-w-[40px] bg-[#EBEBEB] rounded-t-[6px] h-[130px] flex items-end overflow-hidden">
+                    <div
+                      className="w-full bg-[#141414] rounded-t-[6px] transition-all"
+                      style={{ height: `${hPct}%` }}
+                      title={`${d.day}: ${formatCOP(d.value)}`}
+                    />
+                  </div>
+                  <span className="text-[12px] text-[#565656]">{d.day}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[16px] font-semibold">Embudo de conversión</h2>
+            <span className="text-[12px] text-[#565656]">Del video a la compra</span>
+          </div>
+          <div className="flex flex-col gap-3">
+            {FUNNEL.map((f) => (
+              <div key={f.label} className="flex flex-col gap-1">
+                <div className="flex justify-between text-[13px]">
+                  <span className="font-medium">{f.label}</span>
+                  <span className="tabular-nums text-[#565656]">
+                    {f.count} · <strong className="text-[#141414]">{f.pct}%</strong>
+                  </span>
+                </div>
+                <div className="w-full h-2.5 rounded-full bg-[#EBEBEB] overflow-hidden">
+                  <div className="h-full rounded-full bg-[#141414]" style={{ width: `${f.pct}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Analítica avanzada: Top productos, Métodos de pago y Fuentes UTM */}
+      <div className="grid lg:grid-cols-3 gap-4">
+        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-3">
+          <h2 className="text-[15px] font-semibold">Productos más vendidos</h2>
+          <div className="flex flex-col gap-2.5 text-[13px]">
+            {[
+              { name: "Camiseta Premium", revenue: "$899.100", pct: 49 },
+              { name: "Camiseta Básica", revenue: "$559.200", pct: 30 },
+              { name: "Gorra Negra", revenue: "$383.700", pct: 21 },
+            ].map((item) => (
+              <div key={item.name} className="flex flex-col gap-1">
+                <div className="flex justify-between">
+                  <span className="font-medium truncate">{item.name}</span>
+                  <span className="tabular-nums text-[#565656]">{item.revenue}</span>
+                </div>
+                <div className="w-full h-2 rounded-full bg-[#EBEBEB] overflow-hidden">
+                  <div className="h-full rounded-full bg-[#141414]" style={{ width: `${item.pct}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-3">
+          <h2 className="text-[15px] font-semibold">Métodos de pago</h2>
+          <div className="flex flex-col gap-2.5 text-[13px]">
+            {[
+              { name: "Tarjeta débito/crédito", pct: 46 },
+              { name: "Llave / Bre-B", pct: 24 },
+              { name: "Transferencia", pct: 18 },
+              { name: "Crédito Addi", pct: 12 },
+            ].map((m) => (
+              <div key={m.name} className="flex items-center justify-between gap-2">
+                <span className="text-[#565656]">{m.name}</span>
+                <span className="font-semibold tabular-nums">{m.pct}%</span>
+              </div>
+            ))}
+          </div>
+          <div className="pt-2 border-t border-[#E3E3E3] flex justify-between text-[12px]">
+            <span className="text-[#565656]">Aceptación de upsell / bundle</span>
+            <strong className="tabular-nums">28,4%</strong>
+          </div>
+        </div>
+
+        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-3">
+          <h2 className="text-[15px] font-semibold">Top fuentes UTM</h2>
+          <div className="flex flex-col gap-2.5 text-[13px]">
+            {[
+              { source: "instagram / live", orders: 10, pct: 53 },
+              { source: "whatsapp / directo", orders: 6, pct: 32 },
+              { source: "tiktok / bio", orders: 3, pct: 15 },
+            ].map((u) => (
+              <div key={u.source} className="flex flex-col gap-1">
+                <div className="flex justify-between">
+                  <code className="text-[12px] bg-[#F6F6F6] px-1.5 py-0.5 rounded">{u.source}</code>
+                  <span className="tabular-nums text-[#565656]">{u.orders} ped.</span>
+                </div>
+                <div className="w-full h-2 rounded-full bg-[#EBEBEB] overflow-hidden">
+                  <div className="h-full rounded-full bg-[#141414]" style={{ width: `${u.pct}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Resumen operativo */}
+      <div className="grid sm:grid-cols-3 gap-4">
+        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4">
+          <p className="text-[12px] text-[#565656]">Productos activos</p>
+          <p className="text-[20px] font-semibold tabular-nums mt-1">{products.length}</p>
+        </div>
+        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4">
+          <p className="text-[12px] text-[#565656]">Transmisiones</p>
+          <p className="text-[20px] font-semibold tabular-nums mt-1">{broadcasts.length}</p>
+        </div>
+        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4">
+          <p className="text-[12px] text-[#565656]">Siguiente emisión</p>
+          <p className="text-[15px] font-semibold mt-1 truncate">{nextBroadcast?.title ?? "Sin programar"}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ProductsPage() {
+  const { products, addProduct, updateProduct, removeProduct } = useStore();
+
+  const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [sku, setSku] = useState("");
+  const [category, setCategory] = useState<NonNullable<Product["category"]>>("Unisex");
+  const [price, setPrice] = useState("79900");
+  const [description, setDescription] = useState("");
+  const [image, setImage] = useState("/images/product-basic.png");
+  const [sizes, setSizes] = useState<string[]>(["S", "M", "L", "XL"]);
+  const [sizeInput, setSizeInput] = useState("");
+  const [colors, setColors] = useState<string[]>(["Negro", "Blanco"]);
+  const [colorInput, setColorInput] = useState("");
+
+  function resetForm() {
+    setEditingId(null);
+    setName("");
+    setSku("");
+    setCategory("Unisex");
+    setPrice("79900");
+    setDescription("");
+    setImage("/images/product-basic.png");
+    setSizes(["S", "M", "L", "XL"]);
+    setSizeInput("");
+    setColors(["Negro", "Blanco"]);
+    setColorInput("");
+  }
+
+  function addSize() {
+    const val = sizeInput.trim();
+    if (!val || sizes.includes(val)) return;
+    setSizes((prev) => [...prev, val]);
+    setSizeInput("");
+  }
+
+  function addColor() {
+    const val = colorInput.trim();
+    if (!val || colors.includes(val)) return;
+    setColors((prev) => [...prev, val]);
+    setColorInput("");
+  }
+
+  function handleSave(e: FormEvent) {
+    e.preventDefault();
+    const cleanName = name.trim();
+    if (!cleanName) return;
+    const priceCOP = Math.max(0, Number(price) || 0);
+    const variants = (sizes.length ? sizes : ["Única"]).map((sz) => ({ size: sz, stock: 10 }));
+
+    if (editingId) {
+      updateProduct(editingId, {
+        name: cleanName,
+        sku: sku.trim() || "SKU-" + Math.floor(Math.random() * 900 + 100),
+        category,
+        colors,
+        priceCOP,
+        description: description.trim() || "Prenda personalizada.",
+        image: image.trim() || "/images/product-basic.png",
+        variants,
+      });
+    } else {
+      addProduct({
+        name: cleanName,
+        sku: sku.trim() || "SKU-" + Math.floor(Math.random() * 900 + 100),
+        category,
+        colors,
+        priceCOP,
+        description: description.trim() || "Prenda personalizada.",
+        image: image.trim() || "/images/product-basic.png",
+        variants,
+        cueStartSec: products.length * 30,
+        cueEndSec: (products.length + 1) * 30,
+      });
+    }
+    resetForm();
+    setShowForm(false);
+  }
+
+  function startEdit(p: Product) {
+    setEditingId(p.id);
+    setName(p.name);
+    setSku(p.sku);
+    setCategory(p.category ?? "Unisex");
+    setPrice(String(p.priceCOP));
+    setDescription(p.description);
+    setImage(p.image);
+    setSizes(p.variants.map((v) => v.size));
+    setColors(p.colors ?? ["Negro", "Blanco"]);
+    setShowForm(true);
+  }
+
+  const visibleProducts = products;
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-[26px] leading-[32px] font-semibold tracking-[-0.02em]">Productos</h1>
+          <p className="text-[13px] text-[#565656]">Categorías (Hombre, Mujer, Niño, Niña), tallas y colores personalizables.</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            resetForm();
+            setShowForm((v) => !v);
+          }}
+          className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-[8px] bg-[#141414] text-white text-[14px] font-medium hover:opacity-90"
+        >
+          <Plus className="w-4 h-4" />
+          {showForm ? "Cerrar formulario" : "Agregar producto"}
+        </button>
+      </div>
+
+      {showForm && (
+        <form onSubmit={handleSave} className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 grid sm:grid-cols-2 gap-4">
+          <div className="flex flex-col gap-1">
+            <label className="text-[13px] font-medium text-[#565656]">Nombre del producto *</label>
+            <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej. Camiseta Niño" className="min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[13px] font-medium text-[#565656]">Categoría</label>
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value as NonNullable<Product["category"]>)}
+              className="min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px] bg-white"
+            >
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[13px] font-medium text-[#565656]">SKU</label>
+            <input value={sku} onChange={(e) => setSku(e.target.value)} placeholder="Ej. NIN-01" className="min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[13px] font-medium text-[#565656]">Precio (COP)</label>
+            <input type="number" min="0" value={price} onChange={(e) => setPrice(e.target.value)} className="min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px] tabular-nums" />
+          </div>
+
+          {/* Tallas personalizables */}
+          <div className="flex flex-col gap-2">
+            <label className="text-[13px] font-medium text-[#565656]">Tallas (ej. 4, 6, 8, S, M, L, XL)</label>
+            <div className="flex gap-2">
+              <input
+                value={sizeInput}
+                onChange={(e) => setSizeInput(e.target.value)}
+                placeholder="Añadir talla..."
+                className="flex-1 min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]"
+              />
+              <button type="button" onClick={addSize} className="min-h-[38px] px-3 rounded-[8px] border border-[#141414] bg-white text-[13px] font-medium">
+                Añadir
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {sizes.map((sz) => (
+                <span key={sz} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#EBEBEB] text-[12px] font-medium">
+                  {sz}
+                  <button type="button" onClick={() => setSizes((prev) => prev.filter((x) => x !== sz))} aria-label={`Quitar talla ${sz}`}>
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* Colores personalizables */}
+          <div className="flex flex-col gap-2">
+            <label className="text-[13px] font-medium text-[#565656]">Colores (ej. Negro, Blanco, Rojo)</label>
+            <div className="flex gap-2">
+              <input
+                value={colorInput}
+                onChange={(e) => setColorInput(e.target.value)}
+                placeholder="Añadir color..."
+                className="flex-1 min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]"
+              />
+              <button type="button" onClick={addColor} className="min-h-[38px] px-3 rounded-[8px] border border-[#141414] bg-white text-[13px] font-medium">
+                Añadir
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {colors.map((cl) => (
+                <span key={cl} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#EBEBEB] text-[12px] font-medium">
+                  {cl}
+                  <button type="button" onClick={() => setColors((prev) => prev.filter((x) => x !== cl))} aria-label={`Quitar color ${cl}`}>
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label className="text-[13px] font-medium text-[#565656]">URL de foto</label>
+            <input value={image} onChange={(e) => setImage(e.target.value)} placeholder="/images/product-basic.png" className="min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[13px] font-medium text-[#565656]">Descripción corta</label>
+            <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Algodón colombiano..." className="min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
+          </div>
+
+          <div className="sm:col-span-2 flex justify-end gap-2">
+            <button type="button" onClick={() => setShowForm(false)} className="min-h-[42px] px-4 rounded-[8px] border border-[#E3E3E3] text-[14px] font-medium">
+              Cancelar
+            </button>
+            <button type="submit" className="min-h-[42px] px-5 rounded-[8px] bg-[#141414] text-white text-[14px] font-medium">
+              {editingId ? "Guardar cambios" : "Crear producto"}
+            </button>
+          </div>
+        </form>
+      )}
+
+      <div className="bg-white border border-[#E3E3E3] rounded-[12px] overflow-hidden divide-y divide-[#E3E3E3]">
+        {visibleProducts.length === 0 ? (
+          <div className="p-8 text-center text-[14px] text-[#565656]">No hay productos en esta categoría.</div>
+        ) : (
+          visibleProducts.map((p) => (
+            <div key={p.id} className="flex flex-wrap items-center justify-between gap-4 p-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <img src={p.image} alt={p.name} className="w-12 h-12 rounded-[8px] object-cover border border-[#E3E3E3] bg-[#F6F6F6]" />
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-[14px] font-semibold">{p.name}</p>
+                    <span className="px-2 py-0.5 rounded-full bg-[#EBEBEB] text-[11px] font-medium">{p.category ?? "Unisex"}</span>
+                  </div>
+                  <p className="text-[12px] text-[#565656] mt-0.5">
+                    {p.sku} · Tallas: {p.variants.map((v) => v.size).join(", ")}
+                    {p.colors?.length ? ` · Colores: ${p.colors.join(", ")}` : ""}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3 text-[14px] tabular-nums">
+                <span className="font-semibold">{formatCOP(p.priceCOP)}</span>
+                <button
+                  type="button"
+                  onClick={() => startEdit(p)}
+                  aria-label={`Editar ${p.name}`}
+                  className="w-[38px] h-[38px] rounded-[8px] border border-[#E3E3E3] inline-flex items-center justify-center hover:bg-[#EBEBEB]"
+                >
+                  <Pencil className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => removeProduct(p.id)}
+                  aria-label={`Quitar ${p.name}`}
+                  className="w-[38px] h-[38px] rounded-[8px] border border-[#E3E3E3] inline-flex items-center justify-center hover:bg-[#EBEBEB]"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
+interface DemoOrder {
+  reference: string;
+  broadcast: string;
+  date: string;
+  buyerName: string;
+  buyerPhone: string;
+  items: Array<{ sku: string; name: string; size: string; color?: string; priceCOP: number }>;
+  coupon?: string;
+  discountCOP: number;
+  totalCOP: number;
+  paymentStatus: "Aprobado" | "Pendiente" | "Rechazado";
+  pickupStatus: "Por entregar" | "Entregado" | "Cancelado";
+}
+
+const SAMPLE_ORDERS: DemoOrder[] = [
+  {
+    reference: "#1042",
+    broadcast: "Colección Esenciales",
+    date: "Hoy, 7:14 p. m.",
+    buyerName: "Laura Gómez",
+    buyerPhone: "+57 300 555 0142",
+    items: [
+      { sku: "CAM-02", name: "Camiseta Premium", size: "M", color: "Negro", priceCOP: 99900 },
+      { sku: "GOR-01", name: "Gorra Negra", size: "Única", color: "Negro", priceCOP: 39900 },
+    ],
+    discountCOP: 0,
+    totalCOP: 139800,
+    paymentStatus: "Aprobado",
+    pickupStatus: "Por entregar",
+  },
+  {
+    reference: "#1041",
+    broadcast: "Colección Esenciales",
+    date: "Hoy, 7:09 p. m.",
+    buyerName: "Andrés Ramírez",
+    buyerPhone: "+57 311 555 0198",
+    items: [
+      { sku: "CAM-01", name: "Camiseta Básica", size: "L", color: "Blanco", priceCOP: 69900 },
+    ],
+    coupon: "BIENVENIDO10",
+    discountCOP: 6990,
+    totalCOP: 62910,
+    paymentStatus: "Pendiente",
+    pickupStatus: "Por entregar",
+  },
+  {
+    reference: "#1040",
+    broadcast: "Accesorios de temporada",
+    date: "Ayer, 6:42 p. m.",
+    buyerName: "Camila Torres",
+    buyerPhone: "+57 320 555 0110",
+    items: [
+      { sku: "CAM-02", name: "Camiseta Premium", size: "S", color: "Negro", priceCOP: 99900 },
+    ],
+    discountCOP: 0,
+    totalCOP: 99900,
+    paymentStatus: "Aprobado",
+    pickupStatus: "Entregado",
+  },
+  {
+    reference: "#1039",
+    broadcast: "Accesorios de temporada",
+    date: "Ayer, 6:18 p. m.",
+    buyerName: "Santiago Mejía",
+    buyerPhone: "+57 315 555 0175",
+    items: [
+      { sku: "GOR-01", name: "Gorra Negra", size: "Única", color: "Negro", priceCOP: 39900 },
+    ],
+    discountCOP: 0,
+    totalCOP: 39900,
+    paymentStatus: "Rechazado",
+    pickupStatus: "Cancelado",
+  },
+];
+
+export function OrdersPage() {
+  const [orders, setOrders] = useState<DemoOrder[]>(SAMPLE_ORDERS);
+  const [filter, setFilter] = useState<"Todos" | DemoOrder["paymentStatus"]>("Todos");
+  const [selectedRef, setSelectedRef] = useState<string>(SAMPLE_ORDERS[0].reference);
+
+  const visible = filter === "Todos" ? orders : orders.filter((o) => o.paymentStatus === filter);
+  const selected = orders.find((o) => o.reference === selectedRef) ?? visible[0] ?? null;
+
+  function markDelivered(ref: string) {
+    setOrders((prev) =>
+      prev.map((o) => (o.reference === ref ? { ...o, pickupStatus: "Entregado" } : o))
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-[26px] leading-[32px] font-semibold tracking-[-0.02em]">Pedidos</h1>
+          <p className="text-[13px] text-[#565656]">Revisa pagos, retiro en tienda y detalle de cada compra.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {(["Todos", "Aprobado", "Pendiente", "Rechazado"] as const).map((st) => (
+            <button
+              key={st}
+              type="button"
+              onClick={() => setFilter(st)}
+              className={`min-h-[36px] px-3.5 rounded-full text-[13px] font-medium border ${
+                filter === st
+                  ? "bg-[#141414] text-white border-[#141414]"
+                  : "bg-white text-[#565656] border-[#E3E3E3] hover:text-[#141414]"
+              }`}
+            >
+              {st}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid lg:grid-cols-[1.4fr_1fr] gap-5 items-start">
+        {/* Tabla de pedidos */}
+        <div className="bg-white border border-[#E3E3E3] rounded-[12px] overflow-hidden">
+          <div className="hidden sm:grid grid-cols-[0.7fr_1.2fr_0.8fr_0.8fr_0.8fr] gap-3 px-4 py-3 border-b border-[#E3E3E3] text-[12px] font-medium text-[#565656]">
+            <span>Pedido</span>
+            <span>Emisión</span>
+            <span>Total</span>
+            <span>Pago</span>
+            <span>Retiro</span>
+          </div>
+          <div className="divide-y divide-[#E3E3E3]">
+            {visible.map((o) => {
+              const isSelected = selected?.reference === o.reference;
+              return (
+                <button
+                  key={o.reference}
+                  type="button"
+                  onClick={() => setSelectedRef(o.reference)}
+                  className={`w-full text-left flex flex-col sm:grid sm:grid-cols-[0.7fr_1.2fr_0.8fr_0.8fr_0.8fr] gap-2 sm:gap-3 px-4 py-3 sm:items-center transition-colors ${
+                    isSelected ? "bg-[#EBEBEB]" : "bg-white hover:bg-[#F6F6F6]"
+                  }`}
+                >
+                  <span className="text-[14px] font-semibold tabular-nums">{o.reference}</span>
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-medium truncate">{o.broadcast}</p>
+                    <p className="text-[12px] text-[#565656]">{o.date}</p>
+                  </div>
+                  <span className="text-[14px] font-semibold tabular-nums">{formatCOP(o.totalCOP)}</span>
+                  <span
+                    className={`inline-flex w-fit px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                      o.paymentStatus === "Aprobado"
+                        ? "bg-[#141414] text-white"
+                        : o.paymentStatus === "Pendiente"
+                        ? "bg-[#EBEBEB] text-[#141414]"
+                        : "border border-[#E3E3E3] text-[#565656] bg-white"
+                    }`}
+                  >
+                    {o.paymentStatus}
+                  </span>
+                  <span className="text-[12px] text-[#565656]">{o.pickupStatus}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Detalle lateral del pedido */}
+        {selected && (
+          <aside className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4">
+            <div className="flex items-start justify-between gap-2 border-b border-[#E3E3E3] pb-3">
+              <div>
+                <h2 className="text-[18px] font-semibold tabular-nums">Pedido {selected.reference}</h2>
+                <p className="text-[13px] text-[#565656]">{selected.broadcast} · {selected.date}</p>
+              </div>
+              <span className="px-2.5 py-1 rounded-full bg-[#EBEBEB] text-[12px] font-medium">
+                {selected.paymentStatus}
+              </span>
+            </div>
+
+            <div className="text-[13px] flex flex-col gap-1">
+              <p className="font-semibold text-[#141414]">Contacto del comprador</p>
+              <p className="text-[#565656]">{selected.buyerName}</p>
+              <p className="text-[#565656] tabular-nums">{selected.buyerPhone}</p>
+            </div>
+
+            <div className="flex flex-col gap-2 border-t border-[#E3E3E3] pt-3">
+              <p className="text-[13px] font-semibold">Artículos</p>
+              {selected.items.map((item) => (
+                <div key={item.sku + item.size} className="flex justify-between text-[13px] gap-2">
+                  <span>
+                    {item.name} · Talla {item.size}
+                    {item.color ? ` · ${item.color}` : ""}
+                  </span>
+                  <span className="font-medium tabular-nums shrink-0">{formatCOP(item.priceCOP)}</span>
+                </div>
+              ))}
+              {selected.coupon && (
+                <div className="flex justify-between text-[13px] text-[#565656] tabular-nums">
+                  <span>Cupón ({selected.coupon})</span>
+                  <span>-{formatCOP(selected.discountCOP)}</span>
+                </div>
+              )}
+              <div className="flex justify-between text-[15px] font-semibold pt-2 border-t border-[#E3E3E3] tabular-nums">
+                <span>Total</span>
+                <span>{formatCOP(selected.totalCOP)}</span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2 pt-1">
+              {selected.paymentStatus === "Aprobado" && selected.pickupStatus === "Por entregar" && (
+                <button
+                  type="button"
+                  onClick={() => markDelivered(selected.reference)}
+                  className="flex-1 min-h-[42px] px-4 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium hover:opacity-90"
+                >
+                  Marcar como entregado
+                </button>
+              )}
+              <span className="text-[12px] text-[#565656] self-center">
+                Estado de retiro: <strong className="text-[#141414]">{selected.pickupStatus}</strong>
+              </span>
+            </div>
+          </aside>
+        )}
+      </div>
+    </div>
+  );
+}
+
+interface BannerConfig {
+  id: string;
+  title: string;
+  image?: string;
+  width: string;
+  height: number;
+  startSec: number;
+  durationSec: number;
+  active: boolean;
+}
+
+export function SettingsPage() {
+  const { storeInfo, updateStoreInfo, addProduct, coupons, setCoupon, removeCoupon, resetDefaults } = useStore();
+  const [importStatus, setImportStatus] = useState("");
+  const [newCode, setNewCode] = useState("");
+  const [newPct, setNewPct] = useState("10");
+
+  // Banners programables (guardados en localStorage)
+  const [banners, setBanners] = useState<BannerConfig[]>(() => {
+    try {
+      const saved = localStorage.getItem("mi_tienda_banners_v1");
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [bannerTitle, setBannerTitle] = useState("");
+  const [bannerImage, setBannerImage] = useState("");
+  const [bannerWidth, setBannerWidth] = useState("100%");
+  const [bannerHeight, setBannerHeight] = useState("64");
+  const [bannerStartMin, setBannerStartMin] = useState("0");
+  const [bannerDuration, setBannerDuration] = useState("15");
+
+  // Tracking, UTM, Píxeles y Mapa de calor
+  const [tracking, setTracking] = useState(() => {
+    try {
+      const saved = localStorage.getItem("mi_tienda_tracking_v1");
+      return saved
+        ? JSON.parse(saved)
+        : {
+            metaPixelId: "",
+            tiktokPixelId: "",
+            ga4Id: "",
+            clarityId: "",
+            utmSource: "instagram",
+            utmMedium: "live",
+            utmCampaign: "coleccion-esenciales",
+          };
+    } catch {
+      return {
+        metaPixelId: "",
+        tiktokPixelId: "",
+        ga4Id: "",
+        clarityId: "",
+        utmSource: "instagram",
+        utmMedium: "live",
+        utmCampaign: "coleccion-esenciales",
+      };
+    }
+  });
+  const [copiedUtm, setCopiedUtm] = useState(false);
+
+  function updateTracking(patch: Partial<typeof tracking>) {
+    setTracking((prev: typeof tracking) => {
+      const next = { ...prev, ...patch };
+      localStorage.setItem("mi_tienda_tracking_v1", JSON.stringify(next));
+      return next;
+    });
+  }
+
+  const baseLiveUrl = `${window.location.origin}/v/coleccion-esenciales`;
+  const utmParams = new URLSearchParams();
+  if (tracking.utmSource) utmParams.set("utm_source", tracking.utmSource);
+  if (tracking.utmMedium) utmParams.set("utm_medium", tracking.utmMedium);
+  if (tracking.utmCampaign) utmParams.set("utm_campaign", tracking.utmCampaign);
+  const fullUtmUrl = `${baseLiveUrl}${utmParams.toString() ? "?" + utmParams.toString() : ""}`;
+  const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(fullUtmUrl)}`;
+
+  function saveBanners(next: BannerConfig[]) {
+    setBanners(next);
+    localStorage.setItem("mi_tienda_banners_v1", JSON.stringify(next));
+  }
+
+  function handleAddBanner(e: FormEvent) {
+    e.preventDefault();
+    if (!bannerTitle.trim() && !bannerImage) return;
+    const next: BannerConfig[] = [
+      ...banners,
+      {
+        id: "ban-" + Date.now(),
+        title: bannerTitle.trim() || "Banner promocional",
+        image: bannerImage || undefined,
+        width: bannerWidth.trim() || "100%",
+        height: Math.max(32, Number(bannerHeight) || 64),
+        startSec: Math.max(0, Math.round((Number(bannerStartMin) || 0) * 60)),
+        durationSec: Math.max(3, Number(bannerDuration) || 15),
+        active: true,
+      },
+    ];
+    saveBanners(next);
+    setBannerTitle("");
+    setBannerImage("");
+  }
+
+  // Preferencias del en vivo (guardadas en localStorage)
+  const [livePrefs, setLivePrefs] = useState(() => {
+    try {
+      const saved = localStorage.getItem("mi_tienda_live_prefs_v1");
+      return saved
+        ? JSON.parse(saved)
+        : {
+            showComments: true,
+            showReserveTimer: true,
+            reserveMinutes: 15,
+            buyButtonText: "Comprar",
+            welcomeMessage: "¡Bienvenidos! ¿Qué prenda quieren ver de cerca?",
+            pickupNote: "Recoges en tienda sin costo adicional.",
+          };
+    } catch {
+      return {
+        showComments: true,
+        showReserveTimer: true,
+        reserveMinutes: 15,
+        buyButtonText: "Comprar",
+        welcomeMessage: "¡Bienvenidos! ¿Qué prenda quieren ver de cerca?",
+        pickupNote: "Recoges en tienda sin costo adicional.",
+      };
+    }
+  });
+
+  function updatePref(patch: Partial<typeof livePrefs>) {
+    setLivePrefs((prev: typeof livePrefs) => {
+      const next = { ...prev, ...patch };
+      localStorage.setItem("mi_tienda_live_prefs_v1", JSON.stringify(next));
+      return next;
+    });
+  }
+
+  function handleAddCoupon(e: FormEvent) {
+    e.preventDefault();
+    if (!newCode.trim()) return;
+    setCoupon(newCode, Number(newPct) || 10);
+    setNewCode("");
+    setNewPct("10");
+  }
+
+  return (
+    <div className="flex flex-col gap-5 max-w-[760px]">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-[26px] leading-[32px] font-semibold tracking-[-0.02em]">Configuración</h1>
+          <p className="text-[13px] text-[#565656]">Personaliza tu tienda, el en vivo y tus cupones.</p>
+        </div>
+        <button
+          type="button"
+          onClick={resetDefaults}
+          className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px] font-medium hover:bg-[#EBEBEB]"
+        >
+          <RotateCcw className="w-4 h-4" /> Restaurar valores por defecto
+        </button>
+      </div>
+
+      {/* Personalizar la tienda */}
+      <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4">
+        <h2 className="text-[16px] font-semibold">Personalizar la tienda</h2>
+        <div className="flex flex-wrap items-center gap-4 pb-2 border-b border-[#E3E3E3]">
+          {storeInfo.logo ? (
+            <img src={storeInfo.logo} alt="Logo de la tienda" className="w-14 h-14 rounded-[10px] object-cover border border-[#E3E3E3]" />
+          ) : (
+            <div className="w-14 h-14 rounded-[10px] bg-[#141414] text-white text-[20px] font-bold flex items-center justify-center">
+              {(storeInfo.name || "M").charAt(0).toUpperCase()}
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex items-center min-h-[40px] px-3.5 rounded-[8px] border border-[#141414] bg-white text-[13px] font-medium cursor-pointer hover:bg-[#EBEBEB]">
+              Subir logo
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (!f) return;
+                  const reader = new FileReader();
+                  reader.onload = () => updateStoreInfo({ logo: String(reader.result || "") });
+                  reader.readAsDataURL(f);
+                }}
+              />
+            </label>
+            {storeInfo.logo && (
+              <button
+                type="button"
+                onClick={() => updateStoreInfo({ logo: "" })}
+                className="min-h-[40px] px-3 text-[13px] text-[#565656] underline hover:text-[#141414]"
+              >
+                Quitar logo
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="grid sm:grid-cols-2 gap-4">
+          <div className="flex flex-col gap-1">
+            <label className="text-[13px] font-medium text-[#565656]">Nombre de la tienda</label>
+            <input
+              value={storeInfo.name}
+              onChange={(e) => updateStoreInfo({ name: e.target.value })}
+              className="min-h-[44px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]"
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[13px] font-medium text-[#565656]">Mensaje de retiro / entrega</label>
+            <input
+              value={livePrefs.pickupNote}
+              onChange={(e) => updatePref({ pickupNote: e.target.value })}
+              className="min-h-[44px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]"
+            />
+          </div>
+        </div>
+        <div className="flex flex-col gap-1">
+          <label className="text-[13px] font-medium text-[#565656]">Dirección de retiro en tienda</label>
+          <input
+            value={storeInfo.pickupAddress}
+            onChange={(e) => updateStoreInfo({ pickupAddress: e.target.value })}
+            className="min-h-[44px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]"
+          />
+        </div>
+      </div>
+
+      {/* Personalizar el en vivo */}
+      <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4">
+        <h2 className="text-[16px] font-semibold">Personalizar el en vivo</h2>
+        <div className="grid sm:grid-cols-2 gap-4">
+          <div className="flex flex-col gap-1">
+            <label className="text-[13px] font-medium text-[#565656]">Texto del botón de compra</label>
+            <input
+              value={livePrefs.buyButtonText}
+              onChange={(e) => updatePref({ buyButtonText: e.target.value })}
+              placeholder="Comprar"
+              className="min-h-[44px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]"
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[13px] font-medium text-[#565656]">Minutos de reserva del carrito</label>
+            <input
+              type="number"
+              min="5"
+              max="60"
+              value={livePrefs.reserveMinutes}
+              onChange={(e) => updatePref({ reserveMinutes: Number(e.target.value) || 15 })}
+              className="min-h-[44px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px] tabular-nums"
+            />
+          </div>
+        </div>
+        <div className="flex flex-col gap-1">
+          <label className="text-[13px] font-medium text-[#565656]">Mensaje de bienvenida en el chat</label>
+          <input
+            value={livePrefs.welcomeMessage}
+            onChange={(e) => updatePref({ welcomeMessage: e.target.value })}
+            className="min-h-[44px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]"
+          />
+        </div>
+        <div className="flex flex-col gap-3 pt-1">
+          <label className="inline-flex items-center justify-between gap-3 cursor-pointer min-h-[40px]">
+            <span className="text-[14px]">Mostrar comentarios tipo TikTok al entrar</span>
+            <input
+              type="checkbox"
+              checked={livePrefs.showComments}
+              onChange={(e) => updatePref({ showComments: e.target.checked })}
+              className="w-5 h-5 accent-[#141414]"
+            />
+          </label>
+          <label className="inline-flex items-center justify-between gap-3 cursor-pointer min-h-[40px]">
+            <span className="text-[14px]">Mostrar contador de reserva en el carrito</span>
+            <input
+              type="checkbox"
+              checked={livePrefs.showReserveTimer}
+              onChange={(e) => updatePref({ showReserveTimer: e.target.checked })}
+              className="w-5 h-5 accent-[#141414]"
+            />
+          </label>
+          <label className="inline-flex items-center justify-between gap-3 cursor-pointer min-h-[40px]">
+            <span className="text-[14px]">Mostrar contador de oferta en el live</span>
+            <input
+              type="checkbox"
+              checked={livePrefs.showPromoTimer ?? true}
+              onChange={(e) => updatePref({ showPromoTimer: e.target.checked })}
+              className="w-5 h-5 accent-[#141414]"
+            />
+          </label>
+          <div className="grid sm:grid-cols-2 gap-3 pt-1">
+            <div className="flex flex-col gap-1">
+              <label className="text-[12px] font-medium text-[#565656]">Texto del contador de oferta</label>
+              <input
+                value={livePrefs.promoLabel ?? "Promo en vivo"}
+                onChange={(e) => updatePref({ promoLabel: e.target.value })}
+                placeholder="Promo en vivo"
+                className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]"
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-[12px] font-medium text-[#565656]">Minutos de la oferta</label>
+              <input
+                type="number"
+                min="1"
+                max="60"
+                value={livePrefs.promoMinutes ?? 3}
+                onChange={(e) => updatePref({ promoMinutes: Number(e.target.value) || 3 })}
+                className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px] tabular-nums"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Banners programables */}
+      <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4">
+        <div>
+          <h2 className="text-[16px] font-semibold">Banners programables</h2>
+          <p className="text-[13px] text-[#565656]">Define medidas, minuto de aparición y duración en pantalla.</p>
+        </div>
+        <form onSubmit={handleAddBanner} className="grid sm:grid-cols-2 gap-3">
+          <div className="flex flex-col gap-1">
+            <label className="text-[12px] font-medium text-[#565656]">Texto o título del banner</label>
+            <input
+              value={bannerTitle}
+              onChange={(e) => setBannerTitle(e.target.value)}
+              placeholder="Ej. 10% OFF con BIENVENIDO10"
+              className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]"
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[12px] font-medium text-[#565656]">Imagen opcional</label>
+            <label className="inline-flex items-center justify-center min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6] text-[13px] font-medium cursor-pointer hover:bg-[#EBEBEB]">
+              {bannerImage ? "Imagen cargada" : "Subir imagen del banner"}
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (!f) return;
+                  const r = new FileReader();
+                  r.onload = () => setBannerImage(String(r.result || ""));
+                  r.readAsDataURL(f);
+                }}
+              />
+            </label>
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[12px] font-medium text-[#565656]">Ancho (ej. 100% o 320px)</label>
+            <input value={bannerWidth} onChange={(e) => setBannerWidth(e.target.value)} className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[12px] font-medium text-[#565656]">Alto (px)</label>
+            <input type="number" min="32" max="240" value={bannerHeight} onChange={(e) => setBannerHeight(e.target.value)} className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px] tabular-nums" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[12px] font-medium text-[#565656]">Minuto en que aparece</label>
+            <input type="number" min="0" step="0.5" value={bannerStartMin} onChange={(e) => setBannerStartMin(e.target.value)} className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px] tabular-nums" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[12px] font-medium text-[#565656]">Duración visible (segundos)</label>
+            <input type="number" min="3" max="300" value={bannerDuration} onChange={(e) => setBannerDuration(e.target.value)} className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px] tabular-nums" />
+          </div>
+          <div className="sm:col-span-2 flex justify-end">
+            <button type="submit" className="min-h-[42px] px-4 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium">
+              Agregar banner
+            </button>
+          </div>
+        </form>
+
+        {banners.length > 0 && (
+          <div className="divide-y divide-[#E3E3E3] border-t border-[#E3E3E3] pt-2">
+            {banners.map((b) => (
+              <div key={b.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-[13px]">
+                <div className="flex items-center gap-3 min-w-0">
+                  {b.image && <img src={b.image} alt={b.title} className="w-12 h-8 rounded-[6px] object-cover border border-[#E3E3E3]" />}
+                  <div>
+                    <p className="font-semibold">{b.title}</p>
+                    <p className="text-[#565656] tabular-nums">
+                      {b.width} × {b.height}px · Sale en el minuto {(b.startSec / 60).toFixed(1)} · Dura {b.durationSec}s
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => saveBanners(banners.filter((x) => x.id !== b.id))}
+                  aria-label="Eliminar banner"
+                  className="w-[36px] h-[36px] rounded-[8px] border border-[#E3E3E3] inline-flex items-center justify-center hover:bg-[#EBEBEB]"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Píxeles, Mapa de calor, UTM, QR y Enlaces */}
+      <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4">
+        <div>
+          <h2 className="text-[16px] font-semibold">Analítica, Píxeles y Mapa de calor</h2>
+          <p className="text-[13px] text-[#565656]">Mide cada visita, clic y compra dentro de tu sala de en vivo.</p>
+        </div>
+        <div className="grid sm:grid-cols-2 gap-3">
+          <div className="flex flex-col gap-1">
+            <label className="text-[12px] font-medium text-[#565656]">Meta Pixel ID (Facebook / Instagram)</label>
+            <input value={tracking.metaPixelId} onChange={(e) => updateTracking({ metaPixelId: e.target.value })} placeholder="Ej. 123456789012345" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[12px] font-medium text-[#565656]">TikTok Pixel ID</label>
+            <input value={tracking.tiktokPixelId} onChange={(e) => updateTracking({ tiktokPixelId: e.target.value })} placeholder="Ej. CXXXXXXXXXXXX" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[12px] font-medium text-[#565656]">Google Analytics 4 (Measurement ID)</label>
+            <input value={tracking.ga4Id} onChange={(e) => updateTracking({ ga4Id: e.target.value })} placeholder="Ej. G-XXXXXXXXXX" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[12px] font-medium text-[#565656]">Mapa de calor (Microsoft Clarity / Hotjar ID)</label>
+            <input value={tracking.clarityId} onChange={(e) => updateTracking({ clarityId: e.target.value })} placeholder="Ej. k9abc12345" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
+          </div>
+        </div>
+      </div>
+
+      {/* Generador UTM + Código QR + Compartir */}
+      <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4">
+        <div>
+          <h2 className="text-[16px] font-semibold">Enlaces UTM, Código QR y Compartir</h2>
+          <p className="text-[13px] text-[#565656]">Genera enlaces rastreables y un código QR listo para tu transmisión.</p>
+        </div>
+        <div className="grid sm:grid-cols-3 gap-3">
+          <div className="flex flex-col gap-1">
+            <label className="text-[12px] font-medium text-[#565656]">utm_source</label>
+            <input value={tracking.utmSource} onChange={(e) => updateTracking({ utmSource: e.target.value })} placeholder="instagram" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[12px] font-medium text-[#565656]">utm_medium</label>
+            <input value={tracking.utmMedium} onChange={(e) => updateTracking({ utmMedium: e.target.value })} placeholder="live" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[12px] font-medium text-[#565656]">utm_campaign</label>
+            <input value={tracking.utmCampaign} onChange={(e) => updateTracking({ utmCampaign: e.target.value })} placeholder="coleccion-esenciales" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-[#E3E3E3]">
+          <img
+            src={qrImgUrl}
+            alt="Código QR de la transmisión"
+            className="w-[128px] h-[128px] rounded-[8px] border border-[#E3E3E3] bg-white p-1 shrink-0"
+          />
+          <div className="flex-1 min-w-[220px] flex flex-col gap-2">
+            <code className="block p-2.5 rounded-[8px] bg-[#F6F6F6] border border-[#E3E3E3] text-[12px] break-all">
+              {fullUtmUrl}
+            </code>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(fullUtmUrl);
+                  setCopiedUtm(true);
+                  setTimeout(() => setCopiedUtm(false), 2000);
+                }}
+                className="min-h-[40px] px-4 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium"
+              >
+                {copiedUtm ? "Enlace copiado" : "Copiar enlace UTM"}
+              </button>
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(`¡Estamos en vivo! Mira la transmisión aquí: ${fullUtmUrl}`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center min-h-[40px] px-4 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px] font-medium hover:bg-[#EBEBEB]"
+              >
+                Compartir por WhatsApp
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Cargar base de datos de productos e inventario (CSV) */}
+      <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-3">
+        <div>
+          <h2 className="text-[16px] font-semibold">Cargar base de datos (CSV)</h2>
+          <p className="text-[13px] text-[#565656]">
+            Importa productos con su inventario. Formato: <code>sku,nombre,categoria,precio,stock</code>
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="inline-flex items-center min-h-[40px] px-4 rounded-[8px] border border-[#141414] bg-white text-[13px] font-medium cursor-pointer hover:bg-[#EBEBEB]">
+            Subir archivo CSV
+            <input
+              type="file"
+              accept=".csv,.txt"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (!f) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                  const lines = String(reader.result || "")
+                    .split(/\r?\n/)
+                    .map((l) => l.trim())
+                    .filter(Boolean);
+                  let count = 0;
+                  lines.forEach((line, idx) => {
+                    if (idx === 0 && line.toLowerCase().includes("sku")) return;
+                    const [sku, name, cat, priceRaw, stockRaw] = line.split(",").map((c) => c.trim());
+                    if (!name) return;
+                    const stock = Math.max(0, Number(stockRaw) || 10);
+                    addProduct({
+                      sku: sku || `CSV-${idx + 1}`,
+                      name,
+                      category: (["Hombre", "Mujer", "Niño", "Niña", "Unisex"].includes(cat) ? cat : "Unisex") as NonNullable<Product["category"]>,
+                      priceCOP: Math.max(0, Number(priceRaw) || 0),
+                      description: "Importado desde base de datos CSV.",
+                      image: "/images/product-basic.png",
+                      variants: [{ size: "Única", stock }],
+                      cueStartSec: 0,
+                      cueEndSec: 30,
+                    });
+                    count += 1;
+                  });
+                  setImportStatus(`Se importaron ${count} producto(s) con su stock.`);
+                };
+                reader.readAsText(f);
+              }}
+            />
+          </label>
+          {importStatus && <span className="text-[13px] font-medium text-[#141414]">{importStatus}</span>}
+        </div>
+      </div>
+
+      {/* Cupones */}
+      <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4">
+        <h2 className="text-[16px] font-semibold">Cupones de descuento</h2>
+        <form onSubmit={handleAddCoupon} className="flex flex-wrap gap-2">
+          <input
+            value={newCode}
+            onChange={(e) => setNewCode(e.target.value)}
+            placeholder="Código (ej. VERANO20)"
+            className="flex-1 min-w-[160px] min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]"
+          />
+          <input
+            type="number"
+            min="1"
+            max="90"
+            value={newPct}
+            onChange={(e) => setNewPct(e.target.value)}
+            className="w-[88px] min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px] tabular-nums"
+          />
+          <button type="submit" className="min-h-[42px] px-4 rounded-[8px] bg-[#141414] text-white text-[14px] font-medium">
+            Agregar
+          </button>
+        </form>
+        <div className="flex flex-wrap gap-2">
+          {Object.entries(coupons).map(([code, pct]) => (
+            <span
+              key={code}
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#EBEBEB] text-[13px] font-medium tabular-nums"
+            >
+              {code} · -{pct}%
+              <button
+                type="button"
+                onClick={() => removeCoupon(code)}
+                aria-label={`Quitar cupón ${code}`}
+                className="hover:opacity-60"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

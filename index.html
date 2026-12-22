@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mi tienda · Live Shopping (12 pantallas)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --canvas: #F6F6F6;
+      --surface: #FFFFFF;
+      --ink: #141414;
+      --muted: #565656;
+      --selected: #EBEBEB;
+      --outline: #E3E3E3;
+      --radius-btn: 8px;
+      --radius-card: 12px;
+      --sidebar-w: 264px;
+      --header-h: 60px;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      background: var(--canvas);
+      color: var(--ink);
+      overflow-x: hidden;
+    }
+
+    /* Cabecera superior */
+    .topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: var(--header-h);
+      background: var(--surface);
+      border-bottom: 1px solid var(--outline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      z-index: 30;
+    }
+    .brand-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-mark {
+      width: 28px; height: 28px;
+      border-radius: 7px;
+      background: var(--ink);
+      color: var(--surface);
+      font-size: 13px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-title { font-size: 15px; font-weight: 600; white-space: nowrap; }
+    .brand-sub { font-size: 13px; color: var(--muted); white-space: nowrap; }
+    .menu-toggle {
+      display: none;
+      width: 44px; height: 44px;
+      border-radius: var(--radius-btn);
+      border: 1px solid var(--outline);
+      background: var(--surface);
+      color: var(--ink);
+      align-items: center; justify-content: center;
+      cursor: pointer;
+    }
+    .menu-toggle:focus-visible, .nav-btn:focus-visible, .btn:focus-visible, .bottom-btn:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 2px;
+    }
+
+    /* Estructura escritorio */
+    .shell {
+      display: flex;
+      padding-top: var(--header-h);
+      min-height: 100vh;
+    }
+
+    /* Barra lateral (fija en escritorio, drawer en móvil) */
+    .sidebar {
+      position: fixed;
+      top: var(--header-h);
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-w);
+      background: var(--surface);
+      border-right: 1px solid var(--outline);
+      padding: 16px 12px 24px;
+      overflow-y: auto;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    .sidebar-header-mobile {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px 12px;
+      border-bottom: 1px solid var(--outline);
+      margin-bottom: 8px;
+    }
+    .group-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 14px 10px 6px;
+    }
+    .group-label:first-of-type { padding-top: 2px; }
+    .nav-btn {
+      width: 100%;
+      min-height: 44px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius-btn);
+      padding: 8px 10px;
+      font-size: 14px;
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      font-family: inherit;
+    }
+    .nav-btn:hover { background: var(--canvas); }
+    .nav-btn.active {
+      background: var(--selected);
+      font-weight: 600;
+    }
+    .nav-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .nav-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .nav-icon { width: 18px; height: 18px; flex-shrink: 0; color: var(--muted); }
+    .nav-btn.active .nav-icon { color: var(--ink); }
+    .device-pill {
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--outline);
+      border-radius: 999px;
+      padding: 2px 7px;
+      flex-shrink: 0;
+    }
+    .sidebar-divider { height: 1px; background: var(--outline); margin: 10px 8px; }
+
+    /* Fondo translúcido para drawer móvil */
+    .scrim {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 20, 20, 0.4);
+      z-index: 35;
+    }
+    .scrim.open { display: block; }
+
+    /* Contenido principal */
+    .content {
+      flex: 1;
+      margin-left: var(--sidebar-w);
+      padding: 24px 32px 40px;
+      width: 100%;
+      max-width: calc(1120px + var(--sidebar-w));
+      min-width: 0;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .toolbar-title-wrap { min-width: 0; }
+    .breadcrumb { font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+    .screen-title { font-size: 24px; font-weight: 600; margin: 0; letter-spacing: -0.02em; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn {
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: var(--radius-btn);
+      font-size: 13px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--outline);
+      background: var(--surface);
+      color: var(--ink);
+      display: inline-flex; align-items: center; justify-content: center;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--canvas); }
+    .btn.primary {
+      background: var(--ink);
+      color: var(--surface);
+      border-color: var(--ink);
+    }
+    .btn.primary:hover { opacity: 0.92; }
+
+    .viewer {
+      background: var(--surface);
+      border: 1px solid var(--outline);
+      border-radius: var(--radius-card);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .viewer img {
+      max-width: 100%;
+      height: auto;
+      border: 1px solid var(--outline);
+      border-radius: 8px;
+      background: var(--canvas);
+    }
+    .viewer img.mobile-img { max-width: 390px; width: 100%; }
+    .viewer iframe {
+      width: 100%;
+      height: 780px;
+      border: 1px solid var(--outline);
+      border-radius: 8px;
+      background: var(--surface);
+    }
+    .viewer iframe.mobile-frame {
+      width: 390px;
+      max-width: 100%;
+      height: 844px;
+      border-radius: 20px;
+    }
+    .meta-bar {
+      width: 100%;
+      border-top: 1px solid var(--outline);
+      padding-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      background: var(--canvas);
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: var(--ink);
+    }
+
+    /* Barra inferior móvil (4 accesos rápidos UX) */
+    .bottom-nav {
+      display: none;
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      height: 64px;
+      background: var(--surface);
+      border-top: 1px solid var(--outline);
+      z-index: 30;
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .bottom-btn {
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 500;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      min-height: 44px;
+    }
+    .bottom-btn.active { color: var(--ink); font-weight: 600; }
+    .bottom-btn svg { width: 20px; height: 20px; }
+
+    /* Responsive móvil y tablet */
+    @media (max-width: 900px) {
+      .brand-sub { display: none; }
+      .menu-toggle { display: inline-flex; }
+      .sidebar {
+        transform: translateX(-100%);
+        top: 0;
+        width: min(86vw, 310px);
+        box-shadow: 0 8px 32px rgba(20, 20, 20, 0.16);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-header-mobile { display: flex; }
+      .content {
+        margin-left: 0;
+        padding: 16px 16px 84px;
+      }
+      .screen-title { font-size: 20px; }
+      .viewer { padding: 12px; }
+      .actions { width: 100%; }
+      .actions .btn { flex: 1; min-height: 44px; }
+      .bottom-nav { display: grid; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-group">
+      <button class="menu-toggle" id="open-drawer" type="button" aria-label="Abrir menú" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <span class="brand-mark" aria-hidden="true">M</span>
+      <span class="brand-title">Mi tienda</span>
+      <span class="brand-sub">· Live Shopping (12 pantallas)</span>
+    </div>
+    <span class="brand-sub">Diseño monocromático · Local</span>
+  </header>
+
+  <div class="scrim" id="scrim"></div>
+
+  <div class="shell">
+    <aside class="sidebar" id="sidebar" aria-label="Menú principal">
+      <div class="sidebar-header-mobile">
+        <strong style="font-size:15px;">Menú · Mi tienda</strong>
+        <button class="btn" id="close-drawer" type="button" style="min-height:40px;padding:0 12px;">Cerrar</button>
+      </div>
+      <div id="nav-list"></div>
+    </aside>
+
+    <main class="content">
+      <div class="toolbar">
+        <div class="toolbar-title-wrap">
+          <div class="breadcrumb" id="breadcrumb">Panel del vendedor</div>
+          <h1 class="screen-title" id="screen-title">Transmisiones · A1</h1>
+        </div>
+        <div class="actions">
+          <button class="btn primary" id="mode-img" type="button">Captura</button>
+          <button class="btn" id="mode-html" type="button">HTML interactivo</button>
+          <a class="btn" id="open-tab" href="#" target="_blank" rel="noopener">Abrir aparte</a>
+        </div>
+      </div>
+
+      <section class="viewer" id="viewer" aria-live="polite"></section>
+    </main>
+  </div>
+
+  <!-- Navegación inferior fija para móvil (4 accesos principales) -->
+  <nav class="bottom-nav" aria-label="Navegación rápida móvil">
+    <button class="bottom-btn" data-screen="c1_inicio" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+      <span>Inicio</span>
+    </button>
+    <button class="bottom-btn" data-screen="a1_transmisiones" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>
+      <span>Emisiones</span>
+    </button>
+    <button class="bottom-btn" data-screen="b1.1_conversaci_n_p_blica" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span>En vivo</span>
+    </button>
+    <button class="bottom-btn" data-screen="b3_carrito_y_mejora" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+      <span>Carrito</span>
+    </button>
+  </nav>
+
+  <script>
+    const BASE = "stitch_reference/stitch_live_shopping";
+    const ICONS = {
+      home: '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
+      video: '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>',
+      tag: '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg>',
+      receipt: '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>',
+      settings: '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+      phone: '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>',
+      chat: '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+      bag: '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
+      card: '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>',
+    };
+
+    const SCREENS = [
+      { group: "Panel del vendedor", id: "c1_inicio", label: "Inicio", icon: "home", device: "Escritorio", route: "/inicio" },
+      { group: "Panel del vendedor", id: "a1_transmisiones", label: "Transmisiones · A1", icon: "video", device: "Escritorio", route: "/transmisiones" },
+      { group: "Panel del vendedor", id: "a2_nueva_transmisi_n", label: "Nueva transmisión · A2", icon: "video", device: "Escritorio", route: "/transmisiones/nueva" },
+      { group: "Panel del vendedor", id: "a3_control_de_emisi_n", label: "Control de emisión · A3", icon: "video", device: "Escritorio", route: "/transmisiones/:id", liveEdited: true },
+      { group: "Panel del vendedor", id: "c2_productos", label: "Productos", icon: "tag", device: "Escritorio", route: "/productos" },
+      { group: "Panel del vendedor", id: "c3_pedidos", label: "Pedidos", icon: "receipt", device: "Escritorio", route: "/pedidos" },
+      { group: "Perfil / Cuenta", id: "c4_configuraci_n", label: "Configuración", icon: "settings", device: "Escritorio", route: "Perfil → Configuración" },
+      { group: "Comprador móvil", id: "b1_sala_de_compra", label: "B1 · Sala de compra", icon: "phone", device: "Móvil", route: "/v/coleccion-esenciales" },
+      { group: "Comprador móvil", id: "b1.1_conversaci_n_p_blica", label: "B1.1 · Comentarios (TikTok)", icon: "chat", device: "Móvil", route: "/v/coleccion-esenciales", liveEdited: true },
+      { group: "Comprador móvil", id: "b2_elegir_talla", label: "B2 · Elegir talla", icon: "tag", device: "Móvil", route: "Hoja inferior" },
+      { group: "Comprador móvil", id: "b3_carrito_y_mejora", label: "B3 · Carrito (upsell y cupones)", icon: "bag", device: "Móvil", route: "Hoja inferior", liveEdited: true },
+      { group: "Comprador móvil", id: "b4_pedido_y_pago", label: "B4 · Pedido y pago", icon: "card", device: "Móvil", route: "Checkout Wompi" },
+    ];
+
+    let active = SCREENS.find((s) => s.id === "a1_transmisiones");
+    let mode = "img";
+
+    const sidebar = document.getElementById("sidebar");
+    const scrim = document.getElementById("scrim");
+    const openBtn = document.getElementById("open-drawer");
+    const closeBtn = document.getElementById("close-drawer");
+    const navList = document.getElementById("nav-list");
+    const viewer = document.getElementById("viewer");
+    const breadcrumb = document.getElementById("breadcrumb");
+    const titleEl = document.getElementById("screen-title");
+    const openTab = document.getElementById("open-tab");
+    const modeImg = document.getElementById("mode-img");
+    const modeHtml = document.getElementById("mode-html");
+
+    function setDrawer(open) {
+      sidebar.classList.toggle("open", open);
+      scrim.classList.toggle("open", open);
+      openBtn.setAttribute("aria-expanded", String(open));
+    }
+    openBtn.onclick = () => setDrawer(true);
+    closeBtn.onclick = () => setDrawer(false);
+    scrim.onclick = () => setDrawer(false);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") setDrawer(false);
+    });
+
+    function selectScreen(id) {
+      const found = SCREENS.find((s) => s.id === id);
+      if (!found) return;
+      active = found;
+      // Si la pantalla fue editada (B1.1 / B3), abre directo en HTML interactivo
+      mode = found.liveEdited ? "html" : "img";
+      setDrawer(false);
+      render();
+    }
+
+    function renderNav() {
+      navList.innerHTML = "";
+      let lastGroup = "";
+      SCREENS.forEach((s) => {
+        if (s.group !== lastGroup) {
+          if (lastGroup !== "") {
+            const d = document.createElement("div");
+            d.className = "sidebar-divider";
+            navList.appendChild(d);
+          }
+          const g = document.createElement("div");
+          g.className = "group-label";
+          g.textContent = s.group;
+          navList.appendChild(g);
+          lastGroup = s.group;
+        }
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "nav-btn" + (s.id === active.id ? " active" : "");
+        b.innerHTML = `<span class="nav-left">${ICONS[s.icon]}<span class="nav-text">${s.label}</span></span><span class="device-pill">${s.device === "Móvil" ? "Móvil" : "Web"}</span>`;
+        b.onclick = () => selectScreen(s.id);
+        navList.appendChild(b);
+      });
+
+      document.querySelectorAll(".bottom-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.screen === active.id);
+        btn.onclick = () => selectScreen(btn.dataset.screen);
+      });
+    }
+
+    function renderViewer() {
+      breadcrumb.textContent = active.group;
+      titleEl.textContent = active.label;
+      const htmlUrl = `${BASE}/${active.id}/code.html?v=8`;
+      const imgUrl = `${BASE}/${active.id}/screen.png`;
+      openTab.href = htmlUrl;
+      modeImg.className = "btn" + (mode === "img" ? " primary" : "");
+      modeHtml.className = "btn" + (mode === "html" ? " primary" : "");
+
+      const isMobile = active.device === "Móvil";
+      viewer.innerHTML = mode === "img"
+        ? `<img class="${isMobile ? "mobile-img" : ""}" src="${imgUrl}" alt="${active.label}" />`
+        : `<iframe class="${isMobile ? "mobile-frame" : ""}" src="${htmlUrl}" title="${active.label}"></iframe>`;
+
+      const meta = document.createElement("div");
+      meta.className = "meta-bar";
+      meta.innerHTML = `<span>Carpeta: <code>${active.id}</code></span><span>Ruta: <code>${active.route}</code></span>`;
+      viewer.appendChild(meta);
+    }
+
+    function render() {
+      renderNav();
+      renderViewer();
+    }
+
+    modeImg.onclick = () => { mode = "img"; renderViewer(); };
+    modeHtml.onclick = () => { mode = "html"; renderViewer(); };
+    render();
+  </script>
+</body>
+</html>
