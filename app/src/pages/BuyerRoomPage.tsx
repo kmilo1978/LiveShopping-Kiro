@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ShoppingBag, Volume2, VolumeX, MessageCircle, ArrowUp, Share2, X, CheckCircle2, Sparkles, Clock, ShieldCheck, Heart, Users, Instagram, Facebook, Youtube, Mail, MapPin } from "lucide-react";
 import { formatCOP, type Product } from "../data/store";
@@ -20,6 +20,41 @@ const INITIAL_COMMENTS: Comment[] = [
   { id: 3, initials: "CM", avatar: "https://i.pravatar.cc/80?img=32", author: "Camila R.", text: "Se ve increíble el corte de la camiseta." },
   { id: 4, initials: "IA", author: "Asistente de la tienda", badge: "IA", text: "Es algodón prelavado 100%, conserva su talla.", isAI: true },
 ];
+
+const SIMULATED_CHAT_STREAM: Array<Omit<Comment, "id">> = [
+  { initials: "SR", avatar: "https://i.pravatar.cc/80?img=12", author: "Santiago R.", text: "¿Hacen envíos a Medellín?" },
+  { initials: "IA", author: "Asistente de la tienda", badge: "IA", text: "¡Sí! Enviamos a toda Colombia en 2 a 4 días hábiles. También tienes retiro gratis en tienda.", isAI: true },
+  { initials: "VP", avatar: "https://i.pravatar.cc/80?img=25", author: "Valentina P.", text: "¿Tienen la camiseta básica en negro?" },
+  { initials: "DR", avatar: "https://i.pravatar.cc/80?img=56", author: "Daniel G.", text: "¿Aceptan Addi o transferencia?" },
+  { initials: "IA", author: "Asistente de la tienda", badge: "IA", text: "Aceptamos tarjeta, transferencia, llave y Addi en simulación. Usa el cupón LIVE10 para 10% menos.", isAI: true },
+  { initials: "MP", avatar: "https://i.pravatar.cc/80?img=44", author: "Mafe L.", text: "El bundle con la gorra sale súper bien." },
+  { initials: "AR", avatar: "https://i.pravatar.cc/80?img=60", author: "Andrés C.", text: "¿La tela de la Premium es más gruesa?" },
+  { initials: "IA", author: "Asistente de la tienda", badge: "IA", text: "Sí, la Premium tiene mayor gramaje y cuello reforzado. Puedes verla en la tarjeta de abajo.", isAI: true },
+  { initials: "LC", avatar: "https://i.pravatar.cc/80?img=20", author: "Lucía D.", text: "Listo, acabo de elegir talla M." },
+];
+
+function getSmartAiReply(question: string, storeName: string): string {
+  const q = question.toLowerCase();
+  if (q.includes("talla") || q.includes("medida") || q.includes("encoge")) {
+    return "La horma es regular y el algodón viene prelavado para conservar su talla. Puedes escoger S, M, L o XL al tocar Comprar.";
+  }
+  if (q.includes("envio") || q.includes("envío") || q.includes("domicilio") || q.includes("ciudad") || q.includes("llega")) {
+    return "Enviamos a toda Colombia en 2 a 4 días hábiles. Si estás cerca, también puedes marcar Recoger en tienda gratis.";
+  }
+  if (q.includes("pago") || q.includes("tarjeta") || q.includes("addi") || q.includes("pse") || q.includes("llave") || q.includes("nequi")) {
+    return "En esta demo puedes probar tarjeta, transferencia, llave (DEMO-TIENDA) y crédito Addi sin cobros reales.";
+  }
+  if (q.includes("cupon") || q.includes("cupón") || q.includes("descuento") || q.includes("promo")) {
+    return "Usa el cupón LIVE10 para un 10% de descuento o FIJO5000 para restar $5.000 en el paso 1 del carrito.";
+  }
+  if (q.includes("precio") || q.includes("cuanto") || q.includes("cuánto") || q.includes("vale")) {
+    return "El precio aparece siempre en la tarjeta de producto abajo. ¡También tienes el bundle con ahorro en el carrito!";
+  }
+  if (q.includes("color")) {
+    return "Toca Comprar para elegir el color disponible y ver la foto actualizada al instante.";
+  }
+  return `¡Gracias por escribirnos! En ${storeName} estamos en vivo: toca Comprar abajo para ver tallas, colores y disponibilidad.`;
+}
 
 type Sheet = "none" | "size" | "cart" | "datos" | "pago" | "resultado";
 type PayMethod = "card" | "bank_transfer" | "key" | "addi_demo";
@@ -56,15 +91,38 @@ export function BuyerRoomPage() {
     }
   })();
 
-  const activeBanner = (() => {
+  const bannerList: Array<{ id: string; title: string; image?: string; width?: string; height?: number; startSec?: number; durationSec?: number; active?: boolean }> = (() => {
     try {
       const saved = localStorage.getItem("mi_tienda_banners_v1");
       const list = saved ? JSON.parse(saved) : [];
-      return Array.isArray(list) && list.length > 0 ? list[0] : null;
-    } catch {
-      return null;
-    }
+      if (Array.isArray(list) && list.length > 0) return list.filter((b) => b?.active !== false);
+    } catch { /* ignore */ }
+    return [
+      {
+        id: "demo-banner-live10",
+        title: "Demo · Cupón LIVE10 (-10%) activo ahora",
+        width: "100%",
+        height: 44,
+        startSec: 5,
+        durationSec: 12,
+        active: true,
+      },
+    ];
   })();
+  const [elapsedSec, setElapsedSec] = useState(0);
+  const [dismissedBannerKey, setDismissedBannerKey] = useState<string>("");
+  useEffect(() => {
+    const t = setInterval(() => setElapsedSec((s) => s + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const activeBanner = bannerList.find((b) => {
+    const start = Math.max(0, Number(b.startSec) || 0);
+    const dur = Math.max(3, Number(b.durationSec) || 12);
+    const cycle = Math.max(start + dur + 18, 35);
+    const pos = bannerList.length === 1 && b.id === "demo-banner-live10" ? elapsedSec % cycle : elapsedSec;
+    return pos >= start && pos < start + dur;
+  }) ?? null;
+  const visibleBanner = activeBanner && `${activeBanner.id}-${Math.floor(elapsedSec / 35)}` !== dismissedBannerKey ? activeBanner : null;
 
   const extraSettings = (() => {
     const defaults = {
@@ -132,6 +190,32 @@ export function BuyerRoomPage() {
     ...INITIAL_COMMENTS.slice(1),
   ]);
   const [draft, setDraft] = useState("");
+  const [aiTyping, setAiTyping] = useState(false);
+  const commentsBoxRef = useRef<HTMLDivElement | null>(null);
+  const [simIdx, setSimIdx] = useState(0);
+
+  // Simular nuevos comentarios reales y respuestas del agente cada pocos segundos
+  useEffect(() => {
+    const t = setInterval(() => {
+      const nextMsg = SIMULATED_CHAT_STREAM[simIdx % SIMULATED_CHAT_STREAM.length];
+      setSimIdx((i) => i + 1);
+      if (nextMsg.isAI) {
+        setAiTyping(true);
+        setTimeout(() => {
+          setAiTyping(false);
+          setComments((prev) => [...prev.slice(-18), { ...nextMsg, id: Date.now() + Math.random() }]);
+        }, 900);
+      } else {
+        setComments((prev) => [...prev.slice(-18), { ...nextMsg, id: Date.now() + Math.random() }]);
+      }
+    }, 5200);
+    return () => clearInterval(t);
+  }, [simIdx]);
+
+  useEffect(() => {
+    const el = commentsBoxRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [comments.length, aiTyping]);
   const [formError, setFormError] = useState("");
   const [likes, setLikes] = useState(0);
   const [liked, setLiked] = useState(false);
@@ -276,8 +360,17 @@ export function BuyerRoomPage() {
     e.preventDefault();
     const text = draft.trim();
     if (!text) return;
-    setComments((prev) => [...prev, { id: Date.now(), initials: "TÚ", author: "Tú", text }]);
+    setComments((prev) => [...prev.slice(-18), { id: Date.now(), initials: "TÚ", author: "Tú", text }]);
     setDraft("");
+    setAiTyping(true);
+    const reply = getSmartAiReply(text, storeInfo.name || "Mi tienda");
+    setTimeout(() => {
+      setAiTyping(false);
+      setComments((prev) => [
+        ...prev.slice(-18),
+        { id: Date.now() + 1, initials: "IA", author: "Asistente de la tienda", badge: "IA", text: reply, isAI: true },
+      ]);
+    }, 1150);
   }
 
   function applyCoupon() {
@@ -368,20 +461,30 @@ export function BuyerRoomPage() {
           </div>
         </header>
 
-        {/* Banner programable desde /configuracion */}
-        {activeBanner && (
+        {/* Banner programable desde /configuracion (aparece en X segundos y se oculta solo) */}
+        {visibleBanner && (
           <div
-            className="relative z-10 mx-auto mt-2 px-4 flex justify-center"
-            style={{ width: activeBanner.width || "100%", maxWidth: "100%" }}
+            className="relative z-10 mx-auto mt-2 px-4 flex justify-center animate-sheet-up"
+            style={{ width: visibleBanner.width || "100%", maxWidth: "100%" }}
           >
             <div
-              className="w-full rounded-[10px] bg-white/95 border border-[#E3E3E3] px-3 flex items-center justify-center gap-2 overflow-hidden shadow-sm"
-              style={{ height: `${Number(activeBanner.height) || 48}px` }}
+              className="w-full rounded-[10px] bg-white/95 backdrop-blur-sm border border-[#E3E3E3] px-3 flex items-center justify-between gap-2 overflow-hidden shadow-md"
+              style={{ height: `${Number(visibleBanner.height) || 44}px` }}
             >
-              {activeBanner.image && (
-                <img src={activeBanner.image} alt={activeBanner.title} className="h-full w-auto object-cover rounded-[4px]" />
-              )}
-              <span className="text-[12px] font-semibold text-[#141414] truncate">{activeBanner.title}</span>
+              <div className="flex items-center gap-2 min-w-0">
+                {visibleBanner.image && (
+                  <img src={visibleBanner.image} alt={visibleBanner.title} className="h-full w-auto object-cover rounded-[4px]" />
+                )}
+                <span className="text-[12px] font-semibold text-[#141414] truncate">{visibleBanner.title}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDismissedBannerKey(`${visibleBanner.id}-${Math.floor(elapsedSec / 35)}`)}
+                aria-label="Cerrar banner"
+                className="w-6 h-6 rounded-full inline-flex items-center justify-center text-[#565656] hover:bg-[#EBEBEB] shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
             </div>
           </div>
         )}
@@ -436,7 +539,8 @@ export function BuyerRoomPage() {
                 <Heart className={`w-5 h-5 ${liked ? "fill-white text-white" : "text-white"}`} />
               </button>
               <div
-                className="flex flex-col gap-2.5 max-h-[190px] overflow-y-auto no-scrollbar pr-1"
+                ref={commentsBoxRef}
+                className="flex flex-col gap-2.5 max-h-[190px] overflow-y-auto no-scrollbar pr-1 scroll-smooth"
                 style={{
                   WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, black 22%, black 100%)",
                   maskImage: "linear-gradient(to bottom, transparent 0%, black 22%, black 100%)",
@@ -483,6 +587,14 @@ export function BuyerRoomPage() {
                     </div>
                   </div>
                 ))}
+                {aiTyping && (
+                  <div className="flex items-center gap-2 text-[12px] text-white/80">
+                    <span className="w-6 h-6 rounded-full bg-[#EBEBEB] text-[#141414] inline-flex items-center justify-center shrink-0">
+                      <Sparkles className="w-3 h-3" />
+                    </span>
+                    <span className="italic">Asistente escribiendo...</span>
+                  </div>
+                )}
               </div>
 
               <form onSubmit={submitComment} className="flex items-center gap-2">
