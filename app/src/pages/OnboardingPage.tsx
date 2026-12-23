@@ -168,9 +168,11 @@ export function OnboardingPage() {
   }
 
   const pct = Math.round((data.completedSteps.length / 7) * 100);
+  const featuredProduct =
+    products.find((p) => data.selectedProductIds.includes(p.id)) ?? products[0];
 
   return (
-    <div className="flex flex-col gap-5 max-w-[920px] mx-auto">
+    <div className="flex flex-col gap-5 max-w-[1160px] mx-auto">
       {/* Cabecera */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -249,8 +251,9 @@ export function OnboardingPage() {
         </div>
       )}
 
-      {/* Contenido del paso */}
-      <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4">
+      {/* Contenido del paso + Simulador en vivo */}
+      <div className="grid gap-5 items-start lg:grid-cols-[1fr_320px]">
+      <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4 min-w-0">
         {data.currentStep === 1 && (
           <>
             <div>
@@ -536,6 +539,99 @@ export function OnboardingPage() {
             </div>
           </>
         )}
+      </div>
+
+      {/* Simulador en vivo (reacciona a cada cambio en tiempo real) */}
+      <aside className="lg:sticky lg:top-4 flex flex-col items-center gap-2.5">
+        <div className="w-full max-w-[300px] flex items-center justify-between text-[11.5px] text-[#565656]">
+          <span className="font-semibold text-[#141414]">Simulador en vivo</span>
+          <span className="tabular-nums">Paso {data.currentStep}/7</span>
+        </div>
+        <div className="relative w-full max-w-[300px] aspect-[9/16] rounded-[20px] overflow-hidden bg-[#141414] border border-[#E3E3E3] shadow-lg flex flex-col justify-between p-3 text-white">
+          <img
+            src="/images/live-stage.png"
+            alt="Vista previa en vivo"
+            className="absolute inset-0 w-full h-full object-cover object-top"
+          />
+          {/* Barra superior */}
+          <div className="relative z-10 flex items-center justify-between gap-2">
+            <div className="inline-flex items-center gap-1.5 bg-[#141414]/75 backdrop-blur-sm rounded-full pl-1 pr-2 py-0.5 max-w-[72%] min-w-0">
+              <img
+                src={data.logo || "/images/demo-logo.svg"}
+                alt={data.businessName}
+                className="w-6 h-6 rounded-full object-cover bg-white shrink-0"
+              />
+              <span className="text-[10.5px] font-semibold truncate">{data.businessName || "Mi tienda"}</span>
+            </div>
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#DC2626] text-[9px] font-bold tracking-wide shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" /> LIVE
+            </span>
+          </div>
+
+          {/* Zona inferior */}
+          <div
+            className="relative z-10 -mx-3 -mb-3 px-3 pt-10 pb-3 flex flex-col gap-1.5"
+            style={{
+              background:
+                "linear-gradient(to top, rgba(20,20,20,0.92) 0%, rgba(20,20,20,0.5) 60%, rgba(20,20,20,0) 100%)",
+            }}
+          >
+            {data.bannersEnabled && data.couponEnabled && (
+              <div className="rounded-[8px] bg-white/95 text-[#141414] px-2.5 py-1.5 flex items-center justify-between text-[10px] font-semibold shadow">
+                <span>Cupón LIVE10 (-10%)</span>
+                <span className="px-1.5 py-0.5 rounded text-white text-[9px]" style={{ backgroundColor: data.primaryColor || "#141414" }}>
+                  Aplicar
+                </span>
+              </div>
+            )}
+
+            {data.chatEnabled && (
+              <div className="flex flex-col gap-1 text-[9.5px] leading-tight">
+                <p className="bg-black/35 backdrop-blur-sm rounded px-2 py-1 w-fit max-w-[90%]">
+                  <strong>Laura:</strong> ¿Qué talla usa la modelo?
+                </p>
+                <p className="bg-black/45 backdrop-blur-sm rounded px-2 py-1 w-fit max-w-[95%]">
+                  <strong>IA:</strong> Talla M, algodón 100%.
+                </p>
+              </div>
+            )}
+
+            {data.testOrderDone && (
+              <div className="rounded-[8px] bg-[#141414] border border-white/25 px-2.5 py-1 text-[9.5px] font-semibold text-center">
+                ✓ Pedido demo registrado · $69.900
+              </div>
+            )}
+
+            {featuredProduct && (
+              <div className="rounded-[10px] bg-white text-[#141414] p-2 flex items-center justify-between gap-2 shadow">
+                <div className="flex items-center gap-2 min-w-0">
+                  <img
+                    src={featuredProduct.image}
+                    alt={featuredProduct.name}
+                    className="w-9 h-9 rounded-[6px] object-cover border border-[#E3E3E3] shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <p className="text-[10.5px] font-semibold truncate">{featuredProduct.name}</p>
+                    <p className="text-[10px] font-bold tabular-nums">{formatCOP(featuredProduct.priceCOP)}</p>
+                  </div>
+                </div>
+                <span
+                  className="px-2 py-1 rounded-[6px] text-white text-[9.5px] font-medium shrink-0"
+                  style={{ backgroundColor: data.primaryColor || "#141414" }}
+                >
+                  Comprar
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+        <Link
+          to={`/v/${data.eventSlug || "coleccion-esenciales"}`}
+          className="inline-flex items-center gap-1 text-[12px] font-medium text-[#141414] underline"
+        >
+          <ExternalLink className="w-3.5 h-3.5" /> Abrir sala pública real
+        </Link>
+      </aside>
       </div>
 
       {/* Navegación inferior */}
