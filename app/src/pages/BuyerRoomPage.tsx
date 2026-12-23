@@ -1681,6 +1681,7 @@ export function BuyerRoomPage() {
                             reference: newRef,
                             broadcast: "Colección Esenciales",
                             date: "Hoy, ahora",
+                            isoDate: new Date().toISOString().slice(0, 10),
                             buyerName: buyerName.trim() || "Comprador invitado",
                             buyerPhone: buyerPhone.trim() || "Sin teléfono",
                             items: orderItems,

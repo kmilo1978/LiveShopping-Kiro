@@ -814,6 +814,7 @@ interface DemoOrder {
   reference: string;
   broadcast: string;
   date: string;
+  isoDate?: string;
   buyerName: string;
   buyerPhone: string;
   items: Array<{ sku: string; name: string; size: string; color?: string; priceCOP: number }>;
@@ -824,11 +825,18 @@ interface DemoOrder {
   pickupStatus: "Por entregar" | "Entregado" | "Cancelado";
 }
 
+function getIsoOffset(daysAgo: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  return d.toISOString().slice(0, 10);
+}
+
 const SAMPLE_ORDERS: DemoOrder[] = [
   {
     reference: "#1042",
     broadcast: "Colección Esenciales",
     date: "Hoy, 7:14 p. m.",
+    isoDate: getIsoOffset(0),
     buyerName: "Laura Gómez",
     buyerPhone: "+57 300 555 0142",
     items: [
@@ -844,6 +852,7 @@ const SAMPLE_ORDERS: DemoOrder[] = [
     reference: "#1041",
     broadcast: "Colección Esenciales",
     date: "Hoy, 7:09 p. m.",
+    isoDate: getIsoOffset(0),
     buyerName: "Andrés Ramírez",
     buyerPhone: "+57 311 555 0198",
     items: [
@@ -859,6 +868,7 @@ const SAMPLE_ORDERS: DemoOrder[] = [
     reference: "#1040",
     broadcast: "Accesorios de temporada",
     date: "Ayer, 6:42 p. m.",
+    isoDate: getIsoOffset(1),
     buyerName: "Camila Torres",
     buyerPhone: "+57 320 555 0110",
     items: [
@@ -873,6 +883,7 @@ const SAMPLE_ORDERS: DemoOrder[] = [
     reference: "#1039",
     broadcast: "Accesorios de temporada",
     date: "Ayer, 6:18 p. m.",
+    isoDate: getIsoOffset(1),
     buyerName: "Santiago Mejía",
     buyerPhone: "+57 315 555 0175",
     items: [
@@ -901,6 +912,8 @@ export function OrdersPage() {
   });
   const [ordersTab, setOrdersTab] = useState<"pedidos" | "carritos" | "informes">("pedidos");
   const [filter, setFilter] = useState<"Todos" | DemoOrder["paymentStatus"]>("Todos");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [selectedRef, setSelectedRef] = useState<string>(() => orders[0]?.reference ?? SAMPLE_ORDERS[0].reference);
   const [reportCols, setReportCols] = useState<Record<string, boolean>>({
     reference: true,
@@ -921,12 +934,18 @@ export function OrdersPage() {
   });
   const [scheduleSaved, setScheduleSaved] = useState("");
 
-  const approvedOrders = orders.filter((o) => o.paymentStatus === "Aprobado");
+  const dateFilteredOrders = orders.filter((o) => {
+    const d = o.isoDate || (o.date.toLowerCase().includes("ayer") ? getIsoOffset(1) : getIsoOffset(0));
+    if (dateFrom && d < dateFrom) return false;
+    if (dateTo && d > dateTo) return false;
+    return true;
+  });
+  const approvedOrders = dateFilteredOrders.filter((o) => o.paymentStatus === "Aprobado");
   const approvedSales = approvedOrders.reduce((s, o) => s + o.totalCOP, 0);
-  const pendingSales = orders.filter((o) => o.paymentStatus === "Pendiente").reduce((s, o) => s + o.totalCOP, 0);
+  const pendingSales = dateFilteredOrders.filter((o) => o.paymentStatus === "Pendiente").reduce((s, o) => s + o.totalCOP, 0);
   const avgApprovedTicket = approvedOrders.length > 0 ? Math.round(approvedSales / approvedOrders.length) : 0;
 
-  const visible = filter === "Todos" ? orders : orders.filter((o) => o.paymentStatus === filter);
+  const visible = filter === "Todos" ? dateFilteredOrders : dateFilteredOrders.filter((o) => o.paymentStatus === filter);
   const selected = orders.find((o) => o.reference === selectedRef) ?? visible[0] ?? null;
 
   function markDelivered(ref: string) {
@@ -944,7 +963,47 @@ export function OrdersPage() {
           <h1 className="text-[26px] leading-[32px] font-semibold tracking-[-0.02em]">Pedidos</h1>
           <p className="text-[13px] text-[#565656]">Revisa pagos, carritos abandonados e informes descargables.</p>
         </div>
-        {ordersTab === "pedidos" && (
+        {/* Filtro real de fechas (Calendario Desde / Hasta) */}
+      {(ordersTab === "pedidos" || ordersTab === "informes") && (
+        <div className="flex flex-wrap items-center gap-2.5 bg-white border border-[#E3E3E3] rounded-[12px] px-4 py-3 text-[13px]">
+          <span className="font-medium text-[#565656]">Filtrar por fecha:</span>
+          <label className="inline-flex items-center gap-1.5">
+            <span className="text-[12px] text-[#565656]">Desde</span>
+            <input
+              type="date"
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+              className="min-h-[36px] px-2.5 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6] text-[13px]"
+            />
+          </label>
+          <label className="inline-flex items-center gap-1.5">
+            <span className="text-[12px] text-[#565656]">Hasta</span>
+            <input
+              type="date"
+              value={dateTo}
+              onChange={(e) => setDateTo(e.target.value)}
+              className="min-h-[36px] px-2.5 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6] text-[13px]"
+            />
+          </label>
+          {(dateFrom || dateTo) && (
+            <button
+              type="button"
+              onClick={() => {
+                setDateFrom("");
+                setDateTo("");
+              }}
+              className="text-[12px] font-medium underline text-[#565656] hover:text-[#141414]"
+            >
+              Limpiar fechas
+            </button>
+          )}
+          <span className="ml-auto text-[12px] text-[#565656] tabular-nums">
+            {dateFilteredOrders.length} pedido(s) en rango
+          </span>
+        </div>
+      )}
+
+      {ordersTab === "pedidos" && (
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -1006,6 +1065,46 @@ export function OrdersPage() {
           </button>
         ))}
       </div>
+
+      {/* Filtro real de fechas (Calendario Desde / Hasta) */}
+      {(ordersTab === "pedidos" || ordersTab === "informes") && (
+        <div className="flex flex-wrap items-center gap-2.5 bg-white border border-[#E3E3E3] rounded-[12px] px-4 py-3 text-[13px]">
+          <span className="font-medium text-[#565656]">Filtrar por fecha:</span>
+          <label className="inline-flex items-center gap-1.5">
+            <span className="text-[12px] text-[#565656]">Desde</span>
+            <input
+              type="date"
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+              className="min-h-[36px] px-2.5 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6] text-[13px]"
+            />
+          </label>
+          <label className="inline-flex items-center gap-1.5">
+            <span className="text-[12px] text-[#565656]">Hasta</span>
+            <input
+              type="date"
+              value={dateTo}
+              onChange={(e) => setDateTo(e.target.value)}
+              className="min-h-[36px] px-2.5 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6] text-[13px]"
+            />
+          </label>
+          {(dateFrom || dateTo) && (
+            <button
+              type="button"
+              onClick={() => {
+                setDateFrom("");
+                setDateTo("");
+              }}
+              className="text-[12px] font-medium underline text-[#565656] hover:text-[#141414]"
+            >
+              Limpiar fechas
+            </button>
+          )}
+          <span className="ml-auto text-[12px] text-[#565656] tabular-nums">
+            {dateFilteredOrders.length} pedido(s) en rango
+          </span>
+        </div>
+      )}
 
       {ordersTab === "pedidos" && (
       <div className="grid lg:grid-cols-[1.4fr_1fr] gap-5 items-start">
@@ -1195,7 +1294,7 @@ export function OrdersPage() {
                     ["totalCOP", "total_cop"],
                   ].filter(([k]) => reportCols[k]);
                   const header = colDefs.map(([, label]) => label).join(",");
-                  const rows = orders.map((o) =>
+                  const rows = dateFilteredOrders.map((o) =>
                     colDefs
                       .map(([k]) => `"${String((o as unknown as Record<string, unknown>)[k] ?? "").replace(/"/g, '""')}"`)
                       .join(",")
