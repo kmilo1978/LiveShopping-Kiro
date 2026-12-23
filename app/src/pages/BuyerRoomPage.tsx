@@ -870,7 +870,7 @@ export function BuyerRoomPage() {
                   className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#141414]/75 backdrop-blur-sm border border-white/20 text-white text-[11px] font-medium hover:bg-[#141414]"
                   style={{ color: "#FFFFFF" }}
                 >
-                  <List className="w-3.5 h-3.5" /> Lista de productos ({products.length})
+                  <List className="w-3.5 h-3.5" /> Lista de productos ({carouselSlides.length})
                 </button>
               )}
               <div className="flex items-center gap-1.5">
@@ -1049,24 +1049,58 @@ export function BuyerRoomPage() {
                     />
                   </div>
                   <div className="divide-y divide-[#E3E3E3] max-h-[58dvh] overflow-y-auto no-scrollbar pr-0.5">
-                    {products
-                      .filter((p) => p.name.toLowerCase().includes(catalogQuery.trim().toLowerCase()))
-                      .map((p) => (
-                        <div key={p.id} className="flex items-center justify-between gap-3 py-3">
+                    {carouselSlides
+                      .filter((s) => s.name.toLowerCase().includes(catalogQuery.trim().toLowerCase()))
+                      .map((slide) => (
+                        <div key={slide.key} className="flex items-center justify-between gap-3 py-3">
                           <div className="flex items-center gap-3 min-w-0">
-                            <img
-                              src={p.image}
-                              alt={p.name}
-                              className="w-14 h-14 rounded-[10px] object-cover border border-[#E3E3E3] bg-[#F6F6F6] shrink-0"
-                            />
+                            {slide.isPack && slide.packImages ? (
+                              <div className="flex items-center -space-x-3 shrink-0" aria-label="Productos del pack">
+                                {slide.packImages.map((img, i) => (
+                                  <img
+                                    key={i}
+                                    src={img}
+                                    alt={`Prenda ${i + 1}`}
+                                    className="w-11 h-11 rounded-[8px] object-cover border-2 border-white shadow-sm bg-[#F6F6F6]"
+                                  />
+                                ))}
+                              </div>
+                            ) : (
+                              <img
+                                src={slide.image}
+                                alt={slide.name}
+                                className="w-14 h-14 rounded-[10px] object-cover border border-[#E3E3E3] bg-[#F6F6F6] shrink-0"
+                              />
+                            )}
                             <div className="min-w-0">
-                              <p className="text-[13.5px] font-medium text-[#141414] truncate">{p.name}</p>
-                              <p className="text-[14px] font-semibold text-[#141414] tabular-nums mt-0.5">{formatCOP(p.priceCOP)}</p>
+                              {slide.isPack && (
+                                <span className="inline-flex px-1.5 py-[1px] rounded-[4px] bg-[#141414] text-white text-[9.5px] font-semibold uppercase tracking-wide mb-0.5">
+                                  Pack ahorro -15%
+                                </span>
+                              )}
+                              <p className="text-[13.5px] font-medium text-[#141414] truncate">{slide.name}</p>
+                              <div className="flex items-baseline gap-1.5 tabular-nums mt-0.5">
+                                <p className="text-[14px] font-semibold text-[#141414]">{formatCOP(slide.priceCOP)}</p>
+                                {slide.compareAtCOP && (
+                                  <span className="text-[11.5px] text-[#565656] line-through">{formatCOP(slide.compareAtCOP)}</span>
+                                )}
+                              </div>
                             </div>
                           </div>
                           <button
                             type="button"
                             onClick={() => {
+                              if (slide.isPack) {
+                                setUpgradedToPremium(true);
+                                setAddedCap(true);
+                                setBundleApplied(true);
+                                setCartCount(qty + 1);
+                                showToast("Pack agregado al carrito");
+                                setSheet("cart");
+                                return;
+                              }
+                              const p = products.find((item) => item.id === slide.productId);
+                              if (!p) return;
                               setSelectedProductId(p.id);
                               setSelectedColor(p.colors?.[0] ?? "Blanco");
                               setSelectedSize(p.variants?.[0]?.size ?? "M");
@@ -1075,9 +1109,9 @@ export function BuyerRoomPage() {
                               setSheet("size");
                             }}
                             className="min-h-[34px] px-3.5 text-[11.5px] font-semibold uppercase tracking-wide text-white shrink-0 whitespace-nowrap"
-                            style={{ backgroundColor: ctaBg, color: "#FFFFFF", borderRadius: "9999px" }}
+                            style={{ backgroundColor: ctaBg, color: ctaText, borderRadius: "9999px" }}
                           >
-                            Ver más
+                            {slide.isPack ? "Ver pack" : "Ver más"}
                           </button>
                         </div>
                       ))}
