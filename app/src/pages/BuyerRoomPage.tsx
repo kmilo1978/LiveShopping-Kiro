@@ -419,10 +419,16 @@ export function BuyerRoomPage() {
   const lastInstallment = total - installment * 2;
   const reserveLabel = `${String(Math.floor(reserveSec / 60)).padStart(2, "0")}:${String(reserveSec % 60).padStart(2, "0")}`;
 
+  const commentInputRef = useRef<HTMLInputElement | null>(null);
+
   function submitComment(e: FormEvent) {
     e.preventDefault();
     const text = draft.trim();
-    if (!text) return;
+    if (!text) {
+      commentInputRef.current?.focus();
+      showToast("Escribe un comentario para enviar");
+      return;
+    }
     setComments((prev) => [...prev.slice(-18), { id: Date.now(), initials: "TÚ", author: "Tú", text }]);
     setDraft("");
     setAiTyping(true);
@@ -771,6 +777,7 @@ export function BuyerRoomPage() {
 
               <form onSubmit={submitComment} className="flex items-center gap-2">
                 <input
+                  ref={commentInputRef}
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder="Añade un comentario..."
@@ -779,14 +786,28 @@ export function BuyerRoomPage() {
                 <button
                   type="submit"
                   aria-label="Enviar comentario"
-                  className="w-[40px] h-[40px] rounded-full bg-white text-[#141414] inline-flex items-center justify-center shrink-0"
+                  title="Enviar comentario"
+                  className="w-[40px] h-[40px] rounded-full bg-white text-[#141414] inline-flex items-center justify-center shrink-0 hover:bg-[#EBEBEB] active:scale-95 transition-transform"
+                  style={{ backgroundColor: "#FFFFFF", color: "#141414" }}
                 >
                   <ArrowUp className="w-4 h-4" />
                 </button>
                 <button
                   type="button"
+                  onClick={() => {
+                    if (navigator.share) {
+                      navigator.share({ title: storeInfo.name, text: `Mira este live de ${storeInfo.name}`, url: liveUrl }).catch(() => {
+                        navigator.clipboard?.writeText(liveUrl);
+                        showToast("Enlace copiado");
+                      });
+                    } else {
+                      navigator.clipboard?.writeText(liveUrl);
+                      showToast("Enlace copiado");
+                    }
+                  }}
                   aria-label="Compartir"
-                  className="w-[40px] h-[40px] rounded-full bg-white/15 text-white inline-flex items-center justify-center shrink-0"
+                  title="Compartir live"
+                  className="w-[40px] h-[40px] rounded-full bg-white/15 text-white inline-flex items-center justify-center shrink-0 hover:bg-white/25 active:scale-95 transition-transform"
                   style={{ color: "#FFFFFF" }}
                 >
                   <Share2 className="w-4 h-4" />
