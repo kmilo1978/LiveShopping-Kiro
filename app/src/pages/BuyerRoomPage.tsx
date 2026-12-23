@@ -645,7 +645,7 @@ export function BuyerRoomPage() {
 
         {/* Zona inferior: Banner seguro + Comentarios tipo TikTok + Tarjeta fija de producto */}
         <div
-          className="relative z-10 px-4 pt-12 pb-4 flex flex-col gap-2.5"
+          className={`relative z-10 px-4 pt-12 pb-4 flex flex-col gap-2.5 ${isFullscreen ? "max-w-[520px] w-full mx-auto" : ""}`}
           style={{
             background:
               "linear-gradient(to top, rgba(20,20,20,0.92) 0%, rgba(20,20,20,0.58) 58%, rgba(20,20,20,0) 100%)",
