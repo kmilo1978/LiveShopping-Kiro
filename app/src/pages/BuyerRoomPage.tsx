@@ -930,6 +930,7 @@ export function BuyerRoomPage() {
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder="Añade un comentario..."
                   className="flex-1 min-h-[40px] px-4 rounded-full bg-white/15 backdrop-blur-sm border border-white/20 text-[14px] text-white placeholder:text-white/70 focus:outline-none focus:ring-2 focus:ring-white"
+                  style={{ color: "#FFFFFF", caretColor: "#FFFFFF" }}
                 />
                 <button
                   type="submit"
