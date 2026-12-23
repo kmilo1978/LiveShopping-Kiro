@@ -1,6 +1,15 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
 
 ## 2026-12-22 — Cierre de frontend demo y preparación de backend
+- **`f150778`** — `Configuración → Banners`: simulador en vivo del **Pop-up Promo QR** con QR real, colores, imagen JPG/PNG y botón `×`.
+- **`b1ce53a`** — `fix(Configuración)`: agregados imports faltantes `useEffect` y `Upload` en `AdminSimplePages.tsx`.
+- **`520fc47`** — `Configuración → Banners`: generador de QR real con vista previa y descarga PNG en **Pop-up Promo QR**.
+- **`79e77fa`** — `Configuración → Banners`: subida de imagen JPG o PNG en **Pop-up Promo QR**.
+- **`80e39f2`** — `Configuración → Banners`: selectores de color de fondo, letras y QR en **Pop-up Promo QR**.
+- **`cb373ac`** — `Configuración`: switch de **Comentarios en la sala pública** movido a la pestaña **En vivo**.
+- **`734bdc8`** — `Configuración → Banners`: controles del **Pop-up Promo QR** (switch, tiempo, posición y cerrable `×`).
+- **`2b5874f`** — `Ofertas`: subida de imagen opcional con vista previa en **`+ Nueva oferta`**.
+- **`f91eaa0`** — `docs`: cierre de sesión previo con estado de pantalla completa nativa.
 - **`077cbee` / `84384cb`** — `Sala pública`: barra superior, comentarios y banner centrados dentro de los márgenes del video (`max-w-[520px]`) en pantalla completa.
 - **`4a87421`** — `Sala pública`: `object-contain` en pantalla completa para que el video vertical no se desborde ni recorte.
 - **`d1a57e5`** — `Sala pública`: pantalla completa nativa del navegador (`requestFullscreen`) con salida por `Esc`.
