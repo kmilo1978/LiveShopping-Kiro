@@ -144,13 +144,30 @@ export function OnboardingPage() {
   }
 
   function validateStep(step: number): string {
-    if (data.mode === "real" && step === 1) {
-      if (!data.fullName.trim() || !data.email.trim() || !data.businessName.trim()) {
-        return "Completa tu nombre, correo y nombre del negocio para continuar en modo real.";
+    if (step === 1 && data.mode === "real") {
+      if (!data.fullName.trim()) return "Ingresa tu nombre y apellido.";
+      if (!data.email.trim()) return "Ingresa tu correo electrónico.";
+      if (!data.whatsapp.trim()) return "Ingresa tu WhatsApp comercial.";
+      if (!data.businessName.trim()) return "Ingresa el nombre del negocio.";
+    }
+    if (step === 2) {
+      if (!data.businessName.trim()) return "Ingresa el nombre comercial de tu tienda.";
+      if (!data.shortDesc.trim()) return "Escribe una descripción corta para tu tienda.";
+      if (!data.payCard && !data.payPse) return "Activa al menos un método de pago.";
+      if (!data.shippingHome && !data.shippingPickup) return "Activa al menos una opción de envío o recogida.";
+    }
+    if (step === 3) {
+      if (!data.eventName.trim()) return "Ingresa el nombre del evento.";
+      if (!data.eventSlug.trim()) return "Define el enlace (slug) del evento.";
+    }
+    if (step === 4) {
+      if (data.selectedProductIds.length === 0 && !data.customProductName?.trim()) {
+        return "Selecciona al menos un producto o sube tu propia prenda para continuar.";
       }
     }
-    if (step === 2 && !data.businessName.trim()) return "Ingresa el nombre comercial de tu tienda.";
-    if (step === 3 && !data.eventName.trim()) return "Ingresa el nombre del evento.";
+    if (step === 6 && !data.testOrderDone) {
+      return "Pulsa «Simular compra de prueba» para verificar el flujo antes de finalizar.";
+    }
     return "";
   }
 
