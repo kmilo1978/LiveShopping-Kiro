@@ -73,6 +73,26 @@ export function HomePage() {
   const nextBroadcast = broadcasts[0];
   const maxSale = Math.max(...current.bars.map((d) => d.value));
 
+  // Contadores operativos reales conectados a mi_tienda_orders_v1
+  const liveOrderStats = (() => {
+    try {
+      const saved = localStorage.getItem("mi_tienda_orders_v1");
+      const list = saved ? JSON.parse(saved) : [];
+      if (Array.isArray(list) && list.length > 0) {
+        const seen = new Set(list.map((o: { reference: string }) => o.reference));
+        const merged = [...list, ...SAMPLE_ORDERS.filter((o) => !seen.has(o.reference))];
+        return {
+          toDispatch: merged.filter((o) => o.paymentStatus === "Aprobado" && o.pickupStatus === "Por entregar").length,
+          pending: merged.filter((o) => o.paymentStatus === "Pendiente").length,
+        };
+      }
+    } catch { /* ignore */ }
+    return {
+      toDispatch: SAMPLE_ORDERS.filter((o) => o.paymentStatus === "Aprobado" && o.pickupStatus === "Por entregar").length,
+      pending: SAMPLE_ORDERS.filter((o) => o.paymentStatus === "Pendiente").length,
+    };
+  })();
+
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -80,7 +100,13 @@ export function HomePage() {
           <h1 className="text-[26px] leading-[32px] font-semibold tracking-[-0.02em]">Inicio</h1>
           <p className="text-[13px] text-[#565656]">Control total del negocio y métricas en tiempo real.</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to="/transmisiones/nueva"
+            className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium hover:opacity-90"
+          >
+            <Plus className="w-4 h-4" /> Nueva transmisión
+          </Link>
           <div className="inline-flex p-1 rounded-[8px] bg-[#EBEBEB]">
             {(["hoy", "semana", "mes"] as const).map((k) => (
               <button
@@ -153,9 +179,9 @@ export function HomePage() {
         </div>
 
         <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="text-[16px] font-semibold">Embudo de conversión</h2>
-            <span className="text-[12px] text-[#565656]">Del video a la compra</span>
+            <span className="px-2 py-0.5 rounded-full bg-[#EBEBEB] text-[11px] font-medium text-[#565656]">Ejemplo ilustrativo</span>
           </div>
           <div className="flex flex-col gap-3">
             {FUNNEL.map((f) => (
@@ -187,14 +213,14 @@ export function HomePage() {
         <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4 flex items-center justify-between gap-2">
           <div>
             <p className="text-[12px] text-[#565656]">Pedidos por despachar</p>
-            <p className="text-[20px] font-semibold tabular-nums mt-0.5">2</p>
+            <p className="text-[20px] font-semibold tabular-nums mt-0.5">{liveOrderStats.toDispatch}</p>
           </div>
           <Link to="/pedidos" className="text-[12px] font-medium underline text-[#141414]">Ver</Link>
         </div>
         <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4 flex items-center justify-between gap-2">
           <div>
             <p className="text-[12px] text-[#565656]">Pagos pendientes</p>
-            <p className="text-[20px] font-semibold tabular-nums mt-0.5">1</p>
+            <p className="text-[20px] font-semibold tabular-nums mt-0.5">{liveOrderStats.pending}</p>
           </div>
           <Link to="/pedidos" className="text-[12px] font-medium underline text-[#141414]">Revisar</Link>
         </div>

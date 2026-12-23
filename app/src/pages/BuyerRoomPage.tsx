@@ -69,7 +69,7 @@ function getContrastTextColor(hex: string): string {
 
 type Sheet = "none" | "catalog" | "size" | "cart" | "datos" | "pago" | "resultado";
 type PayMethod = "card" | "bank_transfer" | "key" | "addi_demo";
-type PayOutcome = "approved" | "pending" | "declined";
+type PayOutcome = "approved" | "pending" | "declined" | "expired";
 
 export function BuyerRoomPage() {
   const { storeInfo, products, coupons, updateProduct } = useStore();
@@ -1259,8 +1259,8 @@ export function BuyerRoomPage() {
                       </div>
                     )}
                     <div className="flex justify-between text-[#565656]">
-                      <span>Retiro en tienda</span>
-                      <span className="font-medium text-[#141414]">Gratis</span>
+                      <span>Entrega</span>
+                      <span className="font-medium text-[#141414]">Se elige en Paso 2</span>
                     </div>
                     <div className="flex justify-between text-[16px] font-semibold pt-1.5 border-t border-[#E3E3E3] tabular-nums">
                       <span>Total</span>
@@ -1277,7 +1277,7 @@ export function BuyerRoomPage() {
                     Continuar · {formatCOP(total)}
                   </button>
                   <p className="inline-flex items-center justify-center gap-1.5 text-[12px] text-[#565656]">
-                    <ShieldCheck className="w-3.5 h-3.5" /> Compra sin crear una cuenta · Retiro gratis
+                    <ShieldCheck className="w-3.5 h-3.5" /> Compra sin crear una cuenta
                   </p>
                 </>
               )}
@@ -1492,6 +1492,33 @@ export function BuyerRoomPage() {
                     </button>
                   )}
 
+                  {/* Selector de escenario de prueba (solo demo) */}
+                  <div className="p-3 rounded-[10px] border border-[#E3E3E3] bg-[#F6F6F6] flex flex-col gap-2">
+                    <p className="text-[11.5px] font-semibold text-[#565656]">Escenario de prueba (demo)</p>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                      {([
+                        { id: "approved", label: "Aprobado" },
+                        { id: "pending", label: "Pendiente" },
+                        { id: "declined", label: "Rechazado" },
+                        { id: "expired", label: "Vencido" },
+                      ] as const).map((sc) => (
+                        <button
+                          key={sc.id}
+                          type="button"
+                          onClick={() => setPayOutcome(sc.id)}
+                          className={`min-h-[34px] px-2 rounded-[8px] border text-[12px] font-medium transition-colors ${
+                            payOutcome === sc.id
+                              ? "bg-[#141414] text-white border-[#141414]"
+                              : "bg-white text-[#565656] border-[#E3E3E3] hover:text-[#141414]"
+                          }`}
+                          style={payOutcome === sc.id ? { backgroundColor: "#141414", color: "#FFFFFF" } : undefined}
+                        >
+                          {sc.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
                   <div className="flex gap-2">
                     <button
                       type="button"
@@ -1503,26 +1530,34 @@ export function BuyerRoomPage() {
                     <button
                       type="button"
                       onClick={() => {
-                        // Descontar stock real de las variantes compradas
-                        const updatedVariants = mainItem.variants.map((v) =>
-                          v.size === selectedSize ? { ...v, stock: Math.max(0, v.stock - qty) } : v
-                        );
-                        updateProduct(mainItem.id, { variants: updatedVariants });
-                        if (addedCap) {
-                          const capVariants = capItem.variants.map((v) => ({
-                            ...v,
-                            stock: Math.max(0, v.stock - 1),
-                          }));
-                          updateProduct(capItem.id, { variants: capVariants });
-                        }
                         const newRef = `DEMO-${1043 + Math.floor(Math.random() * 890)}`;
-                        // Guardar pedido de demostración en localStorage para que aparezca en /pedidos
+                        // Solo descontar stock definitivo cuando el pago es aprobado
+                        if (payOutcome === "approved") {
+                          const updatedVariants = mainItem.variants.map((v) =>
+                            v.size === selectedSize ? { ...v, stock: Math.max(0, v.stock - qty) } : v
+                          );
+                          updateProduct(mainItem.id, { variants: updatedVariants });
+                          if (addedCap) {
+                            const capVariants = capItem.variants.map((v) => ({
+                              ...v,
+                              stock: Math.max(0, v.stock - 1),
+                            }));
+                            updateProduct(capItem.id, { variants: capVariants });
+                          }
+                        }
+                        // Registrar en /pedidos (rechazado/vencido no suma a ventas aprobadas)
                         try {
                           const existing = JSON.parse(localStorage.getItem("mi_tienda_orders_v1") || "[]");
                           const orderItems = [
                             { sku: mainItem.sku, name: mainItem.name, size: selectedSize, color: selectedColor, priceCOP: mainItem.priceCOP * qty },
                             ...(addedCap ? [{ sku: capItem.sku, name: capItem.name, size: capItem.variants?.[0]?.size ?? "Única", priceCOP: bumpPrice }] : []),
                           ];
+                          const statusMap = {
+                            approved: { payment: "Aprobado", pickup: "Por entregar" },
+                            pending: { payment: "Pendiente", pickup: "Por entregar" },
+                            declined: { payment: "Rechazado", pickup: "Cancelado" },
+                            expired: { payment: "Rechazado", pickup: "Cancelado" },
+                          } as const;
                           const newOrder = {
                             reference: newRef,
                             broadcast: "Colección Esenciales",
@@ -1533,8 +1568,8 @@ export function BuyerRoomPage() {
                             coupon: appliedCoupon?.code,
                             discountCOP: discount + bundleSavings,
                             totalCOP: total,
-                            paymentStatus: "Aprobado",
-                            pickupStatus: "Por entregar",
+                            paymentStatus: statusMap[payOutcome].payment,
+                            pickupStatus: statusMap[payOutcome].pickup,
                           };
                           localStorage.setItem(
                             "mi_tienda_orders_v1",
@@ -1542,7 +1577,6 @@ export function BuyerRoomPage() {
                           );
                         } catch { /* ignore */ }
                         setOrderRef(newRef);
-                        setPayOutcome("approved");
                         setSheet("resultado");
                       }}
                       className="flex-1 min-h-[48px] text-white text-[14px] font-semibold tabular-nums"
@@ -1574,6 +1608,7 @@ export function BuyerRoomPage() {
                       {payOutcome === "approved" && `¡Gracias por tu compra en ${storeInfo.name}!`}
                       {payOutcome === "pending" && "Estamos verificando tu pago de prueba"}
                       {payOutcome === "declined" && "El pago de prueba fue rechazado"}
+                      {payOutcome === "expired" && "La sesión de pago de prueba venció"}
                     </p>
                     {payOutcome === "approved" && (
                       <p className="text-[12px] text-[#565656] mt-0.5">
@@ -1668,11 +1703,12 @@ export function BuyerRoomPage() {
                     </div>
                   )}
                   <div className="flex flex-wrap gap-2 w-full">
-                    {payOutcome === "declined" && (
+                    {(payOutcome === "declined" || payOutcome === "expired") && (
                       <button
                         type="button"
                         onClick={() => setSheet("pago")}
                         className="flex-1 min-h-[44px] px-4 rounded-[8px] bg-[#141414] text-white text-[14px] font-medium"
+                        style={{ backgroundColor: "#141414", color: "#FFFFFF" }}
                       >
                         Elegir otro método
                       </button>
