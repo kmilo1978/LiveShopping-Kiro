@@ -1,5 +1,14 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
 
+## 2026-12-23 — Pulido final de Bundles, Banners, Composio y Sala pública
+- **`d58f668`** — `Sala pública`: estado visual activo y aviso toast en botones de **Comentarios** y **Sonido**.
+- **`8e77259`** — `Configuración → Banners` y `Sala pública`: personalizar color, letra, texto y estilo (`Cuadrado / Redondeado / Píldora`) del botón **CTA** de las tarjetas de producto.
+- **`b15278c`** — `Configuración → IA y MCP`: nuevo **Conector a Composio** (`API Key`, `Entity ID`, toolkits) y `COMPOSIO_API_KEY` en `.env.example`.
+- **`4b4f5ef`** — `Configuración → Banners` y `Sala pública`: personalizar **fondo y letras** de las tarjetas de producto del carrusel con botón **`Restablecer por defecto`**.
+- **`c630f22` / `d1bfe24` / `3155a82` / `0a3c1f4`** — `Sala pública` y `Checkout Paso 1`: quitar botón redundante de Bundle, dejar texto **`Agregar`** en Order bump y mantener burbuja de WhatsApp en esquina inferior derecha.
+- **`e16814f` / `97fabcc` / `41f40ca`** — `Sala pública`: marco de pantalla completa ajustado a **`max-w-[min(560px,68vh)]`** con `object-cover object-top` alineado con controles.
+- **`e9652ac`** — `Ofertas`: creador completo de **Bundles** (múltiples productos, `% de descuento`, precio anterior tachado e insignia `-X%`).
+
 ## 2026-12-22 — Cierre de frontend demo y preparación de backend
 - **`f150778`** — `Configuración → Banners`: simulador en vivo del **Pop-up Promo QR** con QR real, colores, imagen JPG/PNG y botón `×`.
 - **`b1ce53a`** — `fix(Configuración)`: agregados imports faltantes `useEffect` y `Upload` en `AdminSimplePages.tsx`.
