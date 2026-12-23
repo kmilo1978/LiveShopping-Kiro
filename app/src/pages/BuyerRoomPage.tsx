@@ -587,11 +587,11 @@ export function BuyerRoomPage() {
         <img
           src="/images/live-stage.png"
           alt="Emisión en video Colección Esenciales"
-          className={`absolute inset-0 w-full h-full object-cover object-top ${isFullscreen ? "max-w-[min(460px,56.25vh)] mx-auto left-0 right-0" : ""}`}
+          className={`absolute inset-0 w-full h-full object-cover object-top ${isFullscreen ? "max-w-[min(560px,68vh)] mx-auto left-0 right-0" : ""}`}
         />
 
         {/* Barra superior flotante (adaptable desde 360 px hasta escritorio) */}
-        <header className={`relative z-10 px-3 sm:px-4 pt-3 sm:pt-4 flex items-center justify-between gap-1.5 sm:gap-2 ${isFullscreen ? "w-full max-w-[min(460px,56.25vh)] mx-auto" : ""}`}>
+        <header className={`relative z-10 px-3 sm:px-4 pt-3 sm:pt-4 flex items-center justify-between gap-1.5 sm:gap-2 ${isFullscreen ? "w-full max-w-[min(560px,68vh)] mx-auto" : ""}`}>
           <div className="bg-[#141414]/75 backdrop-blur-md border border-white/15 text-white rounded-full pl-1 pr-1.5 sm:pl-1.5 sm:pr-2 py-1 flex items-center gap-1.5 sm:gap-2.5 max-w-[56%] sm:max-w-[65%] min-w-0">
             {storeInfo.logo ? (
               <img src={storeInfo.logo} alt={storeInfo.name} className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover ring-2 ring-white/80 shrink-0" />
@@ -645,7 +645,7 @@ export function BuyerRoomPage() {
 
         {/* Zona inferior: Banner seguro + Comentarios tipo TikTok + Tarjeta fija de producto */}
         <div
-          className={`relative z-10 px-4 pt-12 pb-4 flex flex-col gap-2.5 ${isFullscreen ? "w-full max-w-[min(460px,56.25vh)] mx-auto" : ""}`}
+          className={`relative z-10 px-4 pt-12 pb-4 flex flex-col gap-2.5 ${isFullscreen ? "w-full max-w-[min(560px,68vh)] mx-auto" : ""}`}
           style={{
             background:
               "linear-gradient(to top, rgba(20,20,20,0.92) 0%, rgba(20,20,20,0.58) 58%, rgba(20,20,20,0) 100%)",
