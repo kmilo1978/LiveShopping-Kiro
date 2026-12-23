@@ -614,16 +614,6 @@ export function BuyerRoomPage() {
             </button>
             <button
               type="button"
-              onClick={toggleFullscreen}
-              aria-label={isFullscreen ? "Salir de pantalla completa" : "Agrandar pantalla"}
-              title={isFullscreen ? "Salir de pantalla completa" : "Agrandar pantalla"}
-              className="w-[34px] h-[34px] sm:w-[40px] sm:h-[40px] rounded-full bg-[#141414]/70 backdrop-blur-sm text-white inline-flex items-center justify-center"
-              style={{ color: "#FFFFFF" }}
-            >
-              {isFullscreen ? <Minimize2 className="w-4 h-4 sm:w-5 sm:h-5" /> : <Maximize2 className="w-4 h-4 sm:w-5 sm:h-5" />}
-            </button>
-            <button
-              type="button"
               onClick={() => setSheet("cart")}
               aria-label="Abrir carrito"
               className="relative w-[34px] h-[34px] sm:w-[40px] sm:h-[40px] rounded-full bg-[#141414]/70 backdrop-blur-sm text-white inline-flex items-center justify-center"
@@ -867,6 +857,16 @@ export function BuyerRoomPage() {
                   style={{ color: "#FFFFFF" }}
                 >
                   <Share2 className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleFullscreen}
+                  aria-label={isFullscreen ? "Salir de pantalla completa" : "Agrandar pantalla"}
+                  title={isFullscreen ? "Salir de pantalla completa" : "Agrandar pantalla"}
+                  className="hidden lg:inline-flex w-[40px] h-[40px] rounded-full bg-white/15 text-white items-center justify-center shrink-0 hover:bg-white/25 active:scale-95 transition-transform"
+                  style={{ color: "#FFFFFF" }}
+                >
+                  {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
                 </button>
               </form>
             </div>
