@@ -1,0 +1,50 @@
+# BASE_DE_DATOS.md — Esquema, Tablas y Relaciones (Propuesto)
+
+Base de datos objetivo: **PostgreSQL / Supabase**. Todas las entidades de negocio incluyen `store_id` (UUID) y marcas de tiempo (`created_at`, `updated_at`).
+
+## 1. Núcleo y seguridad
+- `stores`: `id`, `slug`, `name`, `is_demo`, `currency`, `default_lang`, `timezone`.
+- `store_settings`: `store_id`, `branding_json`, `contact_json`, `socials_json`, `tax_info_json`, `commercial_json`, `switches_json`.
+- `store_domains`: `id`, `store_id`, `domain`, `type` (`subdomain|custom`), `verified`, `ssl_status`.
+- `store_policies`: `id`, `store_id`, `type`, `content_md`, `updated_at`.
+- `users`: `id`, `email`, `password_hash`, `full_name`, `is_active`.
+- `store_members`: `store_id`, `user_id`, `role` (`owner|admin|operator|viewer`).
+- `sessions`: `id`, `user_id`, `token_hash`, `expires_at`.
+- `audit_logs`: `id`, `store_id`, `user_id`, `action`, `entity_type`, `entity_id`, `payload_json`.
+
+## 2. Catálogo e inventario
+- `products`: `id`, `store_id`, `title`, `description`, `product_type` (`physical|digital|service|course`), `status` (`active|draft|archived`), `price_cents`, `compare_at_cents`, `cost_cents`, `brand`, `tags_json`.
+- `product_variants`: `id`, `product_id`, `sku`, `options_json`, `price_override_cents`, `stock_qty`.
+- `product_images`: `id`, `product_id`, `variant_id` (nullable), `url`, `position`.
+- `inventory_reservations`: `id`, `store_id`, `cart_id`, `variant_id`, `qty`, `expires_at`, `status`.
+
+## 3. Transmisiones, video e interacciones
+- `videos`: `id`, `store_id`, `provider`, `external_id`, `url`, `thumbnail_url`, `duration_sec`, `status`.
+- `broadcasts`: `id`, `store_id`, `video_id`, `slug`, `internal_name`, `title`, `short_desc`, `mode` (`live|scheduled|loop_247|individual`), `status` (`draft|scheduled|live|prerecorded_active|paused|ended|cancelled`), `scheduled_at`.
+- `broadcast_products`: `broadcast_id`, `product_id`, `position`, `highlight_sec`.
+- `broadcast_events`: `id`, `broadcast_id`, `type` (`product|banner|promo|message`), `trigger_sec`, `duration_sec`, `payload_json`.
+- `banners`: `id`, `store_id`, `broadcast_id` (nullable), `kind` (`text|image`), `content`, `cta_label`, `cta_url`, `dismissible`, `start_sec`, `duration_sec`.
+- `messages`: `id`, `broadcast_id`, `sender_type` (`buyer|host|ai|system`), `author_name`, `body`, `status` (`visible|hidden|pinned`).
+- `faq_entries`: `id`, `store_id`, `question`, `answer`, `keywords`.
+- `ai_configs` y `ai_usage_logs`.
+- `shoppable_videos`, `shoppable_video_tags`, `landing_pages`, `landing_blocks`.
+
+## 4. Comercio, pagos y envíos
+- `offers`: `id`, `store_id`, `type` (`upsell|order_bump|bundle|post_purchase`), `trigger_product_id`, `offered_product_id`, `discount_type`, `discount_value`, `active`.
+- `coupons`: `id`, `store_id`, `code`, `type` (`percent|fixed|free_shipping`), `value`, `max_uses`, `used_count`, `expires_at`, `active`.
+- `carts` y `cart_items`.
+- `customers`: `id`, `store_id`, `name`, `phone`, `email`, `consent_marketing`.
+- `orders`: `id`, `store_id`, `reference`, `broadcast_id`, `customer_id`, `payment_status`, `fulfillment_status`, `delivery_type`, `subtotal_cents`, `discount_cents`, `shipping_cents`, `total_cents`, `coupon_code`.
+- `order_items`, `order_status_history`.
+- `payment_methods` y `payment_attempts`.
+- `shipping_zones`, `shipping_methods`, `shipments`.
+
+## 5. Recuperación, analítica e integraciones
+- `abandoned_cart_events`, `notification_logs`.
+- `analytics_events`, `daily_metrics`.
+- `report_schedules`, `report_runs`.
+- `integrations`, `webhook_endpoints`, `webhook_deliveries`, `mcp_tokens`.
+
+## Índices y restricciones clave
+- Único: `(store_id, slug)` en `broadcasts`; `(store_id, code)` en `coupons`; `(store_id, reference)` en `orders`; `(store_id, sku)` en `product_variants`.
+- Índice por `(store_id, created_at)` en `orders` y `analytics_events`.

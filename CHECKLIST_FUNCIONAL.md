@@ -1,0 +1,56 @@
+# CHECKLIST_FUNCIONAL.md — Inventario de Funcionalidades
+
+Leyenda: `[x]` Completo en frontend demo · `[~]` Parcial · `[ ]` Pendiente de backend real.
+
+## Navegación y UX global
+- [x] Sidebar monocromático en escritorio con `Configuración` solo abajo a la izquierda
+- [x] Barra inferior móvil de 4 accesos (`Inicio`, `Transmisiones`, `Pedidos`, `Más`)
+- [x] Enlace dinámico a sala pública según emisión activa
+- [x] Favicon SVG limpio monocromático
+- [x] Componente reusable `Switch` ON/OFF
+- [~] Idioma en tiempo real (`es / en / pt`) en navegación y Configuración (pendiente extender a resto de vistas)
+- [ ] Autenticación, sesiones y control de roles
+
+## Panel `/inicio`
+- [x] 4 KPIs centrales, gráfica y embudo coherentes en demo
+- [ ] Datos reales desde pedidos aprobados en BD
+
+## Transmisiones y Sala de control
+- [x] Listado con 7 estados, pestaña `Borradores`, filtros y búsqueda
+- [x] Menú contextual de 3 puntos con vista previa, duplicar, enlace y QR
+- [x] Asistente de 4 pasos con `Guardar borrador` desde cualquier paso
+- [x] Sala de control compacta de 3 áreas con pestañas (`Chat`, `IA`, `Teleprompter`, `Promociones`)
+- [ ] CRUD persistente, video real y sincronización SSE/WebSocket
+
+## Sala pública `/v/:slug`
+- [x] Pantalla completa CSS (`Esc`)
+- [x] Corazones orgánicos flotantes + clic toggle rojo/normal
+- [x] Carrusel de 4 banners retráctil (3 productos + `Pack 3 prendas -15%`)
+- [x] `Lista de productos` con buscador y fila uniforme del Pack
+- [x] Chat en vivo con indicador de escritura IA simulado
+- [x] QR en escritorio (`xl:`)
+- [ ] Persistencia real de mensajes, moderación y eventos programados
+
+## Productos y Ofertas
+- [x] CRUD local, variantes, duplicar producto y `Agregar carrusel (X/5)`
+- [x] Ofertas con selector de tipo, duplicar, switches y vista previa en carrito
+- [ ] Subida real de imágenes, importación/exportación CSV en servidor y motor de cupones
+
+## Checkout, Pedidos e Informes
+- [x] Checkout de 4 pasos en panel derecho escritorio / bottom sheet móvil
+- [x] Paso 3 con 4 escenarios (`Aprobado / Pendiente / Rechazado / Vencido`)
+- [x] Paso 4 con NIT, redes sociales, `Copiar` referencia y `Compartir`
+- [x] `/pedidos` con `DateRangePicker` de rangos, buscador y exportación CSV real
+- [x] Pestañas `Pedidos`, `Carritos abandonados` e `Informes`
+- [ ] Cálculo autoritativo, reserva de stock 15 min, pasarelas reales y envío programado real
+
+## Configuración (10 pestañas)
+- [x] `General`, `En vivo`, `Banners`, `Pagos`, `Envíos`, `Políticas`, `Tracking`, `IA y MCP`, `Dominio`, `Avanzada`
+- [x] Contenedor ampliado sin recortes en las pestañas
+- [ ] Persistencia en BD, verificación DNS real y secretos cifrados
+
+## Nuevos módulos y cierre técnico
+- [ ] Shoppable Videos (Módulo 9)
+- [ ] Video Commerce Landing (Módulo 10)
+- [ ] Integraciones externas, webhooks firmados y MCP (Módulo 19)
+- [ ] Pruebas E2E, seguridad y despliegue (Módulo 20)
