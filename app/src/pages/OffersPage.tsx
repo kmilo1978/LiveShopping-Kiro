@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Trash2, Pencil, Plus, Copy } from "lucide-react";
+import { Trash2, Pencil, Plus, Copy, Upload } from "lucide-react";
 import { useStore } from "../data/StoreContext";
 import { formatCOP } from "../data/store";
 import { Switch } from "../components/Switch";
@@ -33,6 +33,7 @@ export function OffersPage() {
   const [draftDesc, setDraftDesc] = useState("");
   const [draftPrice, setDraftPrice] = useState("29900");
   const [draftProductId, setDraftProductId] = useState(products[0]?.id ?? "cam-01");
+  const [draftImage, setDraftImage] = useState("");
   const [rules, setRules] = useState<OfferRule[]>(() => {
     try {
       const saved = localStorage.getItem("mi_tienda_offers_v1");
@@ -91,12 +92,14 @@ export function OffersPage() {
                 desc: draftDesc.trim() || "Oferta personalizada.",
                 priceCOP: Math.max(0, Number(draftPrice) || 0),
                 productId: draftProductId,
+                image: draftImage || undefined,
                 active: true,
               },
             ]);
             setDraftName("");
             setDraftDesc("");
             setDraftPrice("29900");
+            setDraftImage("");
             setShowNewForm(false);
           }}
           className="bg-white border border-[#E3E3E3] rounded-[12px] p-4 grid sm:grid-cols-2 gap-3"
@@ -142,6 +145,37 @@ export function OffersPage() {
             placeholder="Descripción corta"
             className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]"
           />
+          <div className="flex items-center gap-2.5 min-h-[40px]">
+            <img
+              src={draftImage || products.find((p) => p.id === draftProductId)?.image || products[0]?.image}
+              alt="Vista previa de oferta"
+              className="w-10 h-10 rounded-[8px] object-cover border border-[#E3E3E3] shrink-0 bg-[#F6F6F6]"
+            />
+            <label className="inline-flex items-center justify-center gap-1.5 flex-1 min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6] text-[12.5px] font-medium cursor-pointer hover:bg-[#EBEBEB]">
+              <Upload className="w-3.5 h-3.5" /> {draftImage ? "Cambiar imagen" : "Subir imagen (opcional)"}
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => setDraftImage(String(reader.result || ""));
+                  reader.readAsDataURL(file);
+                }}
+              />
+            </label>
+            {draftImage && (
+              <button
+                type="button"
+                onClick={() => setDraftImage("")}
+                className="text-[11.5px] text-[#565656] underline shrink-0"
+              >
+                Quitar
+              </button>
+            )}
+          </div>
           <div className="sm:col-span-2 flex justify-end gap-2">
             <button
               type="button"
