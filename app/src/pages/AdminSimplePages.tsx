@@ -948,6 +948,7 @@ export function OrdersPage() {
   });
   const [ordersTab, setOrdersTab] = useState<"pedidos" | "carritos" | "informes">("pedidos");
   const [filter, setFilter] = useState<"Todos" | DemoOrder["paymentStatus"]>("Todos");
+  const [orderSearch, setOrderSearch] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [selectedRef, setSelectedRef] = useState<string>(() => orders[0]?.reference ?? SAMPLE_ORDERS[0].reference);
@@ -981,7 +982,14 @@ export function OrdersPage() {
   const pendingSales = dateFilteredOrders.filter((o) => o.paymentStatus === "Pendiente").reduce((s, o) => s + o.totalCOP, 0);
   const avgApprovedTicket = approvedOrders.length > 0 ? Math.round(approvedSales / approvedOrders.length) : 0;
 
-  const visible = filter === "Todos" ? dateFilteredOrders : dateFilteredOrders.filter((o) => o.paymentStatus === filter);
+  const qOrder = orderSearch.trim().toLowerCase();
+  const visible = (filter === "Todos" ? dateFilteredOrders : dateFilteredOrders.filter((o) => o.paymentStatus === filter)).filter(
+    (o) =>
+      !qOrder ||
+      o.reference.toLowerCase().includes(qOrder) ||
+      o.buyerName.toLowerCase().includes(qOrder) ||
+      o.buyerPhone.toLowerCase().includes(qOrder)
+  );
   const selected = orders.find((o) => o.reference === selectedRef) ?? visible[0] ?? null;
 
   function markDelivered(ref: string) {
@@ -999,10 +1007,9 @@ export function OrdersPage() {
           <h1 className="text-[26px] leading-[32px] font-semibold tracking-[-0.02em]">Pedidos</h1>
           <p className="text-[13px] text-[#565656]">Revisa pagos, carritos abandonados e informes descargables.</p>
         </div>
-        {/* Calendario real interactivo para seleccionar rangos de fechas */}
+      {/* Calendario real interactivo + buscador por nombre, celular o referencia */}
       {(ordersTab === "pedidos" || ordersTab === "informes") && (
         <div className="flex flex-wrap items-center gap-3 bg-white border border-[#E3E3E3] rounded-[12px] px-4 py-3 text-[13px]">
-          <span className="font-medium text-[#565656]">Rango de fechas:</span>
           <DateRangePicker
             from={dateFrom}
             to={dateTo}
@@ -1011,6 +1018,14 @@ export function OrdersPage() {
               setDateTo(t);
             }}
           />
+          {ordersTab === "pedidos" && (
+            <input
+              value={orderSearch}
+              onChange={(e) => setOrderSearch(e.target.value)}
+              placeholder="Buscar por nombre, celular o referencia..."
+              className="flex-1 min-w-[200px] min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6] text-[13px]"
+            />
+          )}
           <span className="ml-auto text-[12px] text-[#565656] tabular-nums">
             {dateFilteredOrders.length} pedido(s) en rango
           </span>
