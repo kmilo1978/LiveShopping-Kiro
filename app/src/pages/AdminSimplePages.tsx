@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Plus, Trash2, Pencil, RotateCcw, X } from "lucide-react";
 import { formatCOP, type Product } from "../data/store";
 import { useStore } from "../data/StoreContext";
+import { DateRangePicker } from "../components/DateRangePicker";
 
 const CATEGORIES: Array<NonNullable<Product["category"]>> = ["Hombre", "Mujer", "Niño", "Niña", "Unisex"];
 
@@ -963,40 +964,18 @@ export function OrdersPage() {
           <h1 className="text-[26px] leading-[32px] font-semibold tracking-[-0.02em]">Pedidos</h1>
           <p className="text-[13px] text-[#565656]">Revisa pagos, carritos abandonados e informes descargables.</p>
         </div>
-        {/* Filtro real de fechas (Calendario Desde / Hasta) */}
+        {/* Calendario real interactivo para seleccionar rangos de fechas */}
       {(ordersTab === "pedidos" || ordersTab === "informes") && (
-        <div className="flex flex-wrap items-center gap-2.5 bg-white border border-[#E3E3E3] rounded-[12px] px-4 py-3 text-[13px]">
-          <span className="font-medium text-[#565656]">Filtrar por fecha:</span>
-          <label className="inline-flex items-center gap-1.5">
-            <span className="text-[12px] text-[#565656]">Desde</span>
-            <input
-              type="date"
-              value={dateFrom}
-              onChange={(e) => setDateFrom(e.target.value)}
-              className="min-h-[36px] px-2.5 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6] text-[13px]"
-            />
-          </label>
-          <label className="inline-flex items-center gap-1.5">
-            <span className="text-[12px] text-[#565656]">Hasta</span>
-            <input
-              type="date"
-              value={dateTo}
-              onChange={(e) => setDateTo(e.target.value)}
-              className="min-h-[36px] px-2.5 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6] text-[13px]"
-            />
-          </label>
-          {(dateFrom || dateTo) && (
-            <button
-              type="button"
-              onClick={() => {
-                setDateFrom("");
-                setDateTo("");
-              }}
-              className="text-[12px] font-medium underline text-[#565656] hover:text-[#141414]"
-            >
-              Limpiar fechas
-            </button>
-          )}
+        <div className="flex flex-wrap items-center gap-3 bg-white border border-[#E3E3E3] rounded-[12px] px-4 py-3 text-[13px]">
+          <span className="font-medium text-[#565656]">Rango de fechas:</span>
+          <DateRangePicker
+            from={dateFrom}
+            to={dateTo}
+            onChange={(f, t) => {
+              setDateFrom(f);
+              setDateTo(t);
+            }}
+          />
           <span className="ml-auto text-[12px] text-[#565656] tabular-nums">
             {dateFilteredOrders.length} pedido(s) en rango
           </span>
@@ -1066,40 +1045,18 @@ export function OrdersPage() {
         ))}
       </div>
 
-      {/* Filtro real de fechas (Calendario Desde / Hasta) */}
+      {/* Calendario real interactivo para seleccionar rangos de fechas */}
       {(ordersTab === "pedidos" || ordersTab === "informes") && (
-        <div className="flex flex-wrap items-center gap-2.5 bg-white border border-[#E3E3E3] rounded-[12px] px-4 py-3 text-[13px]">
-          <span className="font-medium text-[#565656]">Filtrar por fecha:</span>
-          <label className="inline-flex items-center gap-1.5">
-            <span className="text-[12px] text-[#565656]">Desde</span>
-            <input
-              type="date"
-              value={dateFrom}
-              onChange={(e) => setDateFrom(e.target.value)}
-              className="min-h-[36px] px-2.5 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6] text-[13px]"
-            />
-          </label>
-          <label className="inline-flex items-center gap-1.5">
-            <span className="text-[12px] text-[#565656]">Hasta</span>
-            <input
-              type="date"
-              value={dateTo}
-              onChange={(e) => setDateTo(e.target.value)}
-              className="min-h-[36px] px-2.5 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6] text-[13px]"
-            />
-          </label>
-          {(dateFrom || dateTo) && (
-            <button
-              type="button"
-              onClick={() => {
-                setDateFrom("");
-                setDateTo("");
-              }}
-              className="text-[12px] font-medium underline text-[#565656] hover:text-[#141414]"
-            >
-              Limpiar fechas
-            </button>
-          )}
+        <div className="flex flex-wrap items-center gap-3 bg-white border border-[#E3E3E3] rounded-[12px] px-4 py-3 text-[13px]">
+          <span className="font-medium text-[#565656]">Rango de fechas:</span>
+          <DateRangePicker
+            from={dateFrom}
+            to={dateTo}
+            onChange={(f, t) => {
+              setDateFrom(f);
+              setDateTo(t);
+            }}
+          />
           <span className="ml-auto text-[12px] text-[#565656] tabular-nums">
             {dateFilteredOrders.length} pedido(s) en rango
           </span>
