@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, ExternalLink, Upload, Play, Pause, ChevronRight, ChevronLeft } from "lucide-react";
 import { PRODUCTS, formatCOP } from "../data/store";
 import { Switch } from "../components/Switch";
+import QRCode from "qrcode";
 
 const DEFAULT_SCRIPT = `00:00 · ¡Bienvenidos a Colección Esenciales! Hoy arrancamos con la Camiseta Básica blanca ($69.900).
 00:30 · Pasamos a la Camiseta Premium negra ($99.900), recuerden que la talla XL está agotada.
@@ -68,6 +69,16 @@ export function BroadcastControlPage() {
   }
 
   const promoProduct = PRODUCTS.find((p) => p.id === promoQr.productId) ?? PRODUCTS[0];
+  const [promoQrImg, setPromoQrImg] = useState("");
+
+  useEffect(() => {
+    const target = (promoQr.url || "").trim() || "https://mitienda.live";
+    let active = true;
+    QRCode.toDataURL(target, { width: 240, margin: 1, color: { dark: "#141414", light: "#FFFFFF" } })
+      .then((url) => { if (active) setPromoQrImg(url); })
+      .catch(() => { if (active) setPromoQrImg(""); });
+    return () => { active = false; };
+  }, [promoQr.url]);
   const [agentCfg, setAgentCfg] = useState(() => {
     try {
       const saved = localStorage.getItem("mi_tienda_live_agent_v1");
@@ -222,25 +233,11 @@ export function BroadcastControlPage() {
                       className="w-full aspect-square rounded-[6px] object-cover bg-white"
                     />
                     <div className="bg-white rounded-[6px] p-1 flex flex-col items-center justify-center">
-                      <svg viewBox="0 0 21 21" className="w-full aspect-square text-[#141414]" aria-label="Código QR de la promo">
-                        <rect x="0" y="0" width="7" height="7" fill="currentColor" />
-                        <rect x="1" y="1" width="5" height="5" fill="#fff" />
-                        <rect x="2" y="2" width="3" height="3" fill="currentColor" />
-                        <rect x="14" y="0" width="7" height="7" fill="currentColor" />
-                        <rect x="15" y="1" width="5" height="5" fill="#fff" />
-                        <rect x="16" y="2" width="3" height="3" fill="currentColor" />
-                        <rect x="0" y="14" width="7" height="7" fill="currentColor" />
-                        <rect x="1" y="15" width="5" height="5" fill="#fff" />
-                        <rect x="2" y="16" width="3" height="3" fill="currentColor" />
-                        <rect x="9" y="1" width="2" height="2" fill="currentColor" />
-                        <rect x="11" y="4" width="2" height="2" fill="currentColor" />
-                        <rect x="9" y="8" width="3" height="3" fill="currentColor" />
-                        <rect x="14" y="9" width="2" height="2" fill="currentColor" />
-                        <rect x="18" y="11" width="3" height="2" fill="currentColor" />
-                        <rect x="9" y="14" width="2" height="3" fill="currentColor" />
-                        <rect x="13" y="15" width="3" height="2" fill="currentColor" />
-                        <rect x="17" y="17" width="4" height="4" fill="currentColor" />
-                      </svg>
+                      {promoQrImg ? (
+                        <img src={promoQrImg} alt="Código QR real de la promo" className="w-full aspect-square object-contain" />
+                      ) : (
+                        <div className="w-full aspect-square bg-[#EBEBEB] rounded" />
+                      )}
                       <span className="text-[7px] font-bold text-[#141414] leading-none mt-0.5">ESCANEA</span>
                     </div>
                   </div>
@@ -626,6 +623,15 @@ export function BroadcastControlPage() {
                     placeholder="Enlace del QR (https://...)"
                     className="min-h-[34px] px-2.5 rounded-[8px] border border-[#E3E3E3] text-[12px]"
                   />
+                  {promoQrImg && (
+                    <a
+                      href={promoQrImg}
+                      download="promo-qr.png"
+                      className="inline-flex items-center justify-center min-h-[34px] px-3 rounded-[8px] border border-[#141414] bg-white text-[12px] font-medium text-[#141414] hover:bg-[#EBEBEB]"
+                    >
+                      Descargar QR real (PNG)
+                    </a>
+                  )}
                 </div>
                 <div className="p-2.5 rounded-[8px] bg-[#F6F6F6] border border-[#E3E3E3] mt-1">
                   <p className="font-semibold">Cupón LIVE10 (-10%)</p>
