@@ -252,30 +252,42 @@ export function BuyerRoomPage() {
   const capItem: Product = products[2] ?? products[0];
 
   const [thumbIdx, setThumbIdx] = useState(0);
+  const [carouselPaused, setCarouselPaused] = useState(false);
   const variantColorImgs = activeProduct.colorImages ? Object.values(activeProduct.colorImages).filter(Boolean) : [];
   const productOwnImgs = [
     ...(activeProduct.gallery ?? []),
     ...variantColorImgs,
   ].filter(Boolean);
-  const demoCatalogImgs = Array.from(new Set(products.map((p) => p.image).filter(Boolean))).slice(0, 5);
-  const thumbImages = productOwnImgs.length > 0
-    ? Array.from(new Set([activeProduct.image, ...productOwnImgs])).slice(0, 5)
-    : demoCatalogImgs.length > 0
-    ? demoCatalogImgs
-    : [activeProduct.image].filter(Boolean);
-  const carouselMs = Math.max(1, Number(activeProduct.carouselIntervalSec) || 3) * 1000;
+  const carouselSlides = productOwnImgs.length > 0
+    ? Array.from(new Set([activeProduct.image, ...productOwnImgs]))
+        .slice(0, 5)
+        .map((img, i) => ({
+          key: `${activeProduct.id}-${i}`,
+          productId: activeProduct.id,
+          name: activeProduct.name,
+          priceCOP: activeProduct.priceCOP,
+          image: img,
+        }))
+    : products.slice(0, 5).map((p) => ({
+        key: p.id,
+        productId: p.id,
+        name: p.name,
+        priceCOP: p.priceCOP,
+        image: p.image,
+      }));
+  const carouselMs = Math.max(2, Number(activeProduct.carouselIntervalSec) || 3.5) * 1000;
 
   useEffect(() => {
     setThumbIdx(0);
   }, [activeProduct.id]);
 
   useEffect(() => {
-    if (thumbImages.length <= 1) return;
+    if (carouselSlides.length <= 1 || carouselPaused) return;
     const t = setInterval(() => {
-      setThumbIdx((i) => (i + 1) % thumbImages.length);
+      setThumbIdx((i) => (i + 1) % carouselSlides.length);
     }, carouselMs);
     return () => clearInterval(t);
-  }, [thumbImages.length, carouselMs]);
+  }, [carouselSlides.length, carouselMs, carouselPaused]);
 
   function showToast(msg: string) {
     setToast(msg);
@@ -347,7 +359,10 @@ export function BuyerRoomPage() {
   const [buyerName, setBuyerName] = useState("");
   const [buyerPhone, setBuyerPhone] = useState("");
   const [buyerEmail, setBuyerEmail] = useState("");
-  const [pickupInStore, setPickupInStore] = useState(false);
+  const allowHomeDelivery = livePrefs.allowHomeDelivery ?? true;
+  const allowStorePickup = livePrefs.allowStorePickup ?? true;
+  const [pickupInStore, setPickupInStore] = useState(!allowHomeDelivery && allowStorePickup);
+  const effectivePickup = allowStorePickup && (pickupInStore || !allowHomeDelivery);
   const [buyerDepartment, setBuyerDepartment] = useState("Cundinamarca");
   const [buyerCity, setBuyerCity] = useState("Bogotá");
   const [buyerAddress, setBuyerAddress] = useState("");
@@ -743,40 +758,70 @@ export function BuyerRoomPage() {
             </div>
           )}
 
-          {/* Tarjeta fija de producto (B1) */}
-          <article className="bg-white border border-[#E3E3E3] rounded-[12px] p-3 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="relative w-14 h-14 shrink-0">
-                <img
-                  src={thumbImages[thumbIdx % thumbImages.length]}
-                  alt={activeProduct.name}
-                  className="w-14 h-14 rounded-[8px] object-cover border border-[#E3E3E3] transition-opacity duration-300"
-                />
-                <div className="absolute bottom-1 left-1/2 -translate-x-1/2 flex items-center gap-1" aria-hidden="true">
-                  {thumbImages.map((_, i) => (
-                    <span
-                      key={i}
-                      className={`h-1 rounded-full transition-all ${
-                        i === thumbIdx % thumbImages.length ? "w-2.5 bg-[#141414]" : "w-1 bg-[#141414]/35"
-                      }`}
-                    />
-                  ))}
-                </div>
-              </div>
-              <div className="min-w-0">
-                <p className="text-[14px] font-medium text-[#141414] truncate">{activeProduct.name}</p>
-                <p className="text-[14px] font-semibold text-[#141414] tabular-nums">{formatCOP(activeProduct.priceCOP)}</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setSheet("size")}
-              className="min-h-[44px] px-4 text-white text-[14px] font-medium shrink-0"
-              style={{ backgroundColor: ctaBg, color: "#FFFFFF", borderRadius: ctaRadius }}
+          {/* Tarjeta carrusel completo de producto (B1) */}
+          <div
+            className="overflow-hidden rounded-[12px] bg-white border border-[#E3E3E3] shadow-sm"
+            onMouseEnter={() => setCarouselPaused(true)}
+            onMouseLeave={() => setCarouselPaused(false)}
+          >
+            <div
+              className="flex transition-transform duration-500 ease-out"
+              style={{ transform: `translateX(-${(thumbIdx % carouselSlides.length) * 100}%)` }}
             >
-              {livePrefs.buyButtonText || "Comprar"}
-            </button>
-          </article>
+              {carouselSlides.map((slide) => (
+                <article
+                  key={slide.key}
+                  className="w-full shrink-0 p-3 pb-2 flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <img
+                      src={slide.image}
+                      alt={slide.name}
+                      className="w-14 h-14 rounded-[8px] object-cover border border-[#E3E3E3] shrink-0 bg-[#F6F6F6]"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-[14px] font-medium text-[#141414] truncate">{slide.name}</p>
+                      <p className="text-[14px] font-semibold text-[#141414] tabular-nums">{formatCOP(slide.priceCOP)}</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = products.find((p) => p.id === slide.productId);
+                      if (target && target.id !== selectedProductId) {
+                        setSelectedProductId(target.id);
+                        setSelectedColor(target.colors?.[0] ?? "Blanco");
+                        setSelectedSize(target.variants?.[0]?.size ?? "M");
+                        setQty(1);
+                      }
+                      setSheet("size");
+                    }}
+                    className="min-h-[42px] px-4 text-white text-[14px] font-medium shrink-0"
+                    style={{ backgroundColor: ctaBg, color: "#FFFFFF", borderRadius: ctaRadius }}
+                  >
+                    {livePrefs.buyButtonText || "Comprar"}
+                  </button>
+                </article>
+              ))}
+            </div>
+            {carouselSlides.length > 1 && (
+              <div className="flex items-center justify-center gap-1.5 pb-2" role="tablist" aria-label="Productos en carrusel">
+                {carouselSlides.map((s, i) => (
+                  <button
+                    key={s.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={i === thumbIdx % carouselSlides.length}
+                    aria-label={`Ver ${s.name}`}
+                    onClick={() => setThumbIdx(i)}
+                    className={`h-1.5 rounded-full transition-all ${
+                      i === thumbIdx % carouselSlides.length ? "w-4 bg-[#141414]" : "w-1.5 bg-[#141414]/25"
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Toast discreto de confirmación */}
@@ -1206,19 +1251,22 @@ export function BuyerRoomPage() {
                       />
                     </div>
                   </div>
-                  <label className="flex items-start gap-2.5 p-3 rounded-[12px] bg-[#F6F6F6] border border-[#E3E3E3] cursor-pointer text-[13px]">
-                    <input
-                      type="checkbox"
-                      checked={pickupInStore}
-                      onChange={(e) => setPickupInStore(e.target.checked)}
-                      className="mt-0.5 w-4 h-4 accent-[#141414] shrink-0"
-                    />
-                    <div>
-                      <p className="font-semibold text-[#141414]">Recoger en tienda · Gratis</p>
-                      <p className="text-[#565656]">{storeInfo.pickupAddress}</p>
-                    </div>
-                  </label>
-                  {!pickupInStore && (
+                  {allowStorePickup && (
+                    <label className="flex items-start gap-2.5 p-3 rounded-[12px] bg-[#F6F6F6] border border-[#E3E3E3] cursor-pointer text-[13px]">
+                      <input
+                        type="checkbox"
+                        checked={effectivePickup}
+                        disabled={!allowHomeDelivery}
+                        onChange={(e) => setPickupInStore(e.target.checked)}
+                        className="mt-0.5 w-4 h-4 accent-[#141414] shrink-0"
+                      />
+                      <div>
+                        <p className="font-semibold text-[#141414]">Recoger en tienda · Gratis</p>
+                        <p className="text-[#565656]">{storeInfo.pickupAddress}</p>
+                      </div>
+                    </label>
+                  )}
+                  {!effectivePickup && (
                     <div className="grid grid-cols-2 gap-2.5">
                       <div className="flex flex-col gap-1">
                         <label className="text-[12px] font-medium text-[#565656]">Departamento</label>
@@ -1297,7 +1345,7 @@ export function BuyerRoomPage() {
                           setFormError("Completa tu nombre, celular y correo para continuar.");
                           return;
                         }
-                        if (!pickupInStore && (!buyerCity.trim() || !buyerAddress.trim())) {
+                        if (!effectivePickup && (!buyerCity.trim() || !buyerAddress.trim())) {
                           setFormError("Completa la ciudad y dirección de entrega, o marca Recoger en tienda.");
                           return;
                         }
@@ -1462,7 +1510,7 @@ export function BuyerRoomPage() {
                     <div className="flex justify-between">
                       <span className="text-[#565656]">Entrega</span>
                       <span className="text-right max-w-[65%]">
-                        {pickupInStore
+                        {effectivePickup
                           ? `Retiro en tienda (${storeInfo.pickupAddress})`
                           : [buyerAddress, buyerApt, buyerNeighborhood, buyerCity, buyerDepartment].filter(Boolean).join(", ")}
                       </span>

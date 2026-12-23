@@ -1827,9 +1827,28 @@ export function SettingsPage() {
       <div className={settingsTab === "envios" ? "bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4" : "hidden"}>
         <h2 className="text-[16px] font-semibold">Envíos y entregas</h2>
         <div className="grid sm:grid-cols-2 gap-3 text-[13px]">
-          <label className="flex items-center gap-2"><input type="checkbox" defaultChecked className="w-4 h-4 accent-[#141414]" /> Envío a domicilio</label>
-          <label className="flex items-center gap-2"><input type="checkbox" defaultChecked className="w-4 h-4 accent-[#141414]" /> Recogida en tienda</label>
-          <label className="flex items-center gap-2"><input type="checkbox" className="w-4 h-4 accent-[#141414]" /> Entrega de productos digitales</label>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={livePrefs.allowHomeDelivery ?? true}
+              onChange={(e) => updatePref({ allowHomeDelivery: e.target.checked })}
+              className="w-4 h-4 accent-[#141414]"
+            />
+            Envío a domicilio
+          </label>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={livePrefs.allowStorePickup ?? true}
+              onChange={(e) => updatePref({ allowStorePickup: e.target.checked })}
+              className="w-4 h-4 accent-[#141414]"
+            />
+            Recogida en tienda
+          </label>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" className="w-4 h-4 accent-[#141414]" />
+            Entrega de productos digitales
+          </label>
         </div>
         <div className="grid sm:grid-cols-2 gap-3">
           <input placeholder="Cobertura (ej. Toda Colombia)" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
