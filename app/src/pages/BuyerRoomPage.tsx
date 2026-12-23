@@ -243,14 +243,30 @@ export function BuyerRoomPage() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [catalogQuery, setCatalogQuery] = useState("");
   function toggleFullscreen() {
-    setIsFullscreen((v) => !v);
+    const el = videoBoxRef.current;
+    if (!document.fullscreenElement && el?.requestFullscreen) {
+      el.requestFullscreen().catch(() => {});
+      setIsFullscreen(true);
+    } else if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+      setIsFullscreen(false);
+    } else {
+      setIsFullscreen((v) => !v);
+    }
   }
   useEffect(() => {
+    function onFsChange() {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    }
     function onEsc(e: KeyboardEvent) {
       if (e.key === "Escape") setIsFullscreen(false);
     }
+    document.addEventListener("fullscreenchange", onFsChange);
     window.addEventListener("keydown", onEsc);
-    return () => window.removeEventListener("keydown", onEsc);
+    return () => {
+      document.removeEventListener("fullscreenchange", onFsChange);
+      window.removeEventListener("keydown", onEsc);
+    };
   }, []);
 
   function spawnHeart() {
