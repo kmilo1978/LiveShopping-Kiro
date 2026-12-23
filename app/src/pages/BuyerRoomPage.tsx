@@ -601,10 +601,10 @@ export function BuyerRoomPage() {
         {/* Video / escenario vertical */}
         <video
           src="/videos/demo-live.mp4"
-          poster="/images/live-stage.png"
           autoPlay
           loop
           playsInline
+          preload="auto"
           muted={muted}
           aria-label="Emisión en video Colección Esenciales"
           className={`absolute inset-0 w-full h-full object-cover object-top ${isFullscreen ? "max-w-[min(560px,68vh)] mx-auto left-0 right-0" : ""}`}
