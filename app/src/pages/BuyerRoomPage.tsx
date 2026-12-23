@@ -229,21 +229,16 @@ export function BuyerRoomPage() {
   const videoBoxRef = useRef<HTMLDivElement | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [catalogQuery, setCatalogQuery] = useState("");
-  useEffect(() => {
-    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
-    document.addEventListener("fullscreenchange", onFsChange);
-    return () => document.removeEventListener("fullscreenchange", onFsChange);
-  }, []);
   function toggleFullscreen() {
-    const el = videoBoxRef.current;
-    if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
-    } else if (el?.requestFullscreen) {
-      el.requestFullscreen().catch(() => setIsFullscreen((v) => !v));
-    } else {
-      setIsFullscreen((v) => !v);
-    }
+    setIsFullscreen((v) => !v);
   }
+  useEffect(() => {
+    function onEsc(e: KeyboardEvent) {
+      if (e.key === "Escape") setIsFullscreen(false);
+    }
+    window.addEventListener("keydown", onEsc);
+    return () => window.removeEventListener("keydown", onEsc);
+  }, []);
 
   function spawnHeart() {
     const id = Date.now() + Math.random();
@@ -519,10 +514,10 @@ export function BuyerRoomPage() {
       {/* Columna central / izquierda: Sala vertical adaptable a cualquier pantalla */}
       <div
         ref={videoBoxRef}
-        className={`relative bg-[#141414] overflow-hidden flex flex-col justify-between shrink-0 ${
+        className={`bg-[#141414] overflow-hidden flex flex-col justify-between shrink-0 transition-all duration-200 ${
           isFullscreen
             ? "fixed inset-0 z-50 w-screen h-[100dvh] rounded-none border-0"
-            : "w-full sm:max-w-[430px] lg:max-w-[440px] mx-auto lg:mx-0 h-[100dvh] sm:h-[min(844px,calc(100dvh-2rem))] lg:h-[min(780px,calc(100dvh-3rem))] sm:rounded-[24px] lg:rounded-[16px] lg:border lg:border-[#E3E3E3] sm:shadow-2xl lg:shadow-sm"
+            : "relative w-full sm:max-w-[430px] lg:max-w-[440px] mx-auto lg:mx-0 h-[100dvh] sm:h-[min(844px,calc(100dvh-2rem))] lg:h-[min(780px,calc(100dvh-3rem))] sm:rounded-[24px] lg:rounded-[16px] lg:border lg:border-[#E3E3E3] sm:shadow-2xl lg:shadow-sm"
         }`}
       >
         {/* Video / escenario vertical */}
