@@ -71,3 +71,13 @@ html, body {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Garantizar contraste legible en botones y enlaces oscuros/claros en toda la app */
+button.text-white,
+a.text-white {
+  color: #FFFFFF !important;
+}
+button.text-\[\#141414\],
+a.text-\[\#141414\] {
+  color: #141414 !important;
+}
