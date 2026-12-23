@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Trash2, Pencil, Plus, Copy } from "lucide-react";
 import { useStore } from "../data/StoreContext";
 import { formatCOP } from "../data/store";
+import { Switch } from "../components/Switch";
 
 interface OfferRule {
   id: string;
@@ -168,13 +169,13 @@ export function OffersPage() {
           return (
             <div key={r.id} className="p-4 flex flex-col gap-3">
               <div className="flex items-center justify-between gap-4">
-                <label className="flex items-center gap-3 cursor-pointer min-w-0">
-                  <input
-                    type="checkbox"
-                    checked={r.active}
-                    onChange={() => updateRule(r.id, { active: !r.active })}
-                    className="w-5 h-5 accent-[#141414] shrink-0"
-                  />
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-11 shrink-0">
+                    <Switch
+                      checked={r.active}
+                      onChange={(next) => updateRule(r.id, { active: next })}
+                    />
+                  </div>
                   <img
                     src={thumb}
                     alt={r.name}
@@ -186,7 +187,7 @@ export function OffersPage() {
                       {r.desc} · <strong className="text-[#141414] tabular-nums">{formatCOP(r.priceCOP)}</strong>
                     </p>
                   </div>
-                </label>
+                </div>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"

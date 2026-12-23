@@ -4,6 +4,7 @@ import { Plus, Trash2, Pencil, RotateCcw, X, Copy } from "lucide-react";
 import { formatCOP, type Product } from "../data/store";
 import { useStore } from "../data/StoreContext";
 import { DateRangePicker } from "../components/DateRangePicker";
+import { Switch } from "../components/Switch";
 
 const CATEGORIES: Array<NonNullable<Product["category"]>> = ["Hombre", "Mujer", "Niño", "Niña", "Unisex"];
 
@@ -1788,34 +1789,22 @@ export function SettingsPage() {
             className="min-h-[44px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]"
           />
         </div>
-        <div className="flex flex-col gap-3 pt-1">
-          <label className="inline-flex items-center justify-between gap-3 cursor-pointer min-h-[40px]">
-            <span className="text-[14px]">Mostrar comentarios tipo TikTok al entrar</span>
-            <input
-              type="checkbox"
-              checked={livePrefs.showComments}
-              onChange={(e) => updatePref({ showComments: e.target.checked })}
-              className="w-5 h-5 accent-[#141414]"
-            />
-          </label>
-          <label className="inline-flex items-center justify-between gap-3 cursor-pointer min-h-[40px]">
-            <span className="text-[14px]">Mostrar contador de reserva en el carrito</span>
-            <input
-              type="checkbox"
-              checked={livePrefs.showReserveTimer}
-              onChange={(e) => updatePref({ showReserveTimer: e.target.checked })}
-              className="w-5 h-5 accent-[#141414]"
-            />
-          </label>
-          <label className="inline-flex items-center justify-between gap-3 cursor-pointer min-h-[40px]">
-            <span className="text-[14px]">Activar botón flotante de WhatsApp</span>
-            <input
-              type="checkbox"
-              checked={livePrefs.showWhatsappFloat ?? true}
-              onChange={(e) => updatePref({ showWhatsappFloat: e.target.checked })}
-              className="w-5 h-5 accent-[#141414]"
-            />
-          </label>
+        <div className="flex flex-col gap-3.5 pt-1">
+          <Switch
+            label="Mostrar comentarios tipo TikTok al entrar"
+            checked={livePrefs.showComments}
+            onChange={(v) => updatePref({ showComments: v })}
+          />
+          <Switch
+            label="Mostrar contador de reserva en el carrito"
+            checked={livePrefs.showReserveTimer}
+            onChange={(v) => updatePref({ showReserveTimer: v })}
+          />
+          <Switch
+            label="Activar botón flotante de WhatsApp"
+            checked={livePrefs.showWhatsappFloat ?? true}
+            onChange={(v) => updatePref({ showWhatsappFloat: v })}
+          />
           <div className="grid sm:grid-cols-2 gap-3 pt-2 border-t border-[#E3E3E3]">
             <div className="flex flex-col gap-1">
               <label className="text-[12px] font-medium text-[#565656]">Horarios de atención</label>
