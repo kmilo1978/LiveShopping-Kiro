@@ -236,6 +236,7 @@ export function BuyerRoomPage() {
   const [formError, setFormError] = useState("");
   const [likes, setLikes] = useState(124);
   const [liked, setLiked] = useState(false);
+  const [heartHover, setHeartHover] = useState(false);
   const [hearts, setHearts] = useState<Array<{ id: number; color: string; drift: number; size: number; tilt: number }>>([]);
 
   const videoBoxRef = useRef<HTMLDivElement | null>(null);
@@ -257,6 +258,14 @@ export function BuyerRoomPage() {
     setHearts((prev) => [...prev.slice(-6), { id, color: "#EF4444", drift: 0, size: 22, tilt: 0 }]);
     setTimeout(() => setHearts((prev) => prev.filter((h) => h.id !== id)), 2450);
   }
+
+  // Ráfaga extra mientras el cursor esté encima del botón de corazón
+  useEffect(() => {
+    if (!heartHover) return;
+    spawnHeart();
+    const t = setInterval(spawnHeart, 280);
+    return () => clearInterval(t);
+  }, [heartHover]);
 
   // Simular corazones rojos continuos en columna vertical durante el demo
   useEffect(() => {
@@ -713,15 +722,19 @@ export function BuyerRoomPage() {
               </div>
               <button
                 type="button"
+                onMouseEnter={() => setHeartHover(true)}
+                onMouseLeave={() => setHeartHover(false)}
                 onClick={() => {
                   setLiked(true);
                   setLikes((n) => n + 1);
                   spawnHeart();
+                  setTimeout(spawnHeart, 160);
+                  setTimeout(spawnHeart, 320);
                 }}
                 aria-label="Me gusta"
-                className="absolute right-0 bottom-[56px] w-[42px] h-[42px] rounded-full bg-[#141414]/75 backdrop-blur-sm border border-white/25 text-white inline-flex items-center justify-center hover:scale-105 active:scale-95 transition-transform shadow-md"
+                className="absolute right-0 bottom-[56px] z-20 w-[42px] h-[42px] rounded-full bg-[#141414]/75 backdrop-blur-sm border border-white/25 text-white inline-flex items-center justify-center hover:scale-110 active:scale-90 transition-transform shadow-md cursor-pointer"
               >
-                <Heart className={`w-5 h-5 ${liked ? "fill-[#EF4444] text-[#EF4444]" : "text-white"}`} />
+                <Heart className={`w-5 h-5 ${liked || heartHover ? "fill-[#EF4444] text-[#EF4444]" : "text-white"}`} />
               </button>
               <div
                 ref={commentsBoxRef}
