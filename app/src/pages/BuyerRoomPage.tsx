@@ -543,8 +543,27 @@ export function BuyerRoomPage() {
       style={{ fontFamily: storeFont }}
     >
       <div className="w-full max-w-[1240px] flex flex-col lg:flex-row lg:items-center lg:justify-center lg:gap-8">
-      {/* Columna izquierda solo escritorio: Marca, estado LIVE y código QR para ver en celular */}
-      <aside className="hidden xl:flex flex-col gap-5 w-[270px] shrink-0 text-[#141414]">
+      {/* Selector flotante limpio solo en modo mockup móvil */}
+      {previewDevice === "mobile" && !isFullscreen && (
+        <div className="hidden lg:inline-flex fixed top-4 left-4 z-40 p-1 rounded-[10px] bg-white border border-[#E3E3E3] shadow-sm text-[12px] font-medium">
+          <button
+            type="button"
+            onClick={() => setPreviewDevice("desktop")}
+            className="px-3 py-1 rounded-[7px] text-[#565656] hover:text-[#141414]"
+          >
+            Escritorio
+          </button>
+          <button
+            type="button"
+            onClick={() => setPreviewDevice("mobile")}
+            className="px-3 py-1 rounded-[7px] bg-[#141414] text-white font-semibold"
+          >
+            Móvil (mockup)
+          </button>
+        </div>
+      )}
+      {/* Columna izquierda solo escritorio: Marca, estado LIVE y código QR para ver en celular (oculta en mockup móvil) */}
+      <aside className={`${previewDevice === "mobile" ? "hidden" : "hidden xl:flex"} flex-col gap-5 w-[270px] shrink-0 text-[#141414]`}>
         <div className="flex items-center gap-3">
           {storeInfo.logo ? (
             <img
@@ -2139,8 +2158,8 @@ export function BuyerRoomPage() {
       )}
       </div>
 
-      {/* Botón flotante de WhatsApp (solo cuando está activo en /configuracion, sin tapar controles en móvil) */}
-      {showWhatsappFloat && (
+      {/* Botón flotante de WhatsApp (solo cuando está activo en /configuracion, oculto en mockup móvil) */}
+      {showWhatsappFloat && previewDevice !== "mobile" && (
         <a
           href={whatsappHref}
           target="_blank"
