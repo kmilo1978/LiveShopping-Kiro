@@ -19,7 +19,9 @@ Leyenda: `[x]` Completo en frontend demo · `[~]` Parcial · `[ ]` Pendiente de 
 - [x] Listado con 7 estados, pestaña `Borradores`, filtros y búsqueda
 - [x] Menú contextual de 3 puntos con vista previa, duplicar, enlace y QR
 - [x] Asistente de 4 pasos con `Guardar borrador` desde cualquier paso
-- [x] Sala de control compacta de 3 áreas con pestañas (`Chat`, `IA`, `Teleprompter`, `Promociones`)
+- [x] Sala de control con monitor panorámico `16:9`, Teleprompter estilo OneStream Live (`Leer/Parar`, `A−/A+`, `−Vel/+Vel`, pantalla grande, `B/I/U/S`)
+- [x] Pop-up **Promo QR** real (`qrcode`), personalizable (fondo, texto, etiqueta, porcentaje, imagen, color QR) con switch ON/OFF y descarga PNG
+- [x] Línea de tiempo comercial con botón eliminar (`×`), contador y diseño responsive
 - [ ] CRUD persistente, video real y sincronización SSE/WebSocket
 
 ## Sala pública `/v/:slug`
@@ -28,6 +30,7 @@ Leyenda: `[x]` Completo en frontend demo · `[~]` Parcial · `[ ]` Pendiente de 
 - [x] Carrusel de 4 banners retráctil (3 productos + `Pack 3 prendas -15%`)
 - [x] `Lista de productos` con buscador y fila uniforme del Pack
 - [x] Chat en vivo con indicador de escritura IA simulado
+- [x] Píldora `PROMO EN VIVO` con botón `×` para que el comprador la cierre
 - [x] QR en escritorio (`xl:`)
 - [ ] Persistencia real de mensajes, moderación y eventos programados
 

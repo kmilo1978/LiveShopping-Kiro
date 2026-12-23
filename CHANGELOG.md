@@ -1,6 +1,16 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
 
 ## 2026-12-22 — Cierre de frontend demo y preparación de backend
+- **`e2b0a6e`** — `Sala pública`: botón cerrar (`×`) en la esquina superior derecha de la píldora **`PROMO EN VIVO`**.
+- **`17b3af9`** — `Promo QR`: personalización completa de fondo, texto, etiqueta, porcentaje, imagen propia/producto, texto QR y color del QR.
+- **`3fbbb15`** — `Promo QR`: generador de código QR **real y escaneable** en local (`qrcode`) con descarga PNG.
+- **`8967aa6`** — `Línea de tiempo comercial`: botón eliminar (`×`) por evento, contador y diseño responsive.
+- **`2a2bc72`** — `UX Sala de control`: monitor panorámico `16:9` amplio con teleprompter legible y controles ordenados debajo.
+- **`cfc7317`** — `Teleprompter`: controles rápidos (`Leer/Parar`, `A−/A+`, `−Vel/+Vel`) y vista en **pantalla grande**.
+- **`94ea4a8`** — `Sala de control`: pop-up **Promo QR** con switch ON/OFF, producto y vista previa sobre el video.
+- **`417ea37`** — `Sala de control`: **Teleprompter** sobre video tipo OneStream Live con switch, formato `B/I/U/S` y scroll.
+- **`08ae878`** — `docs`: registro de referencia visual de Teleprompter tipo OneStream Live.
+- **`3ebfa53`** — `docs`: cierre de sesión frontend y plan maestro de backend (20 módulos + continuidad).
 - **`93b73b5`** — `i18n`: cambio real de idioma (`Español`, `English`, `Português`) en navegación y Configuración (`app/src/data/i18n.ts`).
 - **`03bf02c`** — `Configuración`: nueva pestaña **Dominio** con subdominio gratuito, dominio propio y tabla DNS `CNAME`.
 - **`ceb67e5`** — `Configuración`: ancho ampliado para mostrar las pestañas completas sin recortarse.
