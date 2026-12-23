@@ -1409,11 +1409,15 @@ export function BuyerRoomPage() {
                             setBundleApplied(true);
                             setCartCount(qty + 1);
                           }}
-                          className="w-full min-h-[36px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[12px] font-medium text-[#141414] hover:bg-[#EBEBEB] tabular-nums"
+                          className={`w-full min-h-[38px] px-3 rounded-[8px] border text-[12.5px] font-medium tabular-nums transition-colors ${
+                            bundleApplied
+                              ? "bg-[#EBEBEB] border-[#141414] text-[#141414]"
+                              : "bg-white border-[#141414] text-[#141414] hover:bg-[#141414] hover:text-white"
+                          }`}
                         >
                           {bundleApplied
-                            ? `Bundle aplicado · ${formatCOP(bundleTargetPrice)}`
-                            : `${bundleRule?.name || "Agregar Bundle"} · ${formatCOP(bundleTargetPrice)}`}
+                            ? `✓ Bundle agregado · ${formatCOP(bundleTargetPrice)}`
+                            : `+ Agregar ${bundleRule?.name || "Bundle"} · ${formatCOP(bundleTargetPrice)}`}
                         </button>
                       )}
                     </div>
@@ -2061,7 +2065,7 @@ export function BuyerRoomPage() {
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Escribir por WhatsApp"
-          className={`fixed z-30 inline-flex items-center gap-2 rounded-full bg-[#141414] text-white text-[13px] font-medium border border-white/20 shadow-lg hover:opacity-90 transition-opacity lg:bottom-5 lg:right-5 lg:min-h-[44px] lg:px-4 max-lg:top-[58px] max-lg:right-3 max-lg:w-[34px] max-lg:h-[34px] max-lg:justify-center ${
+          className={`fixed z-30 inline-flex items-center gap-2 rounded-full bg-[#141414] text-white text-[13px] font-medium border border-white/20 shadow-lg hover:opacity-90 transition-opacity lg:top-1/2 lg:-translate-y-1/2 lg:right-8 lg:bottom-auto lg:min-h-[44px] lg:px-4 max-lg:top-[58px] max-lg:right-3 max-lg:w-[34px] max-lg:h-[34px] max-lg:justify-center ${
             sheet !== "none" ? "max-lg:hidden" : ""
           }`}
         >
