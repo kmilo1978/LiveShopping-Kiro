@@ -297,7 +297,7 @@ export function BuyerRoomPage() {
       const el = productStripRef.current;
       if (!el) return;
       const firstCard = el.querySelector("article") as HTMLElement | null;
-      const step = (firstCard?.offsetWidth ?? 300) + 10;
+      const step = firstCard?.offsetWidth ?? el.clientWidth;
       const nextIdx = (thumbIdx + 1) % carouselSlides.length;
       if (thumbIdx === carouselSlides.length - 1) {
         // Deslizar suavemente al clon y luego volver al inicio sin salto visible
@@ -309,7 +309,7 @@ export function BuyerRoomPage() {
         el.scrollTo({ left: nextIdx * step, behavior: "smooth" });
       }
       setThumbIdx(nextIdx);
-    }, 1800);
+    }, 2800);
     return () => clearInterval(t);
   }, [carouselSlides.length, carouselPaused, thumbIdx]);
 
@@ -811,7 +811,7 @@ export function BuyerRoomPage() {
             </div>
             <div
               ref={productStripRef}
-              className="flex gap-2.5 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-0.5 scroll-smooth"
+              className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-smooth rounded-[12px]"
               onMouseEnter={() => setCarouselPaused(true)}
               onMouseLeave={() => setCarouselPaused(false)}
               onTouchStart={() => setCarouselPaused(true)}
@@ -820,7 +820,7 @@ export function BuyerRoomPage() {
               {(carouselSlides.length > 1 ? [...carouselSlides, ...carouselSlides] : carouselSlides).map((slide, idx) => (
                 <article
                   key={`${slide.key}-${idx}`}
-                  className={`${carouselSlides.length > 1 ? "w-[86%]" : "w-full"} shrink-0 snap-start bg-white border border-[#E3E3E3] rounded-[12px] p-2.5 flex items-center justify-between gap-2.5 shadow-sm`}
+                  className="w-full shrink-0 snap-start bg-white border border-[#E3E3E3] rounded-[12px] p-2.5 flex items-center justify-between gap-2.5 shadow-sm"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <img
