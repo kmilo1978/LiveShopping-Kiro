@@ -14,8 +14,8 @@ git log --oneline -n 10
 ```
 
 ## 3. Último estado completado
-- Frontend demo auditado, pulido y subido en `main` (`fffd9a0` + commit de actualización documental).
-- Incluye **Asistente de Onboarding de 7 pasos** (`/onboarding`, Demo/Real, **Simulador en vivo fiel**, subida de prenda/logo, validación por paso y tarjeta de progreso en `/inicio`), **Bundles** con `%` y precio tachado, **personalización completa de banners y CTA**, **Conector a Composio**, **Teleprompter `16:9`**, **Pop-up Promo QR** real con simulador en vivo, **pantalla completa** ajustada a `max-w-[min(560px,68vh)]` y **feedback visual + toast** en botones de Comentarios y Sonido.
+- Frontend demo auditado, pulido y subido en `main` (`74f1583` + commit de actualización documental).
+- Incluye **video real MP4** en bucle (`/videos/demo-live.mp4`), **Bold Sandbox** simulado (`POST /api/payments/bold/simulate` + opción en Checkout Paso 3 + `.env` local seguro), **selector de 3 flujos de cierre** (`Bold / WhatsApp / Lety.ai`), **Asistente de Onboarding de 7 pasos** (`/onboarding` + `Guía de inicio` permanente), **Bundles**, **personalización completa de banners/CTA**, **Conector a Composio**, **Teleprompter `16:9`**, y **Pop-up Promo QR** real con simulador en vivo.
 - Build `pnpm run build` verificado en `app/` sin errores.
 
 ## 4. Próxima tarea exacta (inicio de Backend)

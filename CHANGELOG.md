@@ -1,6 +1,12 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
 
 ## 2026-12-23 — Pulido final de Bundles, Banners, Composio y Sala pública
+- **`74f1583`** — `Checkout Paso 3`: agregado **`Bold Sandbox (Prueba)`** y cuadrícula `2×2` sin recortes para escenarios de pago.
+- **`752bc3e`** — `chore`: asegurado `.env` en `.gitignore` (llaves de prueba de Bold guardadas solo en local).
+- **`0566466`** — `Configuración → Pagos`: selector **`Flujo de cierre de pedido`** (Bold, WhatsApp o Lety.ai IA).
+- **`3d12b38`** — `Pagos`: endpoint `POST /api/payments/bold/simulate` (Bold Sandbox) y variables en `.env.example`.
+- **`c8cd37a` / `0ebe31c`** — `Sala pública`: reproductor `<video>` real en bucle (`/videos/demo-live.mp4`) conectado al botón de **Sonido**, con `preload="auto"`.
+- **`3e9899d`** — `docs`: cierre actualizado con `Guía de inicio`.
 - **`fffd9a0`** — `Navegación`: acceso permanente **`Guía de inicio`** (`/onboarding`) arriba de `Configuración` y en menú móvil `Más`.
 - **`7d9c1b5`** — `docs`: actualización de continuidad con Asistente de Onboarding de 7 pasos y Simulador en vivo.
 - **`853d259`** — `Onboarding`: validación obligatoria por paso (tienda, pagos, envíos, evento, productos y compra de prueba).
