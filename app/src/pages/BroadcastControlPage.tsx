@@ -42,6 +42,30 @@ export function BroadcastControlPage() {
   const [tpStrike, setTpStrike] = useState(false);
   const [tpSpeed, setTpSpeed] = useState(1);
   const [tpScrollOffset, setTpScrollOffset] = useState(0);
+  const [promoQr, setPromoQr] = useState(() => {
+    try {
+      const saved = localStorage.getItem("mi_tienda_promo_qr_v1");
+      if (saved) return JSON.parse(saved);
+    } catch { /* ignore */ }
+    return {
+      enabled: false,
+      badge: "OFERTA ESPECIAL",
+      title: "20% OFF",
+      subtitle: "Tiempo limitado",
+      productId: "cam-01",
+      url: "https://mitienda.live/v/coleccion-esenciales",
+    };
+  });
+
+  function updatePromoQr(patch: Partial<typeof promoQr>) {
+    setPromoQr((prev: typeof promoQr) => {
+      const next = { ...prev, ...patch };
+      try { localStorage.setItem("mi_tienda_promo_qr_v1", JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
+  }
+
+  const promoProduct = PRODUCTS.find((p) => p.id === promoQr.productId) ?? PRODUCTS[0];
   const [agentCfg, setAgentCfg] = useState(() => {
     try {
       const saved = localStorage.getItem("mi_tienda_live_agent_v1");
@@ -162,6 +186,54 @@ export function BroadcastControlPage() {
                   </p>
                 </div>
                 <span className="text-white text-[11px] leading-none shrink-0 ml-1.5">◂</span>
+              </div>
+            )}
+            {promoQr.enabled && (
+              <div className="absolute right-2 bottom-14 w-[148px] rounded-[10px] bg-[#141414] border border-white/25 text-white p-2 shadow-xl z-10">
+                <button
+                  type="button"
+                  onClick={() => updatePromoQr({ enabled: false })}
+                  aria-label="Cerrar pop-up promo"
+                  className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-white text-[#141414] text-[11px] font-bold flex items-center justify-center shadow"
+                >
+                  ×
+                </button>
+                <p className="text-[8.5px] font-semibold tracking-wider uppercase text-center bg-white text-[#141414] rounded-full px-1.5 py-0.5 truncate">
+                  {promoQr.badge || "OFERTA"}
+                </p>
+                <p className="text-[16px] font-extrabold leading-tight text-center mt-1 tabular-nums truncate">
+                  {promoQr.title}
+                </p>
+                <p className="text-[9.5px] text-white/80 text-center truncate">{promoQr.subtitle}</p>
+                <div className="mt-1.5 grid grid-cols-2 gap-1.5 items-center">
+                  <img
+                    src={promoProduct.image}
+                    alt={promoProduct.name}
+                    className="w-full aspect-square rounded-[6px] object-cover bg-white"
+                  />
+                  <div className="bg-white rounded-[6px] p-1 flex flex-col items-center justify-center">
+                    <svg viewBox="0 0 21 21" className="w-full aspect-square text-[#141414]" aria-label="Código QR de la promo">
+                      <rect x="0" y="0" width="7" height="7" fill="currentColor" />
+                      <rect x="1" y="1" width="5" height="5" fill="#fff" />
+                      <rect x="2" y="2" width="3" height="3" fill="currentColor" />
+                      <rect x="14" y="0" width="7" height="7" fill="currentColor" />
+                      <rect x="15" y="1" width="5" height="5" fill="#fff" />
+                      <rect x="16" y="2" width="3" height="3" fill="currentColor" />
+                      <rect x="0" y="14" width="7" height="7" fill="currentColor" />
+                      <rect x="1" y="15" width="5" height="5" fill="#fff" />
+                      <rect x="2" y="16" width="3" height="3" fill="currentColor" />
+                      <rect x="9" y="1" width="2" height="2" fill="currentColor" />
+                      <rect x="11" y="4" width="2" height="2" fill="currentColor" />
+                      <rect x="9" y="8" width="3" height="3" fill="currentColor" />
+                      <rect x="14" y="9" width="2" height="2" fill="currentColor" />
+                      <rect x="18" y="11" width="3" height="2" fill="currentColor" />
+                      <rect x="9" y="14" width="2" height="3" fill="currentColor" />
+                      <rect x="13" y="15" width="3" height="2" fill="currentColor" />
+                      <rect x="17" y="17" width="4" height="4" fill="currentColor" />
+                    </svg>
+                    <span className="text-[6.5px] font-bold text-[#141414] leading-none mt-0.5">ESCANEA</span>
+                  </div>
+                </div>
               </div>
             )}
             <button
@@ -432,17 +504,60 @@ export function BroadcastControlPage() {
             )}
 
             {sideTab === "promos" && (
-              <div className="flex flex-col gap-2 text-[12.5px]">
-                <p className="text-[11.5px] text-[#565656]">Promociones activas en esta emisión.</p>
-                <div className="p-2.5 rounded-[8px] bg-[#F6F6F6] border border-[#E3E3E3]">
+              <div className="flex flex-col gap-2.5 text-[12.5px]">
+                <div className="flex items-start justify-between gap-2 pb-2 border-b border-[#E3E3E3]">
+                  <div>
+                    <p className="font-semibold text-[#141414]">Pop-up Promo QR</p>
+                    <p className="text-[11px] text-[#565656]">Tarjeta flotante con oferta y QR sobre el video.</p>
+                  </div>
+                  <Switch
+                    checked={Boolean(promoQr.enabled)}
+                    onChange={(v) => updatePromoQr({ enabled: v })}
+                    label="Activar pop-up Promo QR"
+                  />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <input
+                    value={promoQr.badge}
+                    onChange={(e) => updatePromoQr({ badge: e.target.value })}
+                    placeholder="Etiqueta (ej. OFERTA ESPECIAL)"
+                    className="min-h-[34px] px-2.5 rounded-[8px] border border-[#E3E3E3] text-[12px]"
+                  />
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <input
+                      value={promoQr.title}
+                      onChange={(e) => updatePromoQr({ title: e.target.value })}
+                      placeholder="Ej. 20% OFF"
+                      className="min-h-[34px] px-2.5 rounded-[8px] border border-[#E3E3E3] text-[12px] font-semibold"
+                    />
+                    <input
+                      value={promoQr.subtitle}
+                      onChange={(e) => updatePromoQr({ subtitle: e.target.value })}
+                      placeholder="Subtítulo"
+                      className="min-h-[34px] px-2.5 rounded-[8px] border border-[#E3E3E3] text-[12px]"
+                    />
+                  </div>
+                  <select
+                    value={promoQr.productId}
+                    onChange={(e) => updatePromoQr({ productId: e.target.value })}
+                    className="min-h-[34px] px-2.5 rounded-[8px] border border-[#E3E3E3] bg-white text-[12px]"
+                  >
+                    {PRODUCTS.map((p) => (
+                      <option key={p.id} value={p.id}>{p.name} ({formatCOP(p.priceCOP)})</option>
+                    ))}
+                  </select>
+                  <input
+                    value={promoQr.url}
+                    onChange={(e) => updatePromoQr({ url: e.target.value })}
+                    placeholder="Enlace del QR (https://...)"
+                    className="min-h-[34px] px-2.5 rounded-[8px] border border-[#E3E3E3] text-[12px]"
+                  />
+                </div>
+                <div className="p-2.5 rounded-[8px] bg-[#F6F6F6] border border-[#E3E3E3] mt-1">
                   <p className="font-semibold">Cupón LIVE10 (-10%)</p>
-                  <p className="text-[#565656]">Se activa en el segundo 01:15.</p>
+                  <p className="text-[#565656] text-[11.5px]">Se activa en el segundo 01:15.</p>
                 </div>
-                <div className="p-2.5 rounded-[8px] bg-[#F6F6F6] border border-[#E3E3E3]">
-                  <p className="font-semibold">Bundle: Premium + Gorra</p>
-                  <p className="text-[#565656]">Precio especial $119.900.</p>
-                </div>
-                <Link to="/ofertas" className="text-[12px] font-medium underline text-[#141414] mt-1">
+                <Link to="/ofertas" className="text-[12px] font-medium underline text-[#141414]">
                   Administrar en Ofertas y cupones
                 </Link>
               </div>
