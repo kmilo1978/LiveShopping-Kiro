@@ -267,6 +267,7 @@ export function BuyerRoomPage() {
 
   const [thumbIdx, setThumbIdx] = useState(0);
   const [carouselPaused, setCarouselPaused] = useState(false);
+  const productStripRef = useRef<HTMLDivElement | null>(null);
   const variantColorImgs = activeProduct.colorImages ? Object.values(activeProduct.colorImages).filter(Boolean) : [];
   const productOwnImgs = [
     ...(activeProduct.gallery ?? []),
@@ -298,10 +299,24 @@ export function BuyerRoomPage() {
   useEffect(() => {
     if (carouselSlides.length <= 1 || carouselPaused) return;
     const t = setInterval(() => {
-      setThumbIdx((i) => (i + 1) % carouselSlides.length);
-    }, carouselMs);
+      const el = productStripRef.current;
+      if (!el) return;
+      const firstCard = el.querySelector("article") as HTMLElement | null;
+      const step = (firstCard?.offsetWidth ?? 300) + 10;
+      const nextIdx = (thumbIdx + 1) % carouselSlides.length;
+      if (thumbIdx === carouselSlides.length - 1) {
+        // Deslizar suavemente al clon y luego volver al inicio sin salto visible
+        el.scrollTo({ left: carouselSlides.length * step, behavior: "smooth" });
+        setTimeout(() => {
+          if (productStripRef.current) productStripRef.current.scrollLeft = 0;
+        }, 550);
+      } else {
+        el.scrollTo({ left: nextIdx * step, behavior: "smooth" });
+      }
+      setThumbIdx(nextIdx);
+    }, 1800);
     return () => clearInterval(t);
-  }, [carouselSlides.length, carouselMs, carouselPaused]);
+  }, [carouselSlides.length, carouselPaused, thumbIdx]);
 
   function showToast(msg: string) {
     setToast(msg);
@@ -800,13 +815,16 @@ export function BuyerRoomPage() {
               </button>
             </div>
             <div
-              className="flex gap-2.5 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-0.5"
+              ref={productStripRef}
+              className="flex gap-2.5 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-0.5 scroll-smooth"
               onMouseEnter={() => setCarouselPaused(true)}
               onMouseLeave={() => setCarouselPaused(false)}
+              onTouchStart={() => setCarouselPaused(true)}
+              onTouchEnd={() => setCarouselPaused(false)}
             >
-              {carouselSlides.map((slide) => (
+              {(carouselSlides.length > 1 ? [...carouselSlides, ...carouselSlides] : carouselSlides).map((slide, idx) => (
                 <article
-                  key={slide.key}
+                  key={`${slide.key}-${idx}`}
                   className={`${carouselSlides.length > 1 ? "w-[86%]" : "w-full"} shrink-0 snap-start bg-white border border-[#E3E3E3] rounded-[12px] p-2.5 flex items-center justify-between gap-2.5 shadow-sm`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
