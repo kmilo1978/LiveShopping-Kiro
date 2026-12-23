@@ -25,3 +25,4 @@
 3. `Configuración` únicamente abajo a la izquierda en escritorio y dentro de `Más` en móvil.
 4. No reconstruir el frontend; conectar progresivamente al backend real.
 5. Mantener modo demo (`Essentials Store`) aislado de producción.
+6. **Referencia de Teleprompter (tipo OneStream Live):** switch ON/OFF visible solo para el presentador, franja semitransparente oscura sobre el video del estudio, flechas laterales marcando la línea activa, degradado superior/inferior y editor de guion con formato básico (`B`, `I`, `U`, `S`).

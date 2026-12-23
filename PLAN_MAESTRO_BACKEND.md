@@ -67,6 +67,7 @@ Objetivo: convertir **cada funcionalidad visible en el frontend** en una funció
 ### Módulo 6 — Línea de tiempo y eventos programados
 - **Objetivo:** sincronizar productos destacados, banners, promos y mensajes al reloj de la emisión.
 - **Frontend existente:** línea de tiempo y programación por minuto/segundo en asistente y sala de control.
+- **Teleprompter de referencia (solo visible para el presentador):** switch ON/OFF, franja semitransparente oscura superpuesta al video del estudio, flechas laterales en la línea activa, desvanecimiento superior/inferior y editor de guion con formato básico (`B`, `I`, `U`, `S`) persistido por emisión.
 - **Simulado → real:** motor de eventos persistente y emisión en tiempo real vía SSE/WebSocket.
 - **Tablas:** `broadcast_events`.
 - **Endpoints:** CRUD `/api/broadcasts/:id/events`, `GET /api/public/broadcasts/:slug/stream` (SSE).
