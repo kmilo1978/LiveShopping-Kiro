@@ -627,19 +627,37 @@ export function BuyerRoomPage() {
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => setShowComments((v) => !v)}
+              onClick={() =>
+                setShowComments((v) => {
+                  const next = !v;
+                  showToast(next ? "Comentarios visibles" : "Comentarios ocultos");
+                  return next;
+                })
+              }
               aria-label={showComments ? "Ocultar comentarios" : "Mostrar comentarios"}
-              className="w-[34px] h-[34px] sm:w-[40px] sm:h-[40px] rounded-full bg-[#141414]/70 backdrop-blur-sm text-white inline-flex items-center justify-center"
-              style={{ color: "#FFFFFF" }}
+              title={showComments ? "Ocultar comentarios" : "Mostrar comentarios"}
+              className={`w-[34px] h-[34px] sm:w-[40px] sm:h-[40px] rounded-full backdrop-blur-sm inline-flex items-center justify-center transition-colors ${
+                showComments ? "bg-white text-[#141414]" : "bg-[#141414]/70 text-white"
+              }`}
+              style={{ color: showComments ? "#141414" : "#FFFFFF" }}
             >
               <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
             <button
               type="button"
-              onClick={() => setMuted((m) => !m)}
-              aria-label={muted ? "Activar sonido" : "Silenciar"}
-              className="w-[34px] h-[34px] sm:w-[40px] sm:h-[40px] rounded-full bg-[#141414]/70 backdrop-blur-sm text-white inline-flex items-center justify-center"
-              style={{ color: "#FFFFFF" }}
+              onClick={() =>
+                setMuted((m) => {
+                  const next = !m;
+                  showToast(next ? "Sonido silenciado" : "Sonido activado");
+                  return next;
+                })
+              }
+              aria-label={muted ? "Activar sonido" : "Silenciar sonido"}
+              title={muted ? "Activar sonido" : "Silenciar sonido"}
+              className={`w-[34px] h-[34px] sm:w-[40px] sm:h-[40px] rounded-full backdrop-blur-sm inline-flex items-center justify-center transition-colors ${
+                !muted ? "bg-white text-[#141414]" : "bg-[#141414]/70 text-white"
+              }`}
+              style={{ color: !muted ? "#141414" : "#FFFFFF" }}
             >
               {muted ? <VolumeX className="w-4 h-4 sm:w-5 sm:h-5" /> : <Volume2 className="w-4 h-4 sm:w-5 sm:h-5" />}
             </button>
