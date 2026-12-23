@@ -1,6 +1,11 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
 
 ## 2026-12-22 — Cierre de frontend demo y preparación de backend
+- **`077cbee` / `84384cb`** — `Sala pública`: barra superior, comentarios y banner centrados dentro de los márgenes del video (`max-w-[520px]`) en pantalla completa.
+- **`4a87421`** — `Sala pública`: `object-contain` en pantalla completa para que el video vertical no se desborde ni recorte.
+- **`d1a57e5`** — `Sala pública`: pantalla completa nativa del navegador (`requestFullscreen`) con salida por `Esc`.
+- **`4f32e0a`** — `Sala pública`: botón ampliar pantalla (`⤢`) movido junto a `Compartir` y visible solo en escritorio.
+- **`fbe050b`** — `Sala pública`: eliminado contador duplicado de espectadores para mostrar completo el nombre de la tienda.
 - **`e2b0a6e`** — `Sala pública`: botón cerrar (`×`) en la esquina superior derecha de la píldora **`PROMO EN VIVO`**.
 - **`17b3af9`** — `Promo QR`: personalización completa de fondo, texto, etiqueta, porcentaje, imagen propia/producto, texto QR y color del QR.
 - **`3fbbb15`** — `Promo QR`: generador de código QR **real y escaneable** en local (`qrcode`) con descarga PNG.

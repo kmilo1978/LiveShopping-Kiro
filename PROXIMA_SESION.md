@@ -14,8 +14,8 @@ git log --oneline -n 10
 ```
 
 ## 3. Último estado completado
-- Frontend demo auditado, ampliado y subido en `main` (`e2b0a6e` + commit de actualización documental).
-- Incluye **Teleprompter** estilo OneStream Live en monitor panorámico `16:9` con pantalla grande, **Pop-up Promo QR** real (`qrcode`) totalmente personalizable, **Línea de tiempo** con borrar `×` y responsive, y botón **`×`** en `PROMO EN VIVO` de la sala pública.
+- Frontend demo auditado, pulido y subido en `main` (`077cbee` + commit de cierre final).
+- Incluye **Teleprompter** estilo OneStream Live en monitor panorámico `16:9` con pantalla grande, **Pop-up Promo QR** real (`qrcode`) totalmente personalizable, **Línea de tiempo** con borrar `×` y responsive, botón **`×`** en `PROMO EN VIVO`, encabezado sin contador duplicado y **pantalla completa nativa** centrada dentro de los márgenes del video.
 - Build `pnpm run build` verificado en `app/` sin errores.
 
 ## 4. Próxima tarea exacta (inicio de Backend)
