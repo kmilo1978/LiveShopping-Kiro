@@ -24,12 +24,15 @@ export interface Broadcast {
   id: string;
   slug: string;
   title: string;
+  internalName?: string;
   mode: "Pregrabada" | "Directo";
   dateLabel: string;
-  status: "Programada" | "En vivo" | "Finalizada" | "Borrador";
+  status: "Programada" | "En vivo" | "Pregrabada activa" | "Pausada" | "Finalizada" | "Borrador" | "Cancelada";
   durationSec: number;
   thumbnail: string;
   actionLabel: string;
+  demoOrders?: number;
+  demoRevenueCOP?: number;
 }
 
 export const STORE_INFO = {

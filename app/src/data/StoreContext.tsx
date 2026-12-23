@@ -24,6 +24,7 @@ interface StoreContextValue {
   removeProduct: (id: string) => void;
   broadcasts: Broadcast[];
   addBroadcast: (b: Omit<Broadcast, "id">) => void;
+  updateBroadcast: (id: string, patch: Partial<Broadcast>) => void;
   removeBroadcast: (id: string) => void;
   coupons: Record<string, number>;
   setCoupon: (code: string, pct: number) => void;
@@ -85,6 +86,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setBroadcasts((prev) => [{ ...b, id }, ...prev]);
   }
 
+  function updateBroadcast(id: string, patch: Partial<Broadcast>) {
+    setBroadcasts((prev) => prev.map((b) => (b.id === id ? { ...b, ...patch } : b)));
+  }
+
   function removeBroadcast(id: string) {
     setBroadcasts((prev) => prev.filter((b) => b.id !== id));
   }
@@ -122,6 +127,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         removeProduct,
         broadcasts,
         addBroadcast,
+        updateBroadcast,
         removeBroadcast,
         coupons,
         setCoupon,
