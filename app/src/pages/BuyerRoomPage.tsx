@@ -255,29 +255,27 @@ export function BuyerRoomPage() {
 
   function spawnHeart() {
     const id = Date.now() + Math.random();
-    setHearts((prev) => [...prev.slice(-6), { id, color: "#EF4444", drift: 0, size: 22, tilt: 0 }]);
+    setHearts((prev) => [...prev.slice(-4), { id, color: "#EF4444", drift: 0, size: 20, tilt: 0 }]);
     setTimeout(() => setHearts((prev) => prev.filter((h) => h.id !== id)), 2450);
   }
 
-  // Ráfaga extra mientras el cursor esté encima del botón de corazón
+  // Ráfaga suave mientras el cursor esté encima del botón de corazón
   useEffect(() => {
     if (!heartHover) return;
     spawnHeart();
-    const t = setInterval(spawnHeart, 280);
+    const t = setInterval(spawnHeart, 950);
     return () => clearInterval(t);
   }, [heartHover]);
 
-  // Simular corazones rojos continuos en columna vertical durante el demo
+  // Simular corazones rojos orgánicos (uno cada ~2.6 s, sin avalancha)
   useEffect(() => {
-    const t0 = setTimeout(spawnHeart, 150);
-    const t1 = setTimeout(spawnHeart, 750);
+    const t0 = setTimeout(spawnHeart, 600);
     const t = setInterval(() => {
       spawnHeart();
       setLikes((n) => n + 1);
-    }, 650);
+    }, 2600);
     return () => {
       clearTimeout(t0);
-      clearTimeout(t1);
       clearInterval(t);
     };
   }, []);
@@ -291,14 +289,42 @@ export function BuyerRoomPage() {
   const [carouselPaused, setCarouselPaused] = useState(false);
   const [carouselOpen, setCarouselOpen] = useState(true);
   const productStripRef = useRef<HTMLDivElement | null>(null);
-  // Cada producto tiene su propio banner completo con su foto, nombre, precio y CTA
-  const carouselSlides = products.slice(0, 8).map((p) => ({
-    key: p.id,
-    productId: p.id,
-    name: p.name,
-    priceCOP: p.priceCOP,
-    image: p.image,
-  }));
+  // Cada producto tiene su propio banner + 1 banner final del Pack con los 3 productos
+  const packProducts = products.slice(0, 3);
+  const packRegularTotal = packProducts.reduce((sum, p) => sum + p.priceCOP, 0);
+  const packPriceCOP = Math.round(packRegularTotal * 0.85);
+  const carouselSlides: Array<{
+    key: string;
+    productId: string;
+    name: string;
+    priceCOP: number;
+    compareAtCOP?: number;
+    image: string;
+    packImages?: string[];
+    isPack?: boolean;
+  }> = [
+    ...products.slice(0, 8).map((p) => ({
+      key: p.id,
+      productId: p.id,
+      name: p.name,
+      priceCOP: p.priceCOP,
+      image: p.image,
+    })),
+    ...(packProducts.length >= 2
+      ? [
+          {
+            key: "pack-completo-3",
+            productId: packProducts[0].id,
+            name: `Pack completo (${packProducts.length} productos)`,
+            priceCOP: packPriceCOP,
+            compareAtCOP: packRegularTotal,
+            image: packProducts[0].image,
+            packImages: packProducts.map((p) => p.image),
+            isPack: true,
+          },
+        ]
+      : []),
+  ];
   const carouselMs = Math.max(2, Number(activeProduct.carouselIntervalSec) || 3.5) * 1000;
 
   useEffect(() => {
@@ -728,8 +754,6 @@ export function BuyerRoomPage() {
                   setLiked(true);
                   setLikes((n) => n + 1);
                   spawnHeart();
-                  setTimeout(spawnHeart, 160);
-                  setTimeout(spawnHeart, 320);
                 }}
                 aria-label="Me gusta"
                 className="absolute right-0 bottom-[56px] z-20 w-[42px] h-[42px] rounded-full bg-[#141414]/75 backdrop-blur-sm border border-white/25 text-white inline-flex items-center justify-center hover:scale-110 active:scale-90 transition-transform shadow-md cursor-pointer"
@@ -884,22 +908,59 @@ export function BuyerRoomPage() {
                   className="w-full shrink-0 snap-start bg-white border border-[#E3E3E3] rounded-[12px] p-2.5 flex items-center justify-between gap-2.5 shadow-sm"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <img
-                      src={slide.image}
-                      alt={slide.name}
-                      className="w-12 h-12 rounded-[8px] object-cover border border-[#E3E3E3] shrink-0 bg-[#F6F6F6]"
-                    />
+                    {slide.isPack && slide.packImages ? (
+                      <div className="flex items-center -space-x-3 shrink-0" aria-label="Productos del pack">
+                        {slide.packImages.map((img, i) => (
+                          <img
+                            key={i}
+                            src={img}
+                            alt={`Prenda ${i + 1}`}
+                            className="w-10 h-10 rounded-[8px] object-cover border-2 border-white shadow-sm bg-[#F6F6F6]"
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      <img
+                        src={slide.image}
+                        alt={slide.name}
+                        className="w-12 h-12 rounded-[8px] object-cover border border-[#E3E3E3] shrink-0 bg-[#F6F6F6]"
+                      />
+                    )}
                     <div className="min-w-0">
-                      <span className="inline-flex px-1.5 py-[1px] rounded-[4px] bg-[#EBEBEB] text-[#141414] text-[9.5px] font-semibold uppercase tracking-wide mb-0.5">
-                        {slide.productId === selectedProductId ? "Seleccionado" : "Destacado"}
+                      <span
+                        className={`inline-flex px-1.5 py-[1px] rounded-[4px] text-[9.5px] font-semibold uppercase tracking-wide mb-0.5 ${
+                          slide.isPack
+                            ? "bg-[#141414] text-white"
+                            : "bg-[#EBEBEB] text-[#141414]"
+                        }`}
+                      >
+                        {slide.isPack
+                          ? "Pack ahorro -15%"
+                          : slide.productId === selectedProductId
+                          ? "Seleccionado"
+                          : "Destacado"}
                       </span>
                       <p className="text-[13px] font-medium text-[#141414] truncate">{slide.name}</p>
-                      <p className="text-[13px] font-semibold text-[#141414] tabular-nums">{formatCOP(slide.priceCOP)}</p>
+                      <div className="flex items-baseline gap-1.5 tabular-nums">
+                        <p className="text-[13px] font-semibold text-[#141414]">{formatCOP(slide.priceCOP)}</p>
+                        {slide.compareAtCOP && (
+                          <span className="text-[11px] text-[#565656] line-through">{formatCOP(slide.compareAtCOP)}</span>
+                        )}
+                      </div>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => {
+                      if (slide.isPack) {
+                        setUpgradedToPremium(true);
+                        setAddedCap(true);
+                        setBundleApplied(true);
+                        setCartCount(qty + 1);
+                        showToast("Pack agregado al carrito");
+                        setSheet("cart");
+                        return;
+                      }
                       const target = products.find((p) => p.id === slide.productId);
                       if (target && target.id !== selectedProductId) {
                         setSelectedProductId(target.id);
@@ -912,7 +973,7 @@ export function BuyerRoomPage() {
                     className="min-h-[36px] px-3 text-white text-[12.5px] font-medium shrink-0 whitespace-nowrap"
                     style={{ backgroundColor: ctaBg, color: ctaText, borderRadius: ctaRadius }}
                   >
-                    {livePrefs.buyButtonText || "Ver más"}
+                    {slide.isPack ? "Ver pack" : livePrefs.buyButtonText || "Ver más"}
                   </button>
                 </article>
               ))}
