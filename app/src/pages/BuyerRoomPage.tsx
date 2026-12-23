@@ -751,9 +751,14 @@ export function BuyerRoomPage() {
                 onMouseEnter={() => setHeartHover(true)}
                 onMouseLeave={() => setHeartHover(false)}
                 onClick={() => {
-                  setLiked(true);
-                  setLikes((n) => n + 1);
-                  spawnHeart();
+                  if (liked) {
+                    setLiked(false);
+                    setLikes((n) => Math.max(0, n - 1));
+                  } else {
+                    setLiked(true);
+                    setLikes((n) => n + 1);
+                    spawnHeart();
+                  }
                 }}
                 aria-label="Me gusta"
                 className="absolute right-0 bottom-[56px] z-20 w-[42px] h-[42px] rounded-full bg-[#141414]/75 backdrop-blur-sm border border-white/25 text-white inline-flex items-center justify-center hover:scale-110 active:scale-90 transition-transform shadow-md cursor-pointer"
