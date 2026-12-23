@@ -58,18 +58,35 @@ const PERIOD_DATA = {
   },
 };
 
-const FUNNEL = [
-  { label: "Espectadores únicos", count: 1240, pct: 100 },
-  { label: "Clics en producto", count: 560, pct: 45.2 },
-  { label: "Carritos creados", count: 280, pct: 22.6 },
-  { label: "Inicios de checkout", count: 160, pct: 12.9 },
-  { label: "Compras aprobadas", count: 79, pct: 6.37 },
-];
+const FUNNEL_BY_PERIOD = {
+  hoy: [
+    { label: "Espectadores únicos", count: 56, pct: 100 },
+    { label: "Clics en producto", count: 27, pct: 48.2 },
+    { label: "Carritos creados", count: 14, pct: 25.0 },
+    { label: "Inicios de checkout", count: 8, pct: 14.3 },
+    { label: "Compras aprobadas", count: 4, pct: 7.1 },
+  ],
+  semana: [
+    { label: "Espectadores únicos", count: 297, pct: 100 },
+    { label: "Clics en producto", count: 138, pct: 46.5 },
+    { label: "Carritos creados", count: 69, pct: 23.2 },
+    { label: "Inicios de checkout", count: 38, pct: 12.8 },
+    { label: "Compras aprobadas", count: 19, pct: 6.4 },
+  ],
+  mes: [
+    { label: "Espectadores únicos", count: 1147, pct: 100 },
+    { label: "Clics en producto", count: 528, pct: 46.0 },
+    { label: "Carritos creados", count: 264, pct: 23.0 },
+    { label: "Inicios de checkout", count: 149, pct: 13.0 },
+    { label: "Compras aprobadas", count: 78, pct: 6.8 },
+  ],
+};
 
 export function HomePage() {
   const { products, broadcasts } = useStore();
   const [period, setPeriod] = useState<"hoy" | "semana" | "mes">("semana");
   const current = PERIOD_DATA[period];
+  const currentFunnel = FUNNEL_BY_PERIOD[period];
   const nextBroadcast = broadcasts[0];
   const maxSale = Math.max(...current.bars.map((d) => d.value));
 
@@ -163,8 +180,11 @@ export function HomePage() {
             {current.bars.map((d) => {
               const hPct = Math.round((d.value / maxSale) * 100);
               return (
-                <div key={d.day} className="flex-1 flex flex-col items-center gap-2 h-full justify-end">
-                  <div className="w-full max-w-[40px] bg-[#EBEBEB] rounded-t-[6px] h-[130px] flex items-end overflow-hidden">
+                <div key={d.day} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
+                  <span className="text-[10px] text-[#565656] tabular-nums hidden sm:inline">
+                    ${Math.round(d.value / 1000)}k
+                  </span>
+                  <div className="w-full max-w-[40px] bg-[#EBEBEB] rounded-t-[6px] h-[120px] flex items-end overflow-hidden">
                     <div
                       className="w-full bg-[#141414] rounded-t-[6px] transition-all"
                       style={{ height: `${hPct}%` }}
@@ -180,11 +200,11 @@ export function HomePage() {
 
         <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[16px] font-semibold">Embudo de conversión</h2>
-            <span className="px-2 py-0.5 rounded-full bg-[#EBEBEB] text-[11px] font-medium text-[#565656]">Ejemplo ilustrativo</span>
+            <h2 className="text-[16px] font-semibold">Embudo ({current.label})</h2>
+            <span className="px-2 py-0.5 rounded-full bg-[#EBEBEB] text-[11px] font-medium text-[#565656]">Coherente con KPIs</span>
           </div>
           <div className="flex flex-col gap-3">
-            {FUNNEL.map((f) => (
+            {currentFunnel.map((f) => (
               <div key={f.label} className="flex flex-col gap-1">
                 <div className="flex justify-between text-[13px]">
                   <span className="font-medium">{f.label}</span>
@@ -879,8 +899,32 @@ export function OrdersPage() {
     } catch { /* ignore */ }
     return SAMPLE_ORDERS;
   });
+  const [ordersTab, setOrdersTab] = useState<"pedidos" | "carritos" | "informes">("pedidos");
   const [filter, setFilter] = useState<"Todos" | DemoOrder["paymentStatus"]>("Todos");
   const [selectedRef, setSelectedRef] = useState<string>(() => orders[0]?.reference ?? SAMPLE_ORDERS[0].reference);
+  const [reportCols, setReportCols] = useState<Record<string, boolean>>({
+    reference: true,
+    date: true,
+    buyerName: true,
+    paymentStatus: true,
+    pickupStatus: true,
+    discountCOP: true,
+    totalCOP: true,
+  });
+  const [reportSchedule, setReportSchedule] = useState(() => {
+    try {
+      const saved = localStorage.getItem("mi_tienda_reports_v1");
+      return saved ? JSON.parse(saved) : { freq: "Semanal", day: "Lunes", time: "08:00", email: "" };
+    } catch {
+      return { freq: "Semanal", day: "Lunes", time: "08:00", email: "" };
+    }
+  });
+  const [scheduleSaved, setScheduleSaved] = useState("");
+
+  const approvedOrders = orders.filter((o) => o.paymentStatus === "Aprobado");
+  const approvedSales = approvedOrders.reduce((s, o) => s + o.totalCOP, 0);
+  const pendingSales = orders.filter((o) => o.paymentStatus === "Pendiente").reduce((s, o) => s + o.totalCOP, 0);
+  const avgApprovedTicket = approvedOrders.length > 0 ? Math.round(approvedSales / approvedOrders.length) : 0;
 
   const visible = filter === "Todos" ? orders : orders.filter((o) => o.paymentStatus === filter);
   const selected = orders.find((o) => o.reference === selectedRef) ?? visible[0] ?? null;
@@ -898,8 +942,9 @@ export function OrdersPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[26px] leading-[32px] font-semibold tracking-[-0.02em]">Pedidos</h1>
-          <p className="text-[13px] text-[#565656]">Revisa pagos, retiro en tienda y detalle de cada compra.</p>
+          <p className="text-[13px] text-[#565656]">Revisa pagos, carritos abandonados e informes descargables.</p>
         </div>
+        {ordersTab === "pedidos" && (
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -937,8 +982,32 @@ export function OrdersPage() {
             </button>
           ))}
         </div>
+        )}
       </div>
 
+      {/* Sub-pestañas: Pedidos / Carritos abandonados / Informes */}
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-[#E3E3E3] pb-2">
+        {([
+          { id: "pedidos", label: `Pedidos (${orders.length})` },
+          { id: "carritos", label: "Carritos abandonados (2)" },
+          { id: "informes", label: "Informes" },
+        ] as const).map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setOrdersTab(t.id)}
+            className={`min-h-[36px] px-3.5 rounded-full text-[13px] font-medium border whitespace-nowrap shrink-0 ${
+              ordersTab === t.id
+                ? "bg-[#141414] text-white border-[#141414]"
+                : "bg-white text-[#565656] border-[#E3E3E3] hover:text-[#141414]"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {ordersTab === "pedidos" && (
       <div className="grid lg:grid-cols-[1.4fr_1fr] gap-5 items-start">
         {/* Tabla de pedidos */}
         <div className="bg-white border border-[#E3E3E3] rounded-[12px] overflow-hidden">
@@ -1044,7 +1113,10 @@ export function OrdersPage() {
           </aside>
         )}
       </div>
+      )}
+
       {/* Carritos abandonados para recuperación */}
+      {ordersTab === "carritos" && (
       <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -1080,6 +1152,147 @@ export function OrdersPage() {
           ))}
         </div>
       </div>
+      )}
+
+      {/* Informes personalizados y programación automática (simulada) */}
+      {ordersTab === "informes" && (
+        <div className="flex flex-col gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4">
+              <p className="text-[12px] text-[#565656]">Ventas aprobadas</p>
+              <p className="text-[20px] font-semibold tabular-nums mt-0.5">{formatCOP(approvedSales)}</p>
+            </div>
+            <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4">
+              <p className="text-[12px] text-[#565656]">Pedidos aprobados</p>
+              <p className="text-[20px] font-semibold tabular-nums mt-0.5">{approvedOrders.length}</p>
+            </div>
+            <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4">
+              <p className="text-[12px] text-[#565656]">Pagos pendientes</p>
+              <p className="text-[20px] font-semibold tabular-nums mt-0.5">{formatCOP(pendingSales)}</p>
+            </div>
+            <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4">
+              <p className="text-[12px] text-[#565656]">Ticket promedio</p>
+              <p className="text-[20px] font-semibold tabular-nums mt-0.5">{formatCOP(avgApprovedTicket)}</p>
+            </div>
+          </div>
+
+          <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-[16px] font-semibold">Generar informe personalizado</h2>
+                <p className="text-[12px] text-[#565656]">Elige las columnas y descarga en CSV real.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const colDefs = [
+                    ["reference", "referencia"],
+                    ["date", "fecha"],
+                    ["buyerName", "comprador"],
+                    ["paymentStatus", "estado_pago"],
+                    ["pickupStatus", "estado_entrega"],
+                    ["discountCOP", "descuento_cop"],
+                    ["totalCOP", "total_cop"],
+                  ].filter(([k]) => reportCols[k]);
+                  const header = colDefs.map(([, label]) => label).join(",");
+                  const rows = orders.map((o) =>
+                    colDefs
+                      .map(([k]) => `"${String((o as unknown as Record<string, unknown>)[k] ?? "").replace(/"/g, '""')}"`)
+                      .join(",")
+                  );
+                  const blob = new Blob([[header, ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = "informe-pedidos-live-shopping.csv";
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                className="min-h-[38px] px-4 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium hover:opacity-90"
+              >
+                Generar informe CSV
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-3 text-[12.5px]">
+              {[
+                { key: "reference", label: "Referencia" },
+                { key: "date", label: "Fecha" },
+                { key: "buyerName", label: "Comprador" },
+                { key: "paymentStatus", label: "Pago" },
+                { key: "pickupStatus", label: "Entrega" },
+                { key: "discountCOP", label: "Descuento" },
+                { key: "totalCOP", label: "Total" },
+              ].map((c) => (
+                <label key={c.key} className="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(reportCols[c.key])}
+                    onChange={() => setReportCols((prev) => ({ ...prev, [c.key]: !prev[c.key] }))}
+                    className="w-4 h-4 accent-[#141414]"
+                  />
+                  <span>{c.label}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-[15px] font-semibold">Programar envío automático</h2>
+                <p className="text-[12px] text-[#565656]">Simulado en modo demo (no envía correos reales todavía).</p>
+              </div>
+              <span className="px-2 py-0.5 rounded-full bg-[#EBEBEB] text-[11px] font-medium">Simulado</span>
+            </div>
+            <div className="grid sm:grid-cols-4 gap-2.5">
+              <select
+                value={reportSchedule.freq}
+                onChange={(e) => setReportSchedule({ ...reportSchedule, freq: e.target.value })}
+                className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]"
+              >
+                <option value="Diario">Diario</option>
+                <option value="Semanal">Semanal</option>
+                <option value="Mensual">Mensual</option>
+              </select>
+              <select
+                value={reportSchedule.day}
+                onChange={(e) => setReportSchedule({ ...reportSchedule, day: e.target.value })}
+                className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]"
+              >
+                <option value="Lunes">Lunes</option>
+                <option value="Viernes">Viernes</option>
+                <option value="Domingo">Domingo</option>
+              </select>
+              <input
+                type="time"
+                value={reportSchedule.time}
+                onChange={(e) => setReportSchedule({ ...reportSchedule, time: e.target.value })}
+                className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]"
+              />
+              <input
+                type="email"
+                value={reportSchedule.email}
+                onChange={(e) => setReportSchedule({ ...reportSchedule, email: e.target.value })}
+                placeholder="correo@tienda.co"
+                className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]"
+              />
+            </div>
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <span className="text-[12px] text-[#565656]">{scheduleSaved}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  try { localStorage.setItem("mi_tienda_reports_v1", JSON.stringify(reportSchedule)); } catch { /* ignore */ }
+                  setScheduleSaved(`Programación guardada (demo): ${reportSchedule.freq} · ${reportSchedule.day} ${reportSchedule.time}`);
+                }}
+                className="min-h-[38px] px-4 rounded-[8px] border border-[#141414] bg-white text-[13px] font-medium hover:bg-[#EBEBEB]"
+              >
+                Guardar programación
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

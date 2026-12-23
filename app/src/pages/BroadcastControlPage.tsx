@@ -93,9 +93,9 @@ export function BroadcastControlPage() {
         </Link>
       </div>
 
-      {/* Dos columnas: Video | Productos */}
-      <div className="grid lg:grid-cols-[360px_1fr] gap-5 items-start">
-        <div className="bg-[#141414] rounded-[12px] overflow-hidden border border-[#E3E3E3] relative aspect-[9/14] max-h-[540px] mx-auto w-full">
+      {/* Dos columnas compactas: Video | Productos */}
+      <div className="grid lg:grid-cols-[260px_1fr] gap-4 items-start">
+        <div className="bg-[#141414] rounded-[12px] overflow-hidden border border-[#E3E3E3] relative aspect-[9/14] max-h-[390px] mx-auto w-full">
           <img src="/images/live-stage.png" alt="Monitor de emisión" className="w-full h-full object-cover object-top" />
           <div className="absolute top-3 left-3 px-2.5 py-1 rounded-[8px] bg-[#141414]/75 text-white text-[12px] tabular-nums">
             {fmtSec(currentSec)} / 01:30

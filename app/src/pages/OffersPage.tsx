@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Trash2, Pencil } from "lucide-react";
+import { Trash2, Pencil, Plus } from "lucide-react";
 import { useStore } from "../data/StoreContext";
 import { formatCOP } from "../data/store";
 
@@ -25,6 +25,11 @@ export function OffersPage() {
   const [newCode, setNewCode] = useState("");
   const [newPct, setNewPct] = useState("10");
   const [openRuleId, setOpenRuleId] = useState<string | null>(null);
+  const [showNewForm, setShowNewForm] = useState(false);
+  const [draftName, setDraftName] = useState("");
+  const [draftDesc, setDraftDesc] = useState("");
+  const [draftPrice, setDraftPrice] = useState("29900");
+  const [draftProductId, setDraftProductId] = useState(products[0]?.id ?? "cam-01");
   const [rules, setRules] = useState<OfferRule[]>(() => {
     try {
       const saved = localStorage.getItem("mi_tienda_offers_v1");
@@ -54,10 +59,92 @@ export function OffersPage() {
 
   return (
     <div className="flex flex-col gap-5 max-w-[820px]">
-      <div>
-        <h1 className="text-[26px] leading-[32px] font-semibold tracking-[-0.02em]">Ofertas y cupones</h1>
-        <p className="text-[13px] text-[#565656]">Edita cada regla comercial, su precio y producto vinculado.</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-[26px] leading-[32px] font-semibold tracking-[-0.02em]">Ofertas y cupones</h1>
+          <p className="text-[13px] text-[#565656]">Edita o crea reglas comerciales vinculadas a tu catálogo.</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowNewForm((v) => !v)}
+          className="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium hover:opacity-90"
+        >
+          <Plus className="w-4 h-4" /> Nueva oferta
+        </button>
       </div>
+
+      {showNewForm && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!draftName.trim()) return;
+            const id = "offer-" + Date.now();
+            setRules((prev) => [
+              ...prev,
+              {
+                id,
+                name: draftName.trim(),
+                desc: draftDesc.trim() || "Oferta personalizada.",
+                priceCOP: Math.max(0, Number(draftPrice) || 0),
+                productId: draftProductId,
+                active: true,
+              },
+            ]);
+            setDraftName("");
+            setDraftDesc("");
+            setDraftPrice("29900");
+            setShowNewForm(false);
+          }}
+          className="bg-white border border-[#E3E3E3] rounded-[12px] p-4 grid sm:grid-cols-2 gap-3"
+        >
+          <input
+            value={draftName}
+            onChange={(e) => setDraftName(e.target.value)}
+            placeholder="Nombre (ej. Combo fin de semana)"
+            className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]"
+          />
+          <input
+            type="number"
+            min="0"
+            value={draftPrice}
+            onChange={(e) => setDraftPrice(e.target.value)}
+            placeholder="Precio (COP)"
+            className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px] tabular-nums"
+          />
+          <select
+            value={draftProductId}
+            onChange={(e) => setDraftProductId(e.target.value)}
+            className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]"
+          >
+            {products.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name} ({formatCOP(p.priceCOP)})
+              </option>
+            ))}
+          </select>
+          <input
+            value={draftDesc}
+            onChange={(e) => setDraftDesc(e.target.value)}
+            placeholder="Descripción corta"
+            className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]"
+          />
+          <div className="sm:col-span-2 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowNewForm(false)}
+              className="min-h-[38px] px-3.5 rounded-[8px] border border-[#E3E3E3] text-[13px]"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              className="min-h-[38px] px-4 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium"
+            >
+              Crear oferta
+            </button>
+          </div>
+        </form>
+      )}
 
       {/* Mecánicas de oferta editables */}
       <div className="bg-white border border-[#E3E3E3] rounded-[12px] overflow-hidden divide-y divide-[#E3E3E3]">
@@ -87,13 +174,25 @@ export function OffersPage() {
                     </p>
                   </div>
                 </label>
-                <button
-                  type="button"
-                  onClick={() => setOpenRuleId(isOpen ? null : r.id)}
-                  className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[12px] font-medium hover:bg-[#EBEBEB] shrink-0"
-                >
-                  <Pencil className="w-3.5 h-3.5" /> {isOpen ? "Cerrar" : "Editar"}
-                </button>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setOpenRuleId(isOpen ? null : r.id)}
+                    className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[12px] font-medium hover:bg-[#EBEBEB]"
+                  >
+                    <Pencil className="w-3.5 h-3.5" /> {isOpen ? "Cerrar" : "Editar"}
+                  </button>
+                  {r.id.startsWith("offer-") && (
+                    <button
+                      type="button"
+                      onClick={() => setRules((prev) => prev.filter((x) => x.id !== r.id))}
+                      aria-label={`Eliminar ${r.name}`}
+                      className="w-[36px] h-[36px] rounded-[8px] border border-[#E3E3E3] bg-white inline-flex items-center justify-center hover:bg-[#EBEBEB]"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
 
               {isOpen && (
