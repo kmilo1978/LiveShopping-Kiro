@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NavLink, Outlet, Link, useLocation } from "react-router-dom";
-import { Home, Video, Tag, Percent, Receipt, Settings, Menu, X, ExternalLink } from "lucide-react";
+import { Home, Video, Tag, Percent, Receipt, Settings, Menu, X, ExternalLink, HelpCircle } from "lucide-react";
 import { STORE_INFO } from "../data/store";
 import { useStore } from "../data/StoreContext";
 import { UI_TEXT, useAppLang } from "../data/i18n";
@@ -114,7 +114,21 @@ export function AdminLayout() {
           </nav>
         </div>
 
-        <div className="border-t border-[#E3E3E3] pt-2">
+        <div className="border-t border-[#E3E3E3] pt-2 flex flex-col gap-0.5">
+          <NavLink
+            to="/onboarding"
+            onClick={() => setDrawerOpen(false)}
+            className={({ isActive }) =>
+              `min-h-[42px] px-3 rounded-[8px] flex items-center gap-3 text-[14px] transition-colors ${
+                isActive
+                  ? "bg-[#EBEBEB] font-semibold text-[#141414]"
+                  : "text-[#565656] hover:bg-[#F6F6F6] hover:text-[#141414]"
+              }`
+            }
+          >
+            <HelpCircle className="w-[18px] h-[18px] shrink-0" />
+            <span>Guía de inicio</span>
+          </NavLink>
           <NavLink
             to="/configuracion"
             onClick={() => setDrawerOpen(false)}
