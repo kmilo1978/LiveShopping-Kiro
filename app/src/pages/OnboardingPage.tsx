@@ -119,6 +119,8 @@ export function OnboardingPage() {
   const [errorMsg, setErrorMsg] = useState("");
   const [notice, setNotice] = useState("");
   const [qrImg, setQrImg] = useState("");
+  const [simLikes, setSimLikes] = useState(142);
+  const [simLiked, setSimLiked] = useState(false);
 
   useEffect(() => {
     try {
@@ -614,18 +616,31 @@ export function OnboardingPage() {
             className="absolute inset-0 w-full h-full object-cover object-top"
           />
           {/* Barra superior */}
-          <div className="relative z-10 flex items-center justify-between gap-2">
-            <div className="inline-flex items-center gap-1.5 bg-[#141414]/75 backdrop-blur-sm rounded-full pl-1 pr-2 py-0.5 max-w-[72%] min-w-0">
+          <div className="relative z-10 flex items-center justify-between gap-1.5">
+            <div className="inline-flex items-center gap-1.5 bg-[#141414]/75 backdrop-blur-sm border border-white/15 rounded-full pl-1 pr-2 py-0.5 max-w-[66%] min-w-0">
               <img
                 src={data.logo || "/images/demo-logo.svg"}
                 alt={data.businessName}
                 className="w-6 h-6 rounded-full object-cover bg-white shrink-0"
               />
-              <span className="text-[10.5px] font-semibold truncate">{data.businessName || "Mi tienda"}</span>
+              <div className="min-w-0 leading-tight">
+                <p className="text-[10px] font-semibold truncate">{data.businessName || "Mi tienda"}</p>
+                <p className="text-[8.5px] text-white/75 tabular-nums truncate">{simLikes} Me gusta</p>
+              </div>
+              <span className="inline-flex items-center gap-1 px-1.5 py-[2px] rounded-full bg-[#DC2626] text-[8px] font-bold tracking-wide shrink-0">
+                <span className="w-1 h-1 rounded-full bg-white animate-pulse" /> LIVE
+              </span>
             </div>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#DC2626] text-[9px] font-bold tracking-wide shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" /> LIVE
-            </span>
+            <div className="flex items-center gap-1 shrink-0">
+              <span className="w-6 h-6 rounded-full bg-[#141414]/70 inline-flex items-center justify-center text-[10px]" title="Chat">💬</span>
+              <span className="w-6 h-6 rounded-full bg-[#141414]/70 inline-flex items-center justify-center text-[10px]" title="Sonido">🔇</span>
+              <span className="relative w-6 h-6 rounded-full bg-[#141414]/70 inline-flex items-center justify-center text-[10px]" title="Carrito">
+                🛍
+                <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-white text-[#141414] text-[8px] font-bold inline-flex items-center justify-center">
+                  {data.testOrderDone ? 1 : data.selectedProductIds.length || 1}
+                </span>
+              </span>
+            </div>
           </div>
 
           {/* Zona inferior */}
@@ -637,24 +652,54 @@ export function OnboardingPage() {
             }}
           >
             {data.bannersEnabled && data.couponEnabled && (
-              <div className="rounded-[8px] bg-white/95 text-[#141414] px-2.5 py-1.5 flex items-center justify-between text-[10px] font-semibold shadow">
+              <div className="rounded-[8px] bg-white/95 text-[#141414] px-2.5 py-1 flex items-center justify-between text-[9.5px] font-semibold shadow">
                 <span>Cupón LIVE10 (-10%)</span>
-                <span className="px-1.5 py-0.5 rounded text-white text-[9px]" style={{ backgroundColor: data.primaryColor || "#141414" }}>
-                  Aplicar
+                <span className="px-1.5 py-0.5 rounded text-white text-[8.5px]" style={{ backgroundColor: data.primaryColor || "#141414" }}>
+                  Ver oferta
                 </span>
               </div>
             )}
 
+            <div className="inline-flex items-center gap-1.5 self-start bg-[#141414]/85 border border-white/20 text-white rounded-full pl-2 pr-1 py-0.5 text-[9px]">
+              <span className="font-bold tabular-nums">PROMO 2:50</span>
+              <span className="px-1.5 py-[1px] rounded-full bg-white text-[#141414] font-semibold text-[8.5px]">Ver &gt;</span>
+            </div>
+
             {data.chatEnabled && (
-              <div className="flex flex-col gap-1 text-[9.5px] leading-tight">
-                <p className="bg-black/35 backdrop-blur-sm rounded px-2 py-1 w-fit max-w-[90%]">
+              <div className="relative flex flex-col gap-1 text-[9.5px] leading-tight pr-8">
+                <p className="bg-black/35 backdrop-blur-sm rounded px-2 py-0.5 w-fit max-w-full">
                   <strong>Laura:</strong> ¿Qué talla usa la modelo?
                 </p>
-                <p className="bg-black/45 backdrop-blur-sm rounded px-2 py-1 w-fit max-w-[95%]">
+                <p className="bg-black/45 backdrop-blur-sm rounded px-2 py-0.5 w-fit max-w-full">
                   <strong>IA:</strong> Talla M, algodón 100%.
                 </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSimLiked((v) => !v);
+                    setSimLikes((n) => (simLiked ? n - 1 : n + 1));
+                  }}
+                  aria-label="Me gusta"
+                  className="absolute right-0 bottom-0 w-7 h-7 rounded-full bg-black/45 border border-white/25 inline-flex items-center justify-center text-[13px]"
+                >
+                  {simLiked ? "❤️" : "🤍"}
+                </button>
               </div>
             )}
+
+            <div className="flex items-center gap-1.5">
+              <div className="flex-1 rounded-full bg-white/15 border border-white/20 px-2.5 py-1 text-[9px] text-white/75 truncate">
+                Añade un comentario...
+              </div>
+              <span className="w-6 h-6 rounded-full bg-white text-[#141414] inline-flex items-center justify-center text-[10px] font-bold shrink-0">↑</span>
+            </div>
+
+            <div className="flex items-center justify-between text-[8.5px] text-white/90 px-0.5">
+              <span className="px-2 py-0.5 rounded-full bg-black/50 border border-white/15 font-medium">
+                ≡ Lista de productos ({data.selectedProductIds.length})
+              </span>
+              <span className="px-1.5 py-0.5 rounded-full bg-black/50 border border-white/15">Ocultar</span>
+            </div>
 
             {data.testOrderDone && (
               <div className="rounded-[8px] bg-[#141414] border border-white/25 px-2.5 py-1 text-[9.5px] font-semibold text-center">
