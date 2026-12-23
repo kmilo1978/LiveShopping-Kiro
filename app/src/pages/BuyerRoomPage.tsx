@@ -587,7 +587,7 @@ export function BuyerRoomPage() {
         <img
           src="/images/live-stage.png"
           alt="Emisión en video Colección Esenciales"
-          className="absolute inset-0 w-full h-full object-cover object-top"
+          className={`absolute inset-0 w-full h-full ${isFullscreen ? "object-contain bg-[#141414]" : "object-cover object-top"}`}
         />
 
         {/* Barra superior flotante (adaptable desde 360 px hasta escritorio) */}
