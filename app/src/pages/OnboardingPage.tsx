@@ -34,6 +34,8 @@ interface OnboardingState {
   // Paso 2
   logo: string;
   primaryColor: string;
+  cardBgColor?: string;
+  ctaLabel?: string;
   shortDesc: string;
   instagram: string;
   payCard: boolean;
@@ -50,6 +52,9 @@ interface OnboardingState {
   eventPublic: boolean;
   // Paso 4
   selectedProductIds: string[];
+  customProductName?: string;
+  customProductPrice?: string;
+  customProductImage?: string;
   couponEnabled: boolean;
   upsellEnabled: boolean;
   // Paso 5
@@ -75,6 +80,8 @@ const DEFAULT_STATE: OnboardingState = {
   currency: "COP",
   logo: "/images/demo-logo.svg",
   primaryColor: "#141414",
+  cardBgColor: "#FFFFFF",
+  ctaLabel: "Comprar",
   shortDesc: "Descubre nuestras colecciones en transmisiones interactivas.",
   instagram: "@mitienda",
   payCard: true,
@@ -318,9 +325,19 @@ export function OnboardingPage() {
                     />
                   </label>
                   <label className="inline-flex items-center gap-2 text-[12.5px] text-[#565656]">
-                    Color principal
+                    Color CTA
                     <input type="color" value={data.primaryColor} onChange={(e) => update({ primaryColor: e.target.value })} className="w-9 h-9 rounded border border-[#E3E3E3] cursor-pointer p-0.5 bg-white" />
                   </label>
+                  <label className="inline-flex items-center gap-2 text-[12.5px] text-[#565656]">
+                    Fondo tarjeta
+                    <input type="color" value={data.cardBgColor || "#FFFFFF"} onChange={(e) => update({ cardBgColor: e.target.value })} className="w-9 h-9 rounded border border-[#E3E3E3] cursor-pointer p-0.5 bg-white" />
+                  </label>
+                  <input
+                    value={data.ctaLabel || "Comprar"}
+                    onChange={(e) => update({ ctaLabel: e.target.value })}
+                    placeholder="Texto botón"
+                    className="w-28 min-h-[38px] px-2.5 rounded-[8px] border border-[#E3E3E3] text-[12.5px]"
+                  />
                 </div>
                 <div className="grid sm:grid-cols-2 gap-2 pt-2 border-t border-[#E3E3E3] text-[13px]">
                   <div className="flex items-center justify-between gap-2 p-2.5 rounded-[8px] bg-[#F6F6F6]"><span>Tarjetas</span><Switch checked={data.payCard} onChange={(v) => update({ payCard: v })} /></div>
@@ -382,6 +399,49 @@ export function OnboardingPage() {
                 <Link to="/productos" className="min-h-[36px] px-3 rounded-[8px] border border-[#E3E3E3] text-[12.5px] font-medium inline-flex items-center hover:bg-[#EBEBEB]">Administrar catálogo</Link>
                 <Link to="/ofertas" className="min-h-[36px] px-3 rounded-[8px] border border-[#E3E3E3] text-[12.5px] font-medium inline-flex items-center hover:bg-[#EBEBEB]">Ofertas y cupones</Link>
               </div>
+            </div>
+            <div className="rounded-[10px] border border-[#E3E3E3] bg-[#F6F6F6] p-3 flex flex-col gap-2">
+              <p className="text-[12.5px] font-semibold text-[#141414]">Simular con tu propia prenda (opcional)</p>
+              <div className="grid sm:grid-cols-[1fr_110px_auto] gap-2 items-center">
+                <input
+                  value={data.customProductName || ""}
+                  onChange={(e) => update({ customProductName: e.target.value })}
+                  placeholder="Nombre de tu prenda (ej. Chaqueta beige)"
+                  className="min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]"
+                />
+                <input
+                  type="number"
+                  min="0"
+                  value={data.customProductPrice || ""}
+                  onChange={(e) => update({ customProductPrice: e.target.value })}
+                  placeholder="Precio"
+                  className="min-h-[38px] px-2.5 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px] tabular-nums"
+                />
+                <label className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 rounded-[8px] border border-[#141414] bg-white text-[12px] font-medium cursor-pointer hover:bg-[#EBEBEB]">
+                  <Upload className="w-3.5 h-3.5" /> {data.customProductImage ? "Cambiar foto" : "Subir foto"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      const r = new FileReader();
+                      r.onload = () => update({ customProductImage: String(r.result || "") });
+                      r.readAsDataURL(f);
+                    }}
+                  />
+                </label>
+              </div>
+              {(data.customProductImage || data.customProductName) && (
+                <button
+                  type="button"
+                  onClick={() => update({ customProductImage: "", customProductName: "", customProductPrice: "" })}
+                  className="text-[11.5px] text-[#565656] underline self-start"
+                >
+                  Quitar prenda personalizada
+                </button>
+              )}
             </div>
             <div className="divide-y divide-[#E3E3E3] border border-[#E3E3E3] rounded-[10px]">
               {products.map((p) => {
@@ -603,23 +663,30 @@ export function OnboardingPage() {
             )}
 
             {featuredProduct && (
-              <div className="rounded-[10px] bg-white text-[#141414] p-2 flex items-center justify-between gap-2 shadow">
+              <div
+                className="rounded-[10px] text-[#141414] p-2 flex items-center justify-between gap-2 shadow"
+                style={{ backgroundColor: data.cardBgColor || "#FFFFFF" }}
+              >
                 <div className="flex items-center gap-2 min-w-0">
                   <img
-                    src={featuredProduct.image}
-                    alt={featuredProduct.name}
-                    className="w-9 h-9 rounded-[6px] object-cover border border-[#E3E3E3] shrink-0"
+                    src={data.customProductImage || featuredProduct.image}
+                    alt={data.customProductName || featuredProduct.name}
+                    className="w-9 h-9 rounded-[6px] object-cover border border-[#E3E3E3] shrink-0 bg-white"
                   />
                   <div className="min-w-0">
-                    <p className="text-[10.5px] font-semibold truncate">{featuredProduct.name}</p>
-                    <p className="text-[10px] font-bold tabular-nums">{formatCOP(featuredProduct.priceCOP)}</p>
+                    <p className="text-[10.5px] font-semibold truncate">
+                      {data.customProductName || featuredProduct.name}
+                    </p>
+                    <p className="text-[10px] font-bold tabular-nums">
+                      {formatCOP(Number(data.customProductPrice) || featuredProduct.priceCOP)}
+                    </p>
                   </div>
                 </div>
                 <span
                   className="px-2 py-1 rounded-[6px] text-white text-[9.5px] font-medium shrink-0"
                   style={{ backgroundColor: data.primaryColor || "#141414" }}
                 >
-                  Comprar
+                  {data.ctaLabel || "Comprar"}
                 </span>
               </div>
             )}
