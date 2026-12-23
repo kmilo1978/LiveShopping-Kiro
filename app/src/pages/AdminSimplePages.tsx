@@ -5,6 +5,7 @@ import { formatCOP, type Product } from "../data/store";
 import { useStore } from "../data/StoreContext";
 import { DateRangePicker } from "../components/DateRangePicker";
 import { Switch } from "../components/Switch";
+import QRCode from "qrcode";
 import { UI_TEXT, setAppLangEvent, useAppLang, type AppLang } from "../data/i18n";
 
 const CATEGORIES: Array<NonNullable<Product["category"]>> = ["Hombre", "Mujer", "Niño", "Niña", "Unisex"];
@@ -1476,6 +1477,16 @@ export function SettingsPage() {
       return next;
     });
   }
+  const [promoQrPreview, setPromoQrPreview] = useState("");
+  useEffect(() => {
+    const target = (promoQrCfg.url || "").trim() || "https://mitienda.live";
+    const dark = promoQrCfg.qrColor || "#141414";
+    let active = true;
+    QRCode.toDataURL(target, { width: 180, margin: 1, color: { dark, light: "#FFFFFF" } })
+      .then((u) => { if (active) setPromoQrPreview(u); })
+      .catch(() => { if (active) setPromoQrPreview(""); });
+    return () => { active = false; };
+  }, [promoQrCfg.url, promoQrCfg.qrColor]);
   const [commentsEnabled, setCommentsEnabled] = useState(() => {
     try {
       const saved = localStorage.getItem("mi_tienda_comments_enabled_v1");
@@ -2238,6 +2249,44 @@ export function SettingsPage() {
                 Quitar imagen
               </button>
             )}
+          </div>
+          <div className="grid sm:grid-cols-[1fr_auto] gap-3 items-center p-3 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6]">
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-1">
+                <label className="text-[12px] font-medium text-[#565656]">Enlace del código QR</label>
+                <input
+                  value={promoQrCfg.url ?? ""}
+                  onChange={(e) => updatePromoQrCfg({ url: e.target.value })}
+                  placeholder="https://mitienda.live/v/coleccion-esenciales"
+                  className="min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  value={promoQrCfg.qrLabel ?? "ESCANEA"}
+                  onChange={(e) => updatePromoQrCfg({ qrLabel: e.target.value })}
+                  placeholder="Texto debajo del QR"
+                  className="min-h-[36px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[12.5px] flex-1 min-w-[140px]"
+                />
+                {promoQrPreview && (
+                  <a
+                    href={promoQrPreview}
+                    download="promo-qr.png"
+                    className="inline-flex items-center justify-center min-h-[36px] px-3 rounded-[8px] border border-[#141414] bg-white text-[12.5px] font-medium text-[#141414] hover:bg-[#EBEBEB]"
+                  >
+                    Descargar QR (PNG)
+                  </a>
+                )}
+              </div>
+            </div>
+            <div className="bg-white border border-[#E3E3E3] rounded-[8px] p-2 flex flex-col items-center justify-center w-[92px] mx-auto sm:mx-0">
+              {promoQrPreview ? (
+                <img src={promoQrPreview} alt="Vista previa del código QR" className="w-[72px] h-[72px] object-contain" />
+              ) : (
+                <div className="w-[72px] h-[72px] bg-[#EBEBEB] rounded" />
+              )}
+              <span className="text-[9px] font-bold mt-1 truncate max-w-full">{promoQrCfg.qrLabel || "ESCANEA"}</span>
+            </div>
           </div>
           <div className="inline-flex items-center justify-between gap-3 min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6]">
             <span className="text-[13px] font-medium text-[#141414]">Permitir que el usuario cierre el Pop-up QR (×)</span>
