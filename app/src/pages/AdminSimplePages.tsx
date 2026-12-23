@@ -1499,6 +1499,20 @@ export function SettingsPage() {
     setCommentsEnabled(next);
     try { localStorage.setItem("mi_tienda_comments_enabled_v1", String(next)); } catch { /* ignore */ }
   }
+  const [cardStyle, setCardStyle] = useState<{ bgColor: string; textColor: string }>(() => {
+    try {
+      const saved = localStorage.getItem("mi_tienda_product_card_style_v1");
+      if (saved) return JSON.parse(saved);
+    } catch { /* ignore */ }
+    return { bgColor: "#FFFFFF", textColor: "#141414" };
+  });
+  function updateCardStyle(patch: Partial<{ bgColor: string; textColor: string }>) {
+    setCardStyle((prev) => {
+      const next = { ...prev, ...patch };
+      try { localStorage.setItem("mi_tienda_product_card_style_v1", JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
+  }
 
   // Tracking, UTM, Píxeles y Mapa de calor
   const [tracking, setTracking] = useState(() => {
@@ -2346,6 +2360,53 @@ export function SettingsPage() {
                   </span>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Colores de la tarjeta de producto del carrusel */}
+        <div className="border-t border-[#E3E3E3] pt-4 flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-[15px] font-semibold">Estilo de banners de producto (carrusel)</h3>
+              <p className="text-[12.5px] text-[#565656]">Personaliza el fondo y las letras de las tarjetas que aparecen sobre el video.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => updateCardStyle({ bgColor: "#FFFFFF", textColor: "#141414" })}
+              className="min-h-[34px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[12px] font-medium hover:bg-[#EBEBEB]"
+            >
+              Restablecer por defecto
+            </button>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 items-end">
+            <label className="flex flex-col gap-1">
+              <span className="text-[12px] font-medium text-[#565656]">Color de fondo</span>
+              <input
+                type="color"
+                value={cardStyle.bgColor}
+                onChange={(e) => updateCardStyle({ bgColor: e.target.value })}
+                className="w-full h-10 rounded-[8px] border border-[#E3E3E3] cursor-pointer bg-white p-1"
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-[12px] font-medium text-[#565656]">Color de letras</span>
+              <input
+                type="color"
+                value={cardStyle.textColor}
+                onChange={(e) => updateCardStyle({ textColor: e.target.value })}
+                className="w-full h-10 rounded-[8px] border border-[#E3E3E3] cursor-pointer bg-white p-1"
+              />
+            </label>
+            <div
+              className="col-span-2 sm:col-span-1 rounded-[10px] border border-[#E3E3E3] px-3 py-2 flex items-center justify-between gap-2"
+              style={{ backgroundColor: cardStyle.bgColor, color: cardStyle.textColor }}
+            >
+              <div className="min-w-0">
+                <p className="text-[12px] font-semibold truncate">Camiseta Premium</p>
+                <p className="text-[11px] opacity-80 tabular-nums">$99.900</p>
+              </div>
+              <span className="px-2 py-1 rounded-[6px] bg-[#141414] text-white text-[10.5px] font-medium shrink-0">Comprar</span>
             </div>
           </div>
         </div>

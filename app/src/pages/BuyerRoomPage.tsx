@@ -386,6 +386,13 @@ export function BuyerRoomPage() {
   const showPromoTimer = livePrefs.showPromoTimer ?? true;
   const promoLabel = livePrefs.promoLabel ?? "Promo en vivo";
   const [promoDismissed, setPromoDismissed] = useState(false);
+  const productCardStyle = (() => {
+    try {
+      const saved = localStorage.getItem("mi_tienda_product_card_style_v1");
+      if (saved) return JSON.parse(saved) as { bgColor?: string; textColor?: string };
+    } catch { /* ignore */ }
+    return { bgColor: "#FFFFFF", textColor: "#141414" };
+  })();
   const promoStartTotalSec = Math.max(0, (Number(livePrefs.promoStartMin) || 0) * 60 + (Number(livePrefs.promoStartSec) || 0));
   const promoDurationSec = Math.max(1, Number(livePrefs.promoMinutes) || 3) * 60;
   const promoStarted = elapsedSec >= promoStartTotalSec;
@@ -935,7 +942,11 @@ export function BuyerRoomPage() {
               {(carouselSlides.length > 1 ? [...carouselSlides, ...carouselSlides] : carouselSlides).map((slide, idx) => (
                 <article
                   key={`${slide.key}-${idx}`}
-                  className="w-full shrink-0 snap-start bg-white border border-[#E3E3E3] rounded-[12px] p-2.5 flex items-center justify-between gap-2.5 shadow-sm"
+                  className="w-full shrink-0 snap-start border border-[#E3E3E3] rounded-[12px] p-2.5 flex items-center justify-between gap-2.5 shadow-sm"
+                  style={{
+                    backgroundColor: productCardStyle.bgColor || "#FFFFFF",
+                    color: productCardStyle.textColor || "#141414",
+                  }}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     {slide.isPack && slide.packImages ? (
@@ -970,11 +981,11 @@ export function BuyerRoomPage() {
                           ? "Seleccionado"
                           : "Destacado"}
                       </span>
-                      <p className="text-[13px] font-medium text-[#141414] truncate">{slide.name}</p>
+                      <p className="text-[13px] font-medium truncate" style={{ color: productCardStyle.textColor || "#141414" }}>{slide.name}</p>
                       <div className="flex items-baseline gap-1.5 tabular-nums">
-                        <p className="text-[13px] font-semibold text-[#141414]">{formatCOP(slide.priceCOP)}</p>
+                        <p className="text-[13px] font-semibold" style={{ color: productCardStyle.textColor || "#141414" }}>{formatCOP(slide.priceCOP)}</p>
                         {slide.compareAtCOP && (
-                          <span className="text-[11px] text-[#565656] line-through">{formatCOP(slide.compareAtCOP)}</span>
+                          <span className="text-[11px] opacity-70 line-through" style={{ color: productCardStyle.textColor || "#565656" }}>{formatCOP(slide.compareAtCOP)}</span>
                         )}
                       </div>
                     </div>
