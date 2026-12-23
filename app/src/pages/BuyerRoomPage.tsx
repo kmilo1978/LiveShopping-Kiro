@@ -617,7 +617,7 @@ export function BuyerRoomPage() {
           isFullscreen
             ? "fixed inset-0 z-50 w-screen h-[100dvh] rounded-none border-0"
             : previewDevice === "mobile"
-            ? "relative w-[390px] max-w-[92vw] mx-auto h-[min(812px,calc(100dvh-2.5rem))] rounded-[42px] border-[10px] border-[#141414] shadow-2xl"
+            ? "relative w-[400px] max-w-[92vw] mx-auto h-[min(820px,calc(100dvh-2.5rem))] rounded-[42px] border-[10px] border-[#141414] shadow-2xl"
             : "relative w-full sm:max-w-[430px] lg:max-w-[440px] mx-auto lg:mx-0 h-[100dvh] sm:h-[min(844px,calc(100dvh-2rem))] lg:h-[min(780px,calc(100dvh-3rem))] sm:rounded-[24px] lg:rounded-[16px] lg:border lg:border-[#E3E3E3] sm:shadow-2xl lg:shadow-sm"
         }`}
       >
@@ -640,7 +640,7 @@ export function BuyerRoomPage() {
         />
 
         {/* Barra superior flotante (adaptable desde 360 px hasta escritorio) */}
-        <header className={`relative z-10 px-3 sm:px-4 pt-3 sm:pt-4 flex items-center justify-between gap-1.5 sm:gap-2 ${isFullscreen ? "w-full max-w-[min(560px,68vh)] mx-auto" : ""}`}>
+        <header className={`relative z-10 px-3 sm:px-4 ${previewDevice === "mobile" && !isFullscreen ? "pt-9" : "pt-3 sm:pt-4"} flex items-center justify-between gap-1.5 sm:gap-2 ${isFullscreen ? "w-full max-w-[min(560px,68vh)] mx-auto" : ""}`}>
           <div className="bg-[#141414]/75 backdrop-blur-md border border-white/15 text-white rounded-full pl-1 pr-1.5 sm:pl-1.5 sm:pr-2 py-1 flex items-center gap-1.5 sm:gap-2.5 max-w-[56%] sm:max-w-[65%] min-w-0">
             {storeInfo.logo ? (
               <img src={storeInfo.logo} alt={storeInfo.name} className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover ring-2 ring-white/80 shrink-0" />
