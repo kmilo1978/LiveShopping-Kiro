@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { Plus, Trash2, Pencil, RotateCcw, X, Copy } from "lucide-react";
+import { Plus, Trash2, Pencil, RotateCcw, X, Copy, Upload } from "lucide-react";
 import { formatCOP, type Product } from "../data/store";
 import { useStore } from "../data/StoreContext";
 import { DateRangePicker } from "../components/DateRangePicker";
