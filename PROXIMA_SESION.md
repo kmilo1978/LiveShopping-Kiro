@@ -14,7 +14,7 @@ git log --oneline -n 10
 ```
 
 ## 3. Último estado completado
-- Frontend demo auditado, pulido y subido en `main` (`853d259` + commit de actualización documental).
+- Frontend demo auditado, pulido y subido en `main` (`fffd9a0` + commit de actualización documental).
 - Incluye **Asistente de Onboarding de 7 pasos** (`/onboarding`, Demo/Real, **Simulador en vivo fiel**, subida de prenda/logo, validación por paso y tarjeta de progreso en `/inicio`), **Bundles** con `%` y precio tachado, **personalización completa de banners y CTA**, **Conector a Composio**, **Teleprompter `16:9`**, **Pop-up Promo QR** real con simulador en vivo, **pantalla completa** ajustada a `max-w-[min(560px,68vh)]` y **feedback visual + toast** en botones de Comentarios y Sonido.
 - Build `pnpm run build` verificado en `app/` sin errores.
 

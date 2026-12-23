@@ -1,6 +1,8 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
 
 ## 2026-12-23 — Pulido final de Bundles, Banners, Composio y Sala pública
+- **`fffd9a0`** — `Navegación`: acceso permanente **`Guía de inicio`** (`/onboarding`) arriba de `Configuración` y en menú móvil `Más`.
+- **`7d9c1b5`** — `docs`: actualización de continuidad con Asistente de Onboarding de 7 pasos y Simulador en vivo.
 - **`853d259`** — `Onboarding`: validación obligatoria por paso (tienda, pagos, envíos, evento, productos y compra de prueba).
 - **`8d7449c`** — `Onboarding`: simulador en vivo fiel a la sala real (likes, corazón interactivo, iconos topbar, `PROMO 2:50`, chat, barra de comentario y lista de productos).
 - **`e717c26`** — `Onboarding`: simulación con prenda propia subida, logo, fondo de tarjeta, color y texto del CTA.
