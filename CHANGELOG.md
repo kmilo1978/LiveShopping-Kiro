@@ -1,6 +1,8 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
 
 ## 2026-12-23 — Pulido final de Bundles, Banners, Composio y Sala pública
+- **`c1a2399`** — `Carrito`: mostrar y sumar productos reales agregados con **`+`** desde `Lista de productos` (con botón quitar `×`).
+- **`b6c2059`** — `docs`: actualizado estado al commit `7e9fa08`.
 - **`7e9fa08`** — `Sala pública`: texto y cursor blanco forzado en barra **`Añade un comentario...`**.
 - **`7d45aa5`** — `docs`: guardado estado final con mockup móvil limpio y botón `+` multi-producto.
 - **`2f011ee`** — `Mockup móvil`: abrir checkout como hoja inferior **dentro del marco del teléfono**.
