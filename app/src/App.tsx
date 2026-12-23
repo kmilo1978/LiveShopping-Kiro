@@ -6,6 +6,7 @@ import { NewBroadcastPage } from "./pages/NewBroadcastPage";
 import { HomePage, ProductsPage, OrdersPage, SettingsPage } from "./pages/AdminSimplePages";
 import { OffersPage } from "./pages/OffersPage";
 import { BuyerRoomPage } from "./pages/BuyerRoomPage";
+import { OnboardingPage } from "./pages/OnboardingPage";
 
 export default function App() {
   return (
@@ -21,6 +22,7 @@ export default function App() {
         <Route path="/ofertas" element={<OffersPage />} />
         <Route path="/pedidos" element={<OrdersPage />} />
         <Route path="/configuracion" element={<SettingsPage />} />
+        <Route path="/onboarding" element={<OnboardingPage />} />
       </Route>
 
       {/* Mundo 2: Sala pública del comprador (sin menús administrativos) */}

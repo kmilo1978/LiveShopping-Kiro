@@ -145,6 +145,41 @@ export function HomePage() {
         </div>
       </div>
 
+      {/* Asistente de configuración guiada (se oculta al finalizar) */}
+      {(() => {
+        try {
+          const raw = localStorage.getItem("mi_tienda_onboarding_v1");
+          const ob = raw ? JSON.parse(raw) : { completedSteps: [], finished: false };
+          if (ob.finished) return null;
+          const doneCount = Array.isArray(ob.completedSteps) ? ob.completedSteps.length : 0;
+          const pct = Math.round((doneCount / 7) * 100);
+          return (
+            <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex-1 min-w-[220px]">
+                <div className="flex items-center justify-between gap-2 text-[13.5px]">
+                  <p className="font-semibold text-[#141414]">Completa la configuración de tu tienda</p>
+                  <span className="text-[12px] font-semibold tabular-nums text-[#565656]">{pct}%</span>
+                </div>
+                <p className="text-[12px] text-[#565656] mt-0.5">
+                  Te faltan {Math.max(0, 7 - doneCount)} de 7 pasos para dejar lista tu primera transmisión comercial.
+                </p>
+                <div className="mt-2 h-1.5 w-full rounded-full bg-[#EBEBEB] overflow-hidden">
+                  <div className="h-full bg-[#141414] transition-all" style={{ width: `${Math.max(8, pct)}%` }} />
+                </div>
+              </div>
+              <Link
+                to="/onboarding"
+                className="inline-flex items-center justify-center min-h-[38px] px-4 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium shrink-0 hover:opacity-90"
+              >
+                {doneCount > 0 ? "Continuar configuración" : "Iniciar recorrido"}
+              </Link>
+            </div>
+          );
+        } catch {
+          return null;
+        }
+      })()}
+
       {/* KPIs principales + visualizaciones y tiempo promedio */}
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
         <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4">
