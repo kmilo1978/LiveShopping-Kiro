@@ -1,6 +1,8 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
 
 ## 2026-12-23 — Pulido final de Bundles, Banners, Composio y Sala pública
+- **`7e9fa08`** — `Sala pública`: texto y cursor blanco forzado en barra **`Añade un comentario...`**.
+- **`7d45aa5`** — `docs`: guardado estado final con mockup móvil limpio y botón `+` multi-producto.
 - **`2f011ee`** — `Mockup móvil`: abrir checkout como hoja inferior **dentro del marco del teléfono**.
 - **`50b3f54`** — `Mockup móvil`: ocultar columna izquierda QR y burbuja flotante WhatsApp para vista limpia de celular.
 - **`1b717b4` / `98ba211`** — `Mockup móvil`: ocultar botón ampliar (`⤢`), `pt-9` bajo isla superior y sin salto de línea en `Lista de productos` y contador.
