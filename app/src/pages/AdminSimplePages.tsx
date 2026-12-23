@@ -1823,6 +1823,13 @@ export function SettingsPage() {
       {/* Personalizar el en vivo */}
       <div className={settingsTab === "live" ? "bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4" : "hidden"}>
         <h2 className="text-[16px] font-semibold">Personalizar el en vivo</h2>
+        <div className="flex items-center justify-between gap-3 p-3 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6]">
+          <div>
+            <h3 className="text-[13.5px] font-semibold">Comentarios en la sala pública</h3>
+            <p className="text-[12px] text-[#565656]">Activa o desactiva el chat de comentarios para los compradores durante la transmisión.</p>
+          </div>
+          <Switch checked={commentsEnabled} onChange={toggleCommentsEnabled} label="Activar comentarios" />
+        </div>
         <div className="grid sm:grid-cols-2 gap-4">
           <div className="flex flex-col gap-1">
             <label className="text-[13px] font-medium text-[#565656]">Texto del botón de compra</label>
@@ -2178,15 +2185,6 @@ export function SettingsPage() {
               label="Permitir cerrar pop-up QR"
             />
           </div>
-        </div>
-
-        {/* Switch global de comentarios en la sala pública */}
-        <div className="border-t border-[#E3E3E3] pt-4 flex items-center justify-between gap-3">
-          <div>
-            <h3 className="text-[15px] font-semibold">Comentarios en la sala pública</h3>
-            <p className="text-[12.5px] text-[#565656]">Activa o desactiva el chat de comentarios para los compradores durante la transmisión.</p>
-          </div>
-          <Switch checked={commentsEnabled} onChange={toggleCommentsEnabled} label="Activar comentarios" />
         </div>
 
         {banners.length > 0 && (
