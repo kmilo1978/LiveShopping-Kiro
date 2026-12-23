@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ShoppingBag, Volume2, VolumeX, MessageCircle, ArrowUp, Share2, X, CheckCircle2, Sparkles, Clock, ShieldCheck, Heart, Users, Instagram, Facebook, Youtube, Mail, MapPin, Maximize2, Minimize2, List, Search } from "lucide-react";
+import { ShoppingBag, Volume2, VolumeX, MessageCircle, ArrowUp, Share2, X, CheckCircle2, Sparkles, Clock, ShieldCheck, Heart, Users, Instagram, Facebook, Youtube, Mail, MapPin, Maximize2, Minimize2, List, Search, ChevronDown, ChevronUp } from "lucide-react";
 import { formatCOP, type Product } from "../data/store";
 import { useStore } from "../data/StoreContext";
 
@@ -280,6 +280,7 @@ export function BuyerRoomPage() {
 
   const [thumbIdx, setThumbIdx] = useState(0);
   const [carouselPaused, setCarouselPaused] = useState(false);
+  const [carouselOpen, setCarouselOpen] = useState(true);
   const productStripRef = useRef<HTMLDivElement | null>(null);
   // Cada producto tiene su propio banner completo con su foto, nombre, precio y CTA
   const carouselSlides = products.slice(0, 8).map((p) => ({
@@ -822,7 +823,7 @@ export function BuyerRoomPage() {
             </div>
           )}
 
-          {/* Acceso rápido a Lista de productos + Carrusel deslizable con peek horizontal */}
+          {/* Acceso rápido a Lista de productos + Carrusel retráctil */}
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between gap-2 px-0.5">
               <button
@@ -833,13 +834,29 @@ export function BuyerRoomPage() {
               >
                 <List className="w-3.5 h-3.5" /> Lista de productos ({products.length})
               </button>
-              <span
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#141414]/75 backdrop-blur-sm border border-white/20 text-[10.5px] font-medium tabular-nums"
-                style={{ color: "#FFFFFF" }}
-              >
-                {(thumbIdx % carouselSlides.length) + 1} / {carouselSlides.length}
-              </span>
+              <div className="flex items-center gap-1.5">
+                {carouselOpen && (
+                  <span
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#141414]/75 backdrop-blur-sm border border-white/20 text-[10.5px] font-medium tabular-nums"
+                    style={{ color: "#FFFFFF" }}
+                  >
+                    {(thumbIdx % carouselSlides.length) + 1} / {carouselSlides.length}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setCarouselOpen((v) => !v)}
+                  aria-label={carouselOpen ? "Ocultar banner de producto" : "Mostrar banner de producto"}
+                  title={carouselOpen ? "Ocultar banner" : "Mostrar banner"}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-[#141414]/75 backdrop-blur-sm border border-white/20 text-[10.5px] font-medium hover:bg-[#141414]"
+                  style={{ color: "#FFFFFF" }}
+                >
+                  {carouselOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
+                  <span>{carouselOpen ? "Ocultar" : "Mostrar"}</span>
+                </button>
+              </div>
             </div>
+            {carouselOpen && (
             <div
               ref={productStripRef}
               className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-smooth rounded-[12px]"
@@ -887,6 +904,7 @@ export function BuyerRoomPage() {
                 </article>
               ))}
             </div>
+            )}
           </div>
         </div>
 
