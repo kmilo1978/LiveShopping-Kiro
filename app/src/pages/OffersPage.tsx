@@ -11,6 +11,9 @@ interface OfferRule {
   desc: string;
   priceCOP: number;
   productId: string;
+  bundleProductIds?: string[];
+  discountPct?: number;
+  compareAtCOP?: number;
   image?: string;
   active: boolean;
 }
@@ -33,6 +36,8 @@ export function OffersPage() {
   const [draftDesc, setDraftDesc] = useState("");
   const [draftPrice, setDraftPrice] = useState("29900");
   const [draftProductId, setDraftProductId] = useState(products[0]?.id ?? "cam-01");
+  const [draftBundleIds, setDraftBundleIds] = useState<string[]>(() => products.slice(0, 3).map((p) => p.id));
+  const [draftDiscountPct, setDraftDiscountPct] = useState("15");
   const [draftImage, setDraftImage] = useState("");
   const [rules, setRules] = useState<OfferRule[]>(() => {
     try {
@@ -61,6 +66,12 @@ export function OffersPage() {
     setNewPct("10");
   }
 
+  const bundleSumCOP = products
+    .filter((p) => draftBundleIds.includes(p.id))
+    .reduce((acc, p) => acc + p.priceCOP, 0);
+  const clampedPct = Math.max(0, Math.min(90, Number(draftDiscountPct) || 0));
+  const bundleFinalCOP = Math.round(bundleSumCOP * (1 - clampedPct / 100));
+
   return (
     <div className="flex flex-col gap-5 max-w-[820px]">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -83,15 +94,21 @@ export function OffersPage() {
             e.preventDefault();
             if (!draftName.trim()) return;
             const id = "offer-" + Date.now();
+            const isBundle = draftType === "Bundle";
             setRules((prev) => [
               ...prev,
               {
                 id,
                 type: draftType,
                 name: draftName.trim(),
-                desc: draftDesc.trim() || "Oferta personalizada.",
-                priceCOP: Math.max(0, Number(draftPrice) || 0),
-                productId: draftProductId,
+                desc:
+                  draftDesc.trim() ||
+                  (isBundle ? `Pack de ${draftBundleIds.length} productos con -${clampedPct}%` : "Oferta personalizada."),
+                priceCOP: isBundle ? bundleFinalCOP : Math.max(0, Number(draftPrice) || 0),
+                productId: isBundle ? (draftBundleIds[0] ?? draftProductId) : draftProductId,
+                bundleProductIds: isBundle ? draftBundleIds : undefined,
+                discountPct: isBundle ? clampedPct : undefined,
+                compareAtCOP: isBundle ? bundleSumCOP : undefined,
                 image: draftImage || undefined,
                 active: true,
               },
@@ -120,25 +137,83 @@ export function OffersPage() {
             placeholder="Nombre (ej. Combo fin de semana)"
             className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]"
           />
-          <input
-            type="number"
-            min="0"
-            value={draftPrice}
-            onChange={(e) => setDraftPrice(e.target.value)}
-            placeholder="Precio (COP)"
-            className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px] tabular-nums"
-          />
-          <select
-            value={draftProductId}
-            onChange={(e) => setDraftProductId(e.target.value)}
-            className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]"
-          >
-            {products.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name} ({formatCOP(p.priceCOP)})
-              </option>
-            ))}
-          </select>
+          {draftType === "Bundle" ? (
+            <div className="sm:col-span-2 rounded-[10px] border border-[#E3E3E3] bg-[#F6F6F6] p-3 flex flex-col gap-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[12.5px] font-semibold text-[#141414]">Productos incluidos en el bundle</p>
+                <div className="flex items-center gap-2">
+                  <label className="text-[12px] text-[#565656]" htmlFor="bundle-pct">% de descuento</label>
+                  <input
+                    id="bundle-pct"
+                    type="number"
+                    min="0"
+                    max="90"
+                    value={draftDiscountPct}
+                    onChange={(e) => setDraftDiscountPct(e.target.value)}
+                    className="w-20 min-h-[34px] px-2.5 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px] font-semibold tabular-nums"
+                  />
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {products.map((p) => {
+                  const selected = draftBundleIds.includes(p.id);
+                  return (
+                    <label
+                      key={p.id}
+                      className={`inline-flex items-center gap-2 px-2.5 py-1.5 rounded-[8px] border text-[12px] cursor-pointer ${
+                        selected ? "bg-[#141414] text-white border-[#141414]" : "bg-white text-[#141414] border-[#E3E3E3]"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selected}
+                        onChange={(e) =>
+                          setDraftBundleIds((prev) =>
+                            e.target.checked ? [...prev, p.id] : prev.filter((id) => id !== p.id)
+                          )
+                        }
+                        className="accent-white"
+                      />
+                      <span>{p.name}</span>
+                      <span className="opacity-75 tabular-nums">{formatCOP(p.priceCOP)}</span>
+                    </label>
+                  );
+                })}
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-[13px] pt-1 border-t border-[#E3E3E3]">
+                <span className="text-[#565656]">Total del pack:</span>
+                <strong className="text-[#141414] tabular-nums">{formatCOP(bundleFinalCOP)}</strong>
+                {clampedPct > 0 && bundleSumCOP > 0 && (
+                  <>
+                    <span className="text-[#565656] line-through tabular-nums">{formatCOP(bundleSumCOP)}</span>
+                    <span className="px-1.5 py-0.5 rounded bg-[#141414] text-white text-[11px] font-bold">-{clampedPct}%</span>
+                  </>
+                )}
+              </div>
+            </div>
+          ) : (
+            <>
+              <input
+                type="number"
+                min="0"
+                value={draftPrice}
+                onChange={(e) => setDraftPrice(e.target.value)}
+                placeholder="Precio (COP)"
+                className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px] tabular-nums"
+              />
+              <select
+                value={draftProductId}
+                onChange={(e) => setDraftProductId(e.target.value)}
+                className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]"
+              >
+                {products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({formatCOP(p.priceCOP)})
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
           <input
             value={draftDesc}
             onChange={(e) => setDraftDesc(e.target.value)}
@@ -200,7 +275,13 @@ export function OffersPage() {
           const isOpen = openRuleId === r.id;
           const linked = products.find((p) => p.id === r.productId);
           const thumb = r.image || linked?.image || "/images/product-basic.png";
-          return (
+          const bundleSumCOP = products
+    .filter((p) => draftBundleIds.includes(p.id))
+    .reduce((acc, p) => acc + p.priceCOP, 0);
+  const clampedPct = Math.max(0, Math.min(90, Number(draftDiscountPct) || 0));
+  const bundleFinalCOP = Math.round(bundleSumCOP * (1 - clampedPct / 100));
+
+  return (
             <div key={r.id} className="p-4 flex flex-col gap-3">
               <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3 min-w-0">
@@ -216,9 +297,19 @@ export function OffersPage() {
                     className="w-11 h-11 rounded-[8px] object-cover border border-[#E3E3E3] bg-[#F6F6F6] shrink-0"
                   />
                   <div className="min-w-0">
-                    <p className="text-[14px] font-semibold truncate">{r.name}</p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="text-[14px] font-semibold truncate">{r.name}</p>
+                      {r.discountPct ? (
+                        <span className="px-1.5 py-[1px] rounded bg-[#141414] text-white text-[10.5px] font-bold">
+                          -{r.discountPct}%
+                        </span>
+                      ) : null}
+                    </div>
                     <p className="text-[13px] text-[#565656] truncate">
                       {r.desc} · <strong className="text-[#141414] tabular-nums">{formatCOP(r.priceCOP)}</strong>
+                      {r.compareAtCOP && r.compareAtCOP > r.priceCOP ? (
+                        <span className="ml-1.5 text-[#565656] line-through tabular-nums">{formatCOP(r.compareAtCOP)}</span>
+                      ) : null}
                     </p>
                   </div>
                 </div>
