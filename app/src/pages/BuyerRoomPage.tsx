@@ -1195,33 +1195,56 @@ export function BuyerRoomPage() {
                               </div>
                             </div>
                           </div>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (slide.isPack) {
-                                setUpgradedToPremium(true);
-                                setAddedCap(true);
-                                setBundleApplied(true);
-                                setCartCount(qty + 1);
-                                showToast("Pack agregado al carrito");
-                                setSheet("cart");
-                                return;
-                              }
-                              const p = products.find((item) => item.id === slide.productId);
-                              if (!p) return;
-                              setSelectedProductId(p.id);
-                              setSelectedColor(p.colors?.[0] ?? "Blanco");
-                              setSelectedSize(p.variants?.[0]?.size ?? "M");
-                              setQty(1);
-                              showToast(`Seleccionaste: ${p.name}`);
-                              setSheet("size");
-                            }}
-                            className="min-h-[36px] min-w-[72px] px-3.5 text-[12px] font-semibold text-white shrink-0 whitespace-nowrap"
-                            style={{ backgroundColor: ctaBg, color: ctaText, borderRadius: "9999px" }}
-                          >
-                            Elegir
-                          </button>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (slide.isPack) {
+                                  setUpgradedToPremium(true);
+                                  setAddedCap(true);
+                                  setBundleApplied(true);
+                                }
+                                setCartCount((c) => {
+                                  const next = c + 1;
+                                  showToast(`+1 ${slide.isPack ? "Pack 3 prendas" : slide.name} · Carrito: ${next}`);
+                                  return next;
+                                });
+                              }}
+                              aria-label={`Agregar ${slide.isPack ? "Pack 3 prendas" : slide.name} al carrito`}
+                              title="Agregar rápido sin salir"
+                              className="w-[34px] h-[34px] rounded-full border border-[#141414] bg-white text-[#141414] text-[17px] font-semibold inline-flex items-center justify-center hover:bg-[#EBEBEB]"
+                            >
+                              +
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (slide.isPack) {
+                                  setUpgradedToPremium(true);
+                                  setAddedCap(true);
+                                  setBundleApplied(true);
+                                  setCartCount((c) => c + 1);
+                                  showToast("Pack agregado al carrito");
+                                  setSheet("cart");
+                                  return;
+                                }
+                                const p = products.find((item) => item.id === slide.productId);
+                                if (!p) return;
+                                setSelectedProductId(p.id);
+                                setSelectedColor(p.colors?.[0] ?? "Blanco");
+                                setSelectedSize(p.variants?.[0]?.size ?? "M");
+                                setQty(1);
+                                showToast(`Seleccionaste: ${p.name}`);
+                                setSheet("size");
+                              }}
+                              className="min-h-[34px] min-w-[66px] px-3 text-[12px] font-semibold text-white shrink-0 whitespace-nowrap"
+                              style={{ backgroundColor: ctaBg, color: ctaText, borderRadius: "9999px" }}
+                            >
+                              Elegir
+                            </button>
+                          </div>
                         </div>
                       ))}
                   </div>
