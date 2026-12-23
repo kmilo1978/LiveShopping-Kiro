@@ -1,6 +1,12 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
 
 ## 2026-12-23 — Pulido final de Bundles, Banners, Composio y Sala pública
+- **`853d259`** — `Onboarding`: validación obligatoria por paso (tienda, pagos, envíos, evento, productos y compra de prueba).
+- **`8d7449c`** — `Onboarding`: simulador en vivo fiel a la sala real (likes, corazón interactivo, iconos topbar, `PROMO 2:50`, chat, barra de comentario y lista de productos).
+- **`e717c26`** — `Onboarding`: simulación con prenda propia subida, logo, fondo de tarjeta, color y texto del CTA.
+- **`2eb5b8a`** — `Onboarding`: agregado **Simulador en vivo** interactivo a la derecha del asistente.
+- **`567f842`** — `Onboarding`: asistente guiado de **7 pasos** (`/onboarding`, modos `Demo guiado` / `Configuración real`) con QR real y tarjeta **`Completa la configuración de tu tienda`** en `/inicio`.
+- **`d34d716`** — `docs`: cierre intermedio de cambios del día.
 - **`d58f668`** — `Sala pública`: estado visual activo y aviso toast en botones de **Comentarios** y **Sonido**.
 - **`8e77259`** — `Configuración → Banners` y `Sala pública`: personalizar color, letra, texto y estilo (`Cuadrado / Redondeado / Píldora`) del botón **CTA** de las tarjetas de producto.
 - **`b15278c`** — `Configuración → IA y MCP`: nuevo **Conector a Composio** (`API Key`, `Entity ID`, toolkits) y `COMPOSIO_API_KEY` en `.env.example`.
