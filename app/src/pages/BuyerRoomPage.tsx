@@ -862,15 +862,17 @@ export function BuyerRoomPage() {
 
           {/* Acceso rápido a Lista de productos + Carrusel retráctil */}
           <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between gap-2 px-0.5">
-              <button
-                type="button"
-                onClick={() => setSheet("catalog")}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#141414]/75 backdrop-blur-sm border border-white/20 text-white text-[11px] font-medium hover:bg-[#141414]"
-                style={{ color: "#FFFFFF" }}
-              >
-                <List className="w-3.5 h-3.5" /> Lista de productos ({products.length})
-              </button>
+            <div className={`flex items-center gap-2 px-0.5 ${carouselOpen ? "justify-between" : "justify-end"}`}>
+              {carouselOpen && (
+                <button
+                  type="button"
+                  onClick={() => setSheet("catalog")}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#141414]/75 backdrop-blur-sm border border-white/20 text-white text-[11px] font-medium hover:bg-[#141414]"
+                  style={{ color: "#FFFFFF" }}
+                >
+                  <List className="w-3.5 h-3.5" /> Lista de productos ({products.length})
+                </button>
+              )}
               <div className="flex items-center gap-1.5">
                 {carouselOpen && (
                   <span
