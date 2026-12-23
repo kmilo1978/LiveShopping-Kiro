@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ShoppingBag, Volume2, VolumeX, MessageCircle, ArrowUp, Share2, X, CheckCircle2, Sparkles, Clock, ShieldCheck, Heart, Users, Instagram, Facebook, Youtube, Mail, MapPin } from "lucide-react";
+import { ShoppingBag, Volume2, VolumeX, MessageCircle, ArrowUp, Share2, X, CheckCircle2, Sparkles, Clock, ShieldCheck, Heart, Users, Instagram, Facebook, Youtube, Mail, MapPin, Maximize2, Minimize2, List, Search } from "lucide-react";
 import { formatCOP, type Product } from "../data/store";
 import { useStore } from "../data/StoreContext";
 
@@ -56,7 +56,7 @@ function getSmartAiReply(question: string, storeName: string): string {
   return `¡Gracias por escribirnos! En ${storeName} estamos en vivo: toca Comprar abajo para ver tallas, colores y disponibilidad.`;
 }
 
-type Sheet = "none" | "size" | "cart" | "datos" | "pago" | "resultado";
+type Sheet = "none" | "catalog" | "size" | "cart" | "datos" | "pago" | "resultado";
 type PayMethod = "card" | "bank_transfer" | "key" | "addi_demo";
 type PayOutcome = "approved" | "pending" | "declined";
 
@@ -226,23 +226,37 @@ export function BuyerRoomPage() {
   const [liked, setLiked] = useState(false);
   const [hearts, setHearts] = useState<Array<{ id: number; color: string; drift: number; size: number; tilt: number }>>([]);
 
-  function spawnHeart() {
-    const palette = ["#EF4444", "#F43F5E", "#FB7185", "#E11D48", "#FFFFFF"];
-    const id = Date.now() + Math.random();
-    const color = palette[Math.floor(Math.random() * palette.length)];
-    const drift = Math.round((Math.random() - 0.5) * 48);
-    const size = 18 + Math.round(Math.random() * 8);
-    const tilt = Math.round((Math.random() - 0.5) * 26);
-    setHearts((prev) => [...prev.slice(-10), { id, color, drift, size, tilt }]);
-    setTimeout(() => setHearts((prev) => prev.filter((h) => h.id !== id)), 2150);
+  const videoBoxRef = useRef<HTMLDivElement | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [catalogQuery, setCatalogQuery] = useState("");
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => document.removeEventListener("fullscreenchange", onFsChange);
+  }, []);
+  function toggleFullscreen() {
+    const el = videoBoxRef.current;
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else if (el?.requestFullscreen) {
+      el.requestFullscreen().catch(() => setIsFullscreen((v) => !v));
+    } else {
+      setIsFullscreen((v) => !v);
+    }
   }
 
-  // Simular corazones flotantes y "Me gusta" entrando durante el demo
+  function spawnHeart() {
+    const id = Date.now() + Math.random();
+    setHearts((prev) => [...prev.slice(-8), { id, color: "#EF4444", drift: 0, size: 22, tilt: 0 }]);
+    setTimeout(() => setHearts((prev) => prev.filter((h) => h.id !== id)), 2250);
+  }
+
+  // Simular corazones rojos saliendo en columna vertical durante el demo
   useEffect(() => {
     const t = setInterval(() => {
       spawnHeart();
       setLikes((n) => n + 1);
-    }, 1800);
+    }, 950);
     return () => clearInterval(t);
   }, []);
   const [toast, setToast] = useState<string>("");
@@ -488,7 +502,14 @@ export function BuyerRoomPage() {
         </button>
       </aside>
       {/* Columna central / izquierda: Sala vertical adaptable a cualquier pantalla */}
-      <div className="relative w-full sm:max-w-[430px] lg:max-w-[440px] mx-auto lg:mx-0 h-[100dvh] sm:h-[min(844px,calc(100dvh-2rem))] lg:h-[min(780px,calc(100dvh-3rem))] bg-[#141414] overflow-hidden sm:rounded-[24px] lg:rounded-[16px] lg:border lg:border-[#E3E3E3] sm:shadow-2xl lg:shadow-sm flex flex-col justify-between shrink-0">
+      <div
+        ref={videoBoxRef}
+        className={`relative bg-[#141414] overflow-hidden flex flex-col justify-between shrink-0 ${
+          isFullscreen
+            ? "fixed inset-0 z-50 w-screen h-[100dvh] rounded-none border-0"
+            : "w-full sm:max-w-[430px] lg:max-w-[440px] mx-auto lg:mx-0 h-[100dvh] sm:h-[min(844px,calc(100dvh-2rem))] lg:h-[min(780px,calc(100dvh-3rem))] sm:rounded-[24px] lg:rounded-[16px] lg:border lg:border-[#E3E3E3] sm:shadow-2xl lg:shadow-sm"
+        }`}
+      >
         {/* Video / escenario vertical */}
         <img
           src="/images/live-stage.png"
@@ -537,6 +558,16 @@ export function BuyerRoomPage() {
               style={{ color: "#FFFFFF" }}
             >
               {muted ? <VolumeX className="w-4 h-4 sm:w-5 sm:h-5" /> : <Volume2 className="w-4 h-4 sm:w-5 sm:h-5" />}
+            </button>
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              aria-label={isFullscreen ? "Salir de pantalla completa" : "Agrandar pantalla"}
+              title={isFullscreen ? "Salir de pantalla completa" : "Agrandar pantalla"}
+              className="w-[34px] h-[34px] sm:w-[40px] sm:h-[40px] rounded-full bg-[#141414]/70 backdrop-blur-sm text-white inline-flex items-center justify-center"
+              style={{ color: "#FFFFFF" }}
+            >
+              {isFullscreen ? <Minimize2 className="w-4 h-4 sm:w-5 sm:h-5" /> : <Maximize2 className="w-4 h-4 sm:w-5 sm:h-5" />}
             </button>
             <button
               type="button"
@@ -644,19 +675,17 @@ export function BuyerRoomPage() {
                   </button>
                 </div>
               )}
-              {/* Botón de corazón con animación flotante */}
-              <div className="pointer-events-none absolute right-1 bottom-[98px] w-14 h-44 overflow-visible" aria-hidden="true">
+              {/* Botón de corazón con columna vertical roja flotante */}
+              <div className="pointer-events-none absolute right-[9px] bottom-[102px] w-7 h-40 overflow-hidden" aria-hidden="true">
                 {hearts.map((h) => (
                   <Heart
                     key={h.id}
-                    className="absolute bottom-0 right-3 animate-float-heart"
+                    className="absolute bottom-0 left-1/2 -translate-x-1/2 animate-float-heart"
                     style={{
-                      width: `${h.size}px`,
-                      height: `${h.size}px`,
-                      fill: h.color,
-                      color: h.color,
-                      ["--drift" as string]: `${h.drift}px`,
-                      ["--tilt" as string]: `${h.tilt}deg`,
+                      width: "22px",
+                      height: "22px",
+                      fill: "#EF4444",
+                      color: "#EF4444",
                     }}
                   />
                 ))}
@@ -758,30 +787,37 @@ export function BuyerRoomPage() {
             </div>
           )}
 
-          {/* Tarjeta carrusel completo de producto (B1) */}
-          <div
-            className="overflow-hidden rounded-[12px] bg-white border border-[#E3E3E3] shadow-sm"
-            onMouseEnter={() => setCarouselPaused(true)}
-            onMouseLeave={() => setCarouselPaused(false)}
-          >
+          {/* Acceso rápido a Lista de productos + Carrusel deslizable con peek horizontal */}
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between px-0.5">
+              <button
+                type="button"
+                onClick={() => setSheet("catalog")}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#141414]/75 backdrop-blur-sm border border-white/20 text-white text-[11px] font-medium hover:bg-[#141414]"
+                style={{ color: "#FFFFFF" }}
+              >
+                <List className="w-3.5 h-3.5" /> Lista de productos ({products.length})
+              </button>
+            </div>
             <div
-              className="flex transition-transform duration-500 ease-out"
-              style={{ transform: `translateX(-${(thumbIdx % carouselSlides.length) * 100}%)` }}
+              className="flex gap-2.5 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-0.5"
+              onMouseEnter={() => setCarouselPaused(true)}
+              onMouseLeave={() => setCarouselPaused(false)}
             >
               {carouselSlides.map((slide) => (
                 <article
                   key={slide.key}
-                  className="w-full shrink-0 p-3 pb-2 flex items-center justify-between gap-3"
+                  className={`${carouselSlides.length > 1 ? "w-[86%]" : "w-full"} shrink-0 snap-start bg-white border border-[#E3E3E3] rounded-[12px] p-2.5 flex items-center justify-between gap-2.5 shadow-sm`}
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
                     <img
                       src={slide.image}
                       alt={slide.name}
-                      className="w-14 h-14 rounded-[8px] object-cover border border-[#E3E3E3] shrink-0 bg-[#F6F6F6]"
+                      className="w-12 h-12 rounded-[8px] object-cover border border-[#E3E3E3] shrink-0 bg-[#F6F6F6]"
                     />
                     <div className="min-w-0">
-                      <p className="text-[14px] font-medium text-[#141414] truncate">{slide.name}</p>
-                      <p className="text-[14px] font-semibold text-[#141414] tabular-nums">{formatCOP(slide.priceCOP)}</p>
+                      <p className="text-[13px] font-medium text-[#141414] truncate">{slide.name}</p>
+                      <p className="text-[13px] font-semibold text-[#141414] tabular-nums">{formatCOP(slide.priceCOP)}</p>
                     </div>
                   </div>
                   <button
@@ -796,31 +832,14 @@ export function BuyerRoomPage() {
                       }
                       setSheet("size");
                     }}
-                    className="min-h-[42px] px-4 text-white text-[14px] font-medium shrink-0"
+                    className="min-h-[36px] px-3 text-white text-[12.5px] font-medium shrink-0 whitespace-nowrap"
                     style={{ backgroundColor: ctaBg, color: "#FFFFFF", borderRadius: ctaRadius }}
                   >
-                    {livePrefs.buyButtonText || "Comprar"}
+                    {livePrefs.buyButtonText || "Ver más"}
                   </button>
                 </article>
               ))}
             </div>
-            {carouselSlides.length > 1 && (
-              <div className="flex items-center justify-center gap-1.5 pb-2" role="tablist" aria-label="Productos en carrusel">
-                {carouselSlides.map((s, i) => (
-                  <button
-                    key={s.key}
-                    type="button"
-                    role="tab"
-                    aria-selected={i === thumbIdx % carouselSlides.length}
-                    aria-label={`Ver ${s.name}`}
-                    onClick={() => setThumbIdx(i)}
-                    className={`h-1.5 rounded-full transition-all ${
-                      i === thumbIdx % carouselSlides.length ? "w-4 bg-[#141414]" : "w-1.5 bg-[#141414]/25"
-                    }`}
-                  />
-                ))}
-              </div>
-            )}
           </div>
         </div>
 
@@ -844,6 +863,7 @@ export function BuyerRoomPage() {
           >
               <div className="flex items-center justify-between">
                 <h2 className="text-[18px] font-semibold text-[#141414]">
+                  {sheet === "catalog" && "Lista de productos"}
                   {sheet === "size" && "Elige tu talla"}
                   {sheet === "cart" && "1. Tu carrito"}
                   {sheet === "datos" && "2. Tus datos"}
@@ -872,6 +892,54 @@ export function BuyerRoomPage() {
                   <p className="text-[11px] font-medium text-[#565656] bg-[#F6F6F6] border border-[#E3E3E3] rounded-[6px] px-2.5 py-1 text-center">
                     Demo · No se harán cobros reales
                   </p>
+                </div>
+              )}
+
+              {/* Lista desplegable y buscable de productos */}
+              {sheet === "catalog" && (
+                <div className="flex flex-col gap-3">
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-[#565656] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      value={catalogQuery}
+                      onChange={(e) => setCatalogQuery(e.target.value)}
+                      placeholder="Buscar producto..."
+                      className="w-full min-h-[40px] pl-9 pr-3 rounded-[10px] border border-[#E3E3E3] text-[13.5px] bg-[#F6F6F6]"
+                    />
+                  </div>
+                  <div className="divide-y divide-[#E3E3E3] max-h-[58dvh] overflow-y-auto no-scrollbar pr-0.5">
+                    {products
+                      .filter((p) => p.name.toLowerCase().includes(catalogQuery.trim().toLowerCase()))
+                      .map((p) => (
+                        <div key={p.id} className="flex items-center justify-between gap-3 py-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <img
+                              src={p.image}
+                              alt={p.name}
+                              className="w-14 h-14 rounded-[10px] object-cover border border-[#E3E3E3] bg-[#F6F6F6] shrink-0"
+                            />
+                            <div className="min-w-0">
+                              <p className="text-[13.5px] font-medium text-[#141414] truncate">{p.name}</p>
+                              <p className="text-[14px] font-semibold text-[#141414] tabular-nums mt-0.5">{formatCOP(p.priceCOP)}</p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedProductId(p.id);
+                              setSelectedColor(p.colors?.[0] ?? "Blanco");
+                              setSelectedSize(p.variants?.[0]?.size ?? "M");
+                              setQty(1);
+                              setSheet("size");
+                            }}
+                            className="min-h-[34px] px-3.5 text-[11.5px] font-semibold uppercase tracking-wide text-white shrink-0 whitespace-nowrap"
+                            style={{ backgroundColor: ctaBg, color: "#FFFFFF", borderRadius: "9999px" }}
+                          >
+                            Ver más
+                          </button>
+                        </div>
+                      ))}
+                  </div>
                 </div>
               )}
 

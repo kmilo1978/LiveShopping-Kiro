@@ -2062,6 +2062,42 @@ export function SettingsPage() {
             </div>
           </div>
         </div>
+
+        {/* Canales y catálogos externos: Shopify y MercadoLibre */}
+        <div className="pt-4 mt-2 border-t border-[#E3E3E3] flex flex-col gap-3">
+          <div>
+            <h3 className="text-[15px] font-semibold text-[#141414]">Canales externos · Shopify y MercadoLibre</h3>
+            <p className="text-[12.5px] text-[#565656]">Sincroniza catálogo, inventario y pedidos cuando activemos el backend.</p>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div className="p-3.5 rounded-[10px] border border-[#E3E3E3] bg-[#F6F6F6] flex flex-col gap-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[14px] font-semibold text-[#141414]">Shopify</p>
+                <span className="px-2 py-0.5 rounded-full bg-white border border-[#E3E3E3] text-[11px] font-medium">Pendiente backend</span>
+              </div>
+              <input placeholder="tutienda.myshopify.com" className="min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]" />
+              <input type="password" placeholder="Admin API Access Token" className="min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]" />
+              <div className="flex flex-col gap-1.5 text-[12px] text-[#565656]">
+                <label className="inline-flex items-center gap-2"><input type="checkbox" defaultChecked className="w-3.5 h-3.5 accent-[#141414]" /> Sincronizar productos</label>
+                <label className="inline-flex items-center gap-2"><input type="checkbox" defaultChecked className="w-3.5 h-3.5 accent-[#141414]" /> Descontar inventario</label>
+                <label className="inline-flex items-center gap-2"><input type="checkbox" className="w-3.5 h-3.5 accent-[#141414]" /> Enviar pedidos a Shopify</label>
+              </div>
+            </div>
+            <div className="p-3.5 rounded-[10px] border border-[#E3E3E3] bg-[#F6F6F6] flex flex-col gap-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[14px] font-semibold text-[#141414]">MercadoLibre</p>
+                <span className="px-2 py-0.5 rounded-full bg-white border border-[#E3E3E3] text-[11px] font-medium">Pendiente backend</span>
+              </div>
+              <input placeholder="Seller ID / App ID" className="min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]" />
+              <input type="password" placeholder="Access Token / Secret" className="min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]" />
+              <div className="flex flex-col gap-1.5 text-[12px] text-[#565656]">
+                <label className="inline-flex items-center gap-2"><input type="checkbox" defaultChecked className="w-3.5 h-3.5 accent-[#141414]" /> Importar publicaciones</label>
+                <label className="inline-flex items-center gap-2"><input type="checkbox" defaultChecked className="w-3.5 h-3.5 accent-[#141414]" /> Sincronizar stock en tiempo real</label>
+                <label className="inline-flex items-center gap-2"><input type="checkbox" className="w-3.5 h-3.5 accent-[#141414]" /> Traer pedidos aprobados</label>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Cupones */}
