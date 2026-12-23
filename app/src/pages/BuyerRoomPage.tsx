@@ -241,6 +241,7 @@ export function BuyerRoomPage() {
 
   const videoBoxRef = useRef<HTMLDivElement | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [previewDevice, setPreviewDevice] = useState<"desktop" | "mobile">("desktop");
   const [catalogQuery, setCatalogQuery] = useState("");
   function toggleFullscreen() {
     const el = videoBoxRef.current;
@@ -588,6 +589,26 @@ export function BuyerRoomPage() {
         >
           <Share2 className="w-3.5 h-3.5" /> Copiar enlace
         </button>
+        <div className="inline-flex self-start p-1 rounded-[8px] bg-[#EBEBEB] text-[12px] font-medium">
+          <button
+            type="button"
+            onClick={() => setPreviewDevice("desktop")}
+            className={`px-3 py-1 rounded-[6px] transition-colors ${
+              previewDevice === "desktop" ? "bg-white text-[#141414] font-semibold shadow-sm" : "text-[#565656]"
+            }`}
+          >
+            Escritorio
+          </button>
+          <button
+            type="button"
+            onClick={() => setPreviewDevice("mobile")}
+            className={`px-3 py-1 rounded-[6px] transition-colors ${
+              previewDevice === "mobile" ? "bg-white text-[#141414] font-semibold shadow-sm" : "text-[#565656]"
+            }`}
+          >
+            Móvil (mockup)
+          </button>
+        </div>
       </aside>
       {/* Columna central / izquierda: Sala vertical adaptable a cualquier pantalla */}
       <div
@@ -595,9 +616,17 @@ export function BuyerRoomPage() {
         className={`bg-[#141414] overflow-hidden flex flex-col justify-between shrink-0 transition-all duration-200 ${
           isFullscreen
             ? "fixed inset-0 z-50 w-screen h-[100dvh] rounded-none border-0"
+            : previewDevice === "mobile"
+            ? "relative w-[390px] max-w-[92vw] mx-auto h-[min(812px,calc(100dvh-2.5rem))] rounded-[42px] border-[10px] border-[#141414] shadow-2xl"
             : "relative w-full sm:max-w-[430px] lg:max-w-[440px] mx-auto lg:mx-0 h-[100dvh] sm:h-[min(844px,calc(100dvh-2rem))] lg:h-[min(780px,calc(100dvh-3rem))] sm:rounded-[24px] lg:rounded-[16px] lg:border lg:border-[#E3E3E3] sm:shadow-2xl lg:shadow-sm"
         }`}
       >
+        {previewDevice === "mobile" && !isFullscreen && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 w-[92px] h-[22px] rounded-full bg-[#141414] z-30"
+          />
+        )}
         {/* Video / escenario vertical */}
         <video
           src="/videos/demo-live.mp4"
