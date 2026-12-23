@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Trash2, Pencil, Plus } from "lucide-react";
+import { Trash2, Pencil, Plus, Copy } from "lucide-react";
 import { useStore } from "../data/StoreContext";
 import { formatCOP } from "../data/store";
 
 interface OfferRule {
   id: string;
+  type?: "Upsell" | "Order bump" | "Bundle" | "Poscompra";
   name: string;
   desc: string;
   priceCOP: number;
@@ -26,6 +27,7 @@ export function OffersPage() {
   const [newPct, setNewPct] = useState("10");
   const [openRuleId, setOpenRuleId] = useState<string | null>(null);
   const [showNewForm, setShowNewForm] = useState(false);
+  const [draftType, setDraftType] = useState<NonNullable<OfferRule["type"]>>("Upsell");
   const [draftName, setDraftName] = useState("");
   const [draftDesc, setDraftDesc] = useState("");
   const [draftPrice, setDraftPrice] = useState("29900");
@@ -83,6 +85,7 @@ export function OffersPage() {
               ...prev,
               {
                 id,
+                type: draftType,
                 name: draftName.trim(),
                 desc: draftDesc.trim() || "Oferta personalizada.",
                 priceCOP: Math.max(0, Number(draftPrice) || 0),
@@ -97,6 +100,16 @@ export function OffersPage() {
           }}
           className="bg-white border border-[#E3E3E3] rounded-[12px] p-4 grid sm:grid-cols-2 gap-3"
         >
+          <select
+            value={draftType}
+            onChange={(e) => setDraftType(e.target.value as NonNullable<OfferRule["type"]>)}
+            className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]"
+          >
+            <option value="Upsell">Upsell (Mejora tu compra)</option>
+            <option value="Order bump">Order bump (Completa tu compra)</option>
+            <option value="Bundle">Bundle (Pack ahorro)</option>
+            <option value="Poscompra">Upsell poscompra</option>
+          </select>
           <input
             value={draftName}
             onChange={(e) => setDraftName(e.target.value)}
@@ -175,6 +188,20 @@ export function OffersPage() {
                   </div>
                 </label>
                 <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setRules((prev) => [
+                        ...prev,
+                        { ...r, id: "offer-" + Date.now(), name: `${r.name} (Copia)`, active: false },
+                      ])
+                    }
+                    aria-label={`Duplicar ${r.name}`}
+                    title="Duplicar oferta"
+                    className="w-[36px] h-[36px] rounded-[8px] border border-[#E3E3E3] bg-white inline-flex items-center justify-center hover:bg-[#EBEBEB]"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                  </button>
                   <button
                     type="button"
                     onClick={() => setOpenRuleId(isOpen ? null : r.id)}
@@ -262,6 +289,21 @@ export function OffersPage() {
                         Usar foto del producto
                       </button>
                     )}
+                  </div>
+                  {/* Vista previa realista del carrito (sin preselección) */}
+                  <div className="sm:col-span-2 p-3 rounded-[10px] border border-[#E3E3E3] bg-[#F6F6F6] flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <img src={thumb} alt={r.name} className="w-10 h-10 rounded-[6px] object-cover border border-[#E3E3E3] bg-white shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-[10.5px] font-semibold uppercase tracking-wide text-[#565656]">
+                          {r.type === "Order bump" ? "Completa tu compra" : "Mejora tu compra"} · Vista previa
+                        </p>
+                        <p className="text-[13px] font-semibold truncate">{r.name} · <span className="tabular-nums">{formatCOP(r.priceCOP)}</span></p>
+                      </div>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-[7px] border border-[#141414] bg-white text-[11.5px] font-medium shrink-0">
+                      Agregar
+                    </span>
                   </div>
                 </div>
               )}
