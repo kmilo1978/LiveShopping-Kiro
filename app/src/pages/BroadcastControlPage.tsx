@@ -161,140 +161,158 @@ export function BroadcastControlPage() {
         </div>
       </div>
 
-      {/* 3 áreas compactas que caben en una pantalla de escritorio 1440×900 */}
-      <div className={`grid gap-4 items-start ${panelOpen ? "lg:grid-cols-[260px_1fr_330px]" : "lg:grid-cols-[280px_1fr]"}`}>
-        {/* Área 1: Video + reproducción + línea de tiempo compacta */}
-        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-3 flex flex-col gap-3">
-          <div className="bg-[#141414] rounded-[10px] overflow-hidden relative aspect-[9/13] max-h-[350px] mx-auto w-full">
-            <img src="/images/live-stage.png" alt="Monitor de emisión" className="w-full h-full object-cover object-top" />
-            <div className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-[6px] bg-[#DC2626] text-white text-[10.5px] font-bold tracking-wide">
-              LIVE
-            </div>
-            <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-[6px] bg-[#141414]/80 text-white text-[11px] font-medium tabular-nums">
-              {fmtSec(currentSec)} / 01:30
-            </div>
-            {showTp && (
-              <div
-                aria-label="Vista previa del teleprompter (solo visible para el presentador)"
-                className="absolute inset-x-0 top-1/2 -translate-y-1/2 bg-black/75 px-3 py-3 flex flex-col gap-2 z-20"
-              >
+      {/* Escenario principal amplio (Video + Teleprompter protagonista) y panel lateral */}
+      <div className={`grid gap-4 items-start ${panelOpen ? "lg:grid-cols-[1fr_350px]" : "lg:grid-cols-1"}`}>
+        {/* Columna izquierda: Monitor grande + controles + línea de tiempo */}
+        <div className="flex flex-col gap-4 min-w-0">
+          <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4 flex flex-col gap-3">
+            <div className="bg-[#141414] rounded-[10px] overflow-hidden relative aspect-[16/9] max-h-[460px] w-full">
+              <img src="/images/live-stage.png" alt="Monitor de emisión" className="w-full h-full object-cover object-top" />
+              <div className="absolute top-3 left-3 px-2.5 py-1 rounded-[6px] bg-[#DC2626] text-white text-[11px] font-bold tracking-wide">
+                LIVE
+              </div>
+              <div className="absolute top-3 right-3 px-2.5 py-1 rounded-[6px] bg-[#141414]/80 text-white text-[12px] font-medium tabular-nums">
+                {fmtSec(currentSec)} / 01:30
+              </div>
+              {showTp && (
                 <div
-                  className="flex items-center select-none pointer-events-none"
+                  aria-label="Vista previa del teleprompter (solo visible para el presentador)"
+                  className="absolute inset-x-0 top-1/2 -translate-y-1/2 bg-black/70 px-6 py-4 flex items-center select-none pointer-events-none z-10"
                   style={{
                     WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, black 22%, black 78%, transparent 100%)",
                     maskImage: "linear-gradient(to bottom, transparent 0%, black 22%, black 78%, transparent 100%)",
                   }}
                 >
-                  <span className="text-white text-[13px] leading-none shrink-0 mr-1.5">▸</span>
-                  <div className="overflow-hidden max-h-[155px] flex-1">
+                  <span className="text-white text-[18px] leading-none shrink-0 mr-3">▸</span>
+                  <div className="overflow-hidden max-h-[190px] flex-1">
                     <p
                       className={`text-white text-center leading-snug whitespace-pre-line transition-transform duration-500 ease-linear ${tpBold ? "font-semibold" : "font-normal"} ${tpItalic ? "italic" : ""} ${tpUnderline ? "underline" : ""} ${tpStrike ? "line-through" : ""}`}
                       style={{
-                        fontSize: `${tpSize}px`,
+                        fontSize: `${Math.max(tpSize, 20)}px`,
                         transform: `translateY(-${tpScrollOffset}px)`,
                       }}
                     >
                       {script}
                     </p>
                   </div>
-                  <span className="text-white text-[13px] leading-none shrink-0 ml-1.5">◂</span>
+                  <span className="text-white text-[18px] leading-none shrink-0 ml-3">◂</span>
                 </div>
-                <div className="flex flex-wrap items-center justify-center gap-1 pt-1 border-t border-white/15">
+              )}
+              {promoQr.enabled && (
+                <div className="absolute right-3 bottom-3 w-[164px] rounded-[10px] bg-[#141414] border border-white/25 text-white p-2.5 shadow-xl z-20">
                   <button
                     type="button"
-                    onClick={() => setTpPlaying((v) => !v)}
-                    className="px-2 py-0.5 rounded bg-white text-[#141414] text-[10.5px] font-semibold"
-                    title={tpPlaying ? "Pausar texto" : "Desplazar texto"}
+                    onClick={() => updatePromoQr({ enabled: false })}
+                    aria-label="Cerrar pop-up promo"
+                    className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-white text-[#141414] text-[11px] font-bold flex items-center justify-center shadow"
                   >
-                    {tpPlaying ? "Parar" : "Leer"}
+                    ×
                   </button>
-                  <button type="button" onClick={() => setTpSize((s) => Math.max(12, s - 2))} className="px-1.5 py-0.5 rounded bg-white/15 text-white text-[10.5px] hover:bg-white/25" title="Letra más pequeña">A−</button>
-                  <button type="button" onClick={() => setTpSize((s) => Math.min(34, s + 2))} className="px-1.5 py-0.5 rounded bg-white/15 text-white text-[10.5px] hover:bg-white/25" title="Letra más grande">A+</button>
-                  <button type="button" onClick={() => setTpSpeed((s) => Math.max(0.5, Number((s - 0.5).toFixed(1))))} className="px-1.5 py-0.5 rounded bg-white/15 text-white text-[10.5px] hover:bg-white/25" title="Más lento">−Vel</button>
-                  <span className="text-[10px] text-white/80 tabular-nums px-0.5">{tpSpeed}x</span>
-                  <button type="button" onClick={() => setTpSpeed((s) => Math.min(4, Number((s + 0.5).toFixed(1))))} className="px-1.5 py-0.5 rounded bg-white/15 text-white text-[10.5px] hover:bg-white/25" title="Más rápido">+Vel</button>
-                  <button type="button" onClick={() => setTpExpanded(true)} className="px-1.5 py-0.5 rounded bg-white/15 text-white text-[10.5px] hover:bg-white/25" title="Agrandar teleprompter">⤢</button>
-                </div>
-              </div>
-            )}
-            {promoQr.enabled && (
-              <div className="absolute right-2 bottom-14 w-[148px] rounded-[10px] bg-[#141414] border border-white/25 text-white p-2 shadow-xl z-10">
-                <button
-                  type="button"
-                  onClick={() => updatePromoQr({ enabled: false })}
-                  aria-label="Cerrar pop-up promo"
-                  className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-white text-[#141414] text-[11px] font-bold flex items-center justify-center shadow"
-                >
-                  ×
-                </button>
-                <p className="text-[8.5px] font-semibold tracking-wider uppercase text-center bg-white text-[#141414] rounded-full px-1.5 py-0.5 truncate">
-                  {promoQr.badge || "OFERTA"}
-                </p>
-                <p className="text-[16px] font-extrabold leading-tight text-center mt-1 tabular-nums truncate">
-                  {promoQr.title}
-                </p>
-                <p className="text-[9.5px] text-white/80 text-center truncate">{promoQr.subtitle}</p>
-                <div className="mt-1.5 grid grid-cols-2 gap-1.5 items-center">
-                  <img
-                    src={promoProduct.image}
-                    alt={promoProduct.name}
-                    className="w-full aspect-square rounded-[6px] object-cover bg-white"
-                  />
-                  <div className="bg-white rounded-[6px] p-1 flex flex-col items-center justify-center">
-                    <svg viewBox="0 0 21 21" className="w-full aspect-square text-[#141414]" aria-label="Código QR de la promo">
-                      <rect x="0" y="0" width="7" height="7" fill="currentColor" />
-                      <rect x="1" y="1" width="5" height="5" fill="#fff" />
-                      <rect x="2" y="2" width="3" height="3" fill="currentColor" />
-                      <rect x="14" y="0" width="7" height="7" fill="currentColor" />
-                      <rect x="15" y="1" width="5" height="5" fill="#fff" />
-                      <rect x="16" y="2" width="3" height="3" fill="currentColor" />
-                      <rect x="0" y="14" width="7" height="7" fill="currentColor" />
-                      <rect x="1" y="15" width="5" height="5" fill="#fff" />
-                      <rect x="2" y="16" width="3" height="3" fill="currentColor" />
-                      <rect x="9" y="1" width="2" height="2" fill="currentColor" />
-                      <rect x="11" y="4" width="2" height="2" fill="currentColor" />
-                      <rect x="9" y="8" width="3" height="3" fill="currentColor" />
-                      <rect x="14" y="9" width="2" height="2" fill="currentColor" />
-                      <rect x="18" y="11" width="3" height="2" fill="currentColor" />
-                      <rect x="9" y="14" width="2" height="3" fill="currentColor" />
-                      <rect x="13" y="15" width="3" height="2" fill="currentColor" />
-                      <rect x="17" y="17" width="4" height="4" fill="currentColor" />
-                    </svg>
-                    <span className="text-[6.5px] font-bold text-[#141414] leading-none mt-0.5">ESCANEA</span>
+                  <p className="text-[9px] font-semibold tracking-wider uppercase text-center bg-white text-[#141414] rounded-full px-2 py-0.5 truncate">
+                    {promoQr.badge || "OFERTA"}
+                  </p>
+                  <p className="text-[18px] font-extrabold leading-tight text-center mt-1 tabular-nums truncate">
+                    {promoQr.title}
+                  </p>
+                  <p className="text-[10px] text-white/80 text-center truncate">{promoQr.subtitle}</p>
+                  <div className="mt-2 grid grid-cols-2 gap-1.5 items-center">
+                    <img
+                      src={promoProduct.image}
+                      alt={promoProduct.name}
+                      className="w-full aspect-square rounded-[6px] object-cover bg-white"
+                    />
+                    <div className="bg-white rounded-[6px] p-1 flex flex-col items-center justify-center">
+                      <svg viewBox="0 0 21 21" className="w-full aspect-square text-[#141414]" aria-label="Código QR de la promo">
+                        <rect x="0" y="0" width="7" height="7" fill="currentColor" />
+                        <rect x="1" y="1" width="5" height="5" fill="#fff" />
+                        <rect x="2" y="2" width="3" height="3" fill="currentColor" />
+                        <rect x="14" y="0" width="7" height="7" fill="currentColor" />
+                        <rect x="15" y="1" width="5" height="5" fill="#fff" />
+                        <rect x="16" y="2" width="3" height="3" fill="currentColor" />
+                        <rect x="0" y="14" width="7" height="7" fill="currentColor" />
+                        <rect x="1" y="15" width="5" height="5" fill="#fff" />
+                        <rect x="2" y="16" width="3" height="3" fill="currentColor" />
+                        <rect x="9" y="1" width="2" height="2" fill="currentColor" />
+                        <rect x="11" y="4" width="2" height="2" fill="currentColor" />
+                        <rect x="9" y="8" width="3" height="3" fill="currentColor" />
+                        <rect x="14" y="9" width="2" height="2" fill="currentColor" />
+                        <rect x="18" y="11" width="3" height="2" fill="currentColor" />
+                        <rect x="9" y="14" width="2" height="3" fill="currentColor" />
+                        <rect x="13" y="15" width="3" height="2" fill="currentColor" />
+                        <rect x="17" y="17" width="4" height="4" fill="currentColor" />
+                      </svg>
+                      <span className="text-[7px] font-bold text-[#141414] leading-none mt-0.5">ESCANEA</span>
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={() => setPlaying((p) => !p)}
-              aria-label={playing ? "Pausar vista previa" : "Reproducir vista previa"}
-              className="absolute bottom-2.5 right-2.5 w-9 h-9 rounded-full bg-white text-[#141414] inline-flex items-center justify-center shadow"
-            >
-              {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-            </button>
-          </div>
-          <input
-            type="range"
-            min="0"
-            max="90"
-            value={currentSec}
-            onChange={(e) => setCurrentSec(Number(e.target.value))}
-            className="w-full accent-[#141414]"
-            aria-label="Posición en la línea de tiempo"
-          />
-          <div className="text-[12px] flex flex-col gap-1 bg-[#F6F6F6] border border-[#E3E3E3] rounded-[8px] p-2.5">
-            <p className="truncate">
-              <span className="text-[#565656]">Actual:</span> <strong>{fmtSec(currentEv.sec)} · {currentEv.label}</strong>
-            </p>
-            <p className="truncate text-[#565656]">
-              Siguiente: {nextEv ? `${fmtSec(nextEv.sec)} · ${nextEv.label}` : "Fin de la emisión"}
-            </p>
-          </div>
-        </div>
+              )}
+            </div>
 
-        {/* Área 2: Productos destacados + eventos + pedidos recientes */}
-        <div className="flex flex-col gap-4 min-w-0">
+            {/* Barra limpia de controles debajo del video */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setPlaying((p) => !p)}
+                  className="inline-flex items-center gap-1.5 min-h-[34px] px-3 rounded-[8px] bg-[#141414] text-white text-[12px] font-medium"
+                >
+                  {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                  {playing ? "Pausar video" : "Reproducir"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTpPlaying((v) => !v)}
+                  className="min-h-[34px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[12px] font-medium hover:bg-[#EBEBEB]"
+                >
+                  {tpPlaying ? "Parar guion" : "Leer guion"}
+                </button>
+                <div className="inline-flex items-center rounded-[8px] border border-[#E3E3E3] overflow-hidden bg-white">
+                  <button type="button" onClick={() => setTpSize((s) => Math.max(14, s - 2))} className="min-h-[34px] px-2.5 text-[12px] hover:bg-[#EBEBEB]" title="Letra más pequeña">A−</button>
+                  <button type="button" onClick={() => setTpSize((s) => Math.min(40, s + 2))} className="min-h-[34px] px-2.5 text-[12px] border-l border-[#E3E3E3] hover:bg-[#EBEBEB]" title="Letra más grande">A+</button>
+                </div>
+                <div className="inline-flex items-center rounded-[8px] border border-[#E3E3E3] overflow-hidden bg-white">
+                  <button type="button" onClick={() => setTpSpeed((s) => Math.max(0.5, Number((s - 0.5).toFixed(1))))} className="min-h-[34px] px-2.5 text-[12px] hover:bg-[#EBEBEB]" title="Más lento">−Vel</button>
+                  <span className="px-2 text-[11.5px] font-medium tabular-nums border-x border-[#E3E3E3]">{tpSpeed}x</span>
+                  <button type="button" onClick={() => setTpSpeed((s) => Math.min(4, Number((s + 0.5).toFixed(1))))} className="min-h-[34px] px-2.5 text-[12px] hover:bg-[#EBEBEB]" title="Más rápido">+Vel</button>
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setTpScrollOffset(0)}
+                  className="min-h-[34px] px-2.5 rounded-[8px] border border-[#E3E3E3] bg-white text-[12px] hover:bg-[#EBEBEB]"
+                >
+                  Inicio
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTpExpanded(true)}
+                  className="min-h-[34px] px-3 rounded-[8px] border border-[#141414] bg-white text-[12px] font-medium hover:bg-[#EBEBEB]"
+                >
+                  Pantalla grande ⤢
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <input
+                type="range"
+                min="0"
+                max="90"
+                value={currentSec}
+                onChange={(e) => setCurrentSec(Number(e.target.value))}
+                className="flex-1 min-w-[160px] accent-[#141414]"
+                aria-label="Posición en la línea de tiempo"
+              />
+              <span className="text-[12px] text-[#565656] tabular-nums">
+                Actual: <strong className="text-[#141414]">{fmtSec(currentEv.sec)} · {currentEv.label}</strong>
+                {nextEv ? ` · Siguiente: ${fmtSec(nextEv.sec)}` : ""}
+              </span>
+            </div>
+          </div>
+
+          {/* Fila inferior: Productos y línea de tiempo */}
+          <div className="grid gap-4 md:grid-cols-2">
           <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4 flex flex-col gap-2">
             <h2 className="text-[15px] font-semibold">Productos en emisión</h2>
             <div className="divide-y divide-[#E3E3E3]">
@@ -375,6 +393,7 @@ export function BroadcastControlPage() {
                 Agregar
               </button>
             </div>
+          </div>
           </div>
 
           <div className="bg-white border border-[#E3E3E3] rounded-[12px] px-4 py-3 flex items-center justify-between gap-2 text-[12.5px]">
