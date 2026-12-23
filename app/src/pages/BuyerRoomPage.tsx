@@ -275,28 +275,14 @@ export function BuyerRoomPage() {
   const [thumbIdx, setThumbIdx] = useState(0);
   const [carouselPaused, setCarouselPaused] = useState(false);
   const productStripRef = useRef<HTMLDivElement | null>(null);
-  const variantColorImgs = activeProduct.colorImages ? Object.values(activeProduct.colorImages).filter(Boolean) : [];
-  const productOwnImgs = [
-    ...(activeProduct.gallery ?? []),
-    ...variantColorImgs,
-  ].filter(Boolean);
-  const carouselSlides = productOwnImgs.length > 0
-    ? Array.from(new Set([activeProduct.image, ...productOwnImgs]))
-        .slice(0, 5)
-        .map((img, i) => ({
-          key: `${activeProduct.id}-${i}`,
-          productId: activeProduct.id,
-          name: activeProduct.name,
-          priceCOP: activeProduct.priceCOP,
-          image: img,
-        }))
-    : products.slice(0, 5).map((p) => ({
-        key: p.id,
-        productId: p.id,
-        name: p.name,
-        priceCOP: p.priceCOP,
-        image: p.image,
-      }));
+  // Cada producto tiene su propio banner completo con su foto, nombre, precio y CTA
+  const carouselSlides = products.slice(0, 8).map((p) => ({
+    key: p.id,
+    productId: p.id,
+    name: p.name,
+    priceCOP: p.priceCOP,
+    image: p.image,
+  }));
   const carouselMs = Math.max(2, Number(activeProduct.carouselIntervalSec) || 3.5) * 1000;
 
   useEffect(() => {
