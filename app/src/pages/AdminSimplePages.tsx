@@ -1555,6 +1555,17 @@ export function SettingsPage() {
       return next;
     });
   }
+  const [checkoutFlow, setCheckoutFlow] = useState<"bold" | "whatsapp" | "lety">(() => {
+    try {
+      const saved = localStorage.getItem("mi_tienda_checkout_flow_v1");
+      if (saved === "bold" || saved === "whatsapp" || saved === "lety") return saved;
+    } catch { /* ignore */ }
+    return "bold";
+  });
+  function selectCheckoutFlow(next: "bold" | "whatsapp" | "lety") {
+    setCheckoutFlow(next);
+    try { localStorage.setItem("mi_tienda_checkout_flow_v1", next); } catch { /* ignore */ }
+  }
 
   // Tracking, UTM, Píxeles y Mapa de calor
   const [tracking, setTracking] = useState(() => {
@@ -2542,6 +2553,37 @@ export function SettingsPage() {
 
       {/* Pagos (activación individual + credenciales desplegables) */}
       <div className={settingsTab === "pagos" ? "bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4" : "hidden"}>
+        {/* Selector de flujo de cierre de pedido (3 opciones) */}
+        <div className="flex flex-col gap-2.5 pb-4 border-b border-[#E3E3E3]">
+          <div>
+            <h2 className="text-[16px] font-semibold">Flujo de cierre de pedido</h2>
+            <p className="text-[13px] text-[#565656]">Elige cómo quieres cerrar y atender cada compra al finalizar el checkout.</p>
+          </div>
+          <div className="grid sm:grid-cols-3 gap-2.5">
+            {([
+              { id: "bold", title: "Integración con Bold", desc: "Pago en línea (Sandbox / Producción) con tarjeta, PSE o Nequi." },
+              { id: "whatsapp", title: "Resumen por WhatsApp", desc: "Envía el resumen del pedido con productos y total a tu WhatsApp." },
+              { id: "lety", title: "Conectar con Lety.ai", desc: "Deriva el pedido al agente IA de Lety para cierre y seguimiento." },
+            ] as const).map((opt) => {
+              const active = checkoutFlow === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => selectCheckoutFlow(opt.id)}
+                  className={`p-3 rounded-[10px] border text-left transition-colors ${
+                    active
+                      ? "border-[#141414] bg-[#141414] text-white"
+                      : "border-[#E3E3E3] bg-[#F6F6F6] text-[#141414] hover:bg-[#EBEBEB]"
+                  }`}
+                >
+                  <p className="text-[13px] font-semibold">{opt.title}</p>
+                  <p className={`text-[11.5px] mt-1 leading-snug ${active ? "text-white/80" : "text-[#565656]"}`}>{opt.desc}</p>
+                </button>
+              );
+            })}
+          </div>
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-[16px] font-semibold">Métodos de pago</h2>
