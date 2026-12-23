@@ -56,6 +56,11 @@ export function BroadcastControlPage() {
       title: "20% OFF",
       subtitle: "Tiempo limitado",
       productId: "cam-01",
+      customImage: "",
+      bgColor: "#141414",
+      textColor: "#FFFFFF",
+      qrColor: "#141414",
+      qrLabel: "ESCANEA",
       url: "https://mitienda.live/v/coleccion-esenciales",
     };
   });
@@ -73,12 +78,13 @@ export function BroadcastControlPage() {
 
   useEffect(() => {
     const target = (promoQr.url || "").trim() || "https://mitienda.live";
+    const dark = promoQr.qrColor || "#141414";
     let active = true;
-    QRCode.toDataURL(target, { width: 240, margin: 1, color: { dark: "#141414", light: "#FFFFFF" } })
+    QRCode.toDataURL(target, { width: 240, margin: 1, color: { dark, light: "#FFFFFF" } })
       .then((url) => { if (active) setPromoQrImg(url); })
       .catch(() => { if (active) setPromoQrImg(""); });
     return () => { active = false; };
-  }, [promoQr.url]);
+  }, [promoQr.url, promoQr.qrColor]);
   const [agentCfg, setAgentCfg] = useState(() => {
     try {
       const saved = localStorage.getItem("mi_tienda_live_agent_v1");
@@ -210,7 +216,10 @@ export function BroadcastControlPage() {
                 </div>
               )}
               {promoQr.enabled && (
-                <div className="absolute right-3 bottom-3 w-[164px] rounded-[10px] bg-[#141414] border border-white/25 text-white p-2.5 shadow-xl z-20">
+                <div
+                  className="absolute right-3 bottom-3 w-[172px] rounded-[12px] border border-white/25 p-2.5 shadow-xl z-20"
+                  style={{ backgroundColor: promoQr.bgColor || "#141414", color: promoQr.textColor || "#FFFFFF" }}
+                >
                   <button
                     type="button"
                     onClick={() => updatePromoQr({ enabled: false })}
@@ -219,26 +228,34 @@ export function BroadcastControlPage() {
                   >
                     ×
                   </button>
-                  <p className="text-[9px] font-semibold tracking-wider uppercase text-center bg-white text-[#141414] rounded-full px-2 py-0.5 truncate">
+                  <p
+                    className="text-[9px] font-semibold tracking-wider uppercase text-center rounded-full px-2 py-0.5 truncate"
+                    style={{ backgroundColor: promoQr.textColor || "#FFFFFF", color: promoQr.bgColor || "#141414" }}
+                  >
                     {promoQr.badge || "OFERTA"}
                   </p>
-                  <p className="text-[18px] font-extrabold leading-tight text-center mt-1 tabular-nums truncate">
+                  <p className="text-[19px] font-extrabold leading-tight text-center mt-1 tabular-nums truncate">
                     {promoQr.title}
                   </p>
-                  <p className="text-[10px] text-white/80 text-center truncate">{promoQr.subtitle}</p>
+                  <p className="text-[10px] opacity-85 text-center truncate">{promoQr.subtitle}</p>
                   <div className="mt-2 grid grid-cols-2 gap-1.5 items-center">
                     <img
-                      src={promoProduct.image}
+                      src={promoQr.customImage || promoProduct.image}
                       alt={promoProduct.name}
-                      className="w-full aspect-square rounded-[6px] object-cover bg-white"
+                      className="w-full aspect-square rounded-[7px] object-cover bg-white"
                     />
-                    <div className="bg-white rounded-[6px] p-1 flex flex-col items-center justify-center">
+                    <div className="bg-white rounded-[7px] p-1 flex flex-col items-center justify-center">
                       {promoQrImg ? (
                         <img src={promoQrImg} alt="Código QR real de la promo" className="w-full aspect-square object-contain" />
                       ) : (
                         <div className="w-full aspect-square bg-[#EBEBEB] rounded" />
                       )}
-                      <span className="text-[7px] font-bold text-[#141414] leading-none mt-0.5">ESCANEA</span>
+                      <span
+                        className="text-[6.5px] font-bold leading-none mt-0.5 px-1.5 py-[2px] rounded text-white truncate max-w-full"
+                        style={{ backgroundColor: promoQr.bgColor || "#141414" }}
+                      >
+                        {promoQr.qrLabel || "ESCANEA"}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -623,6 +640,67 @@ export function BroadcastControlPage() {
                     placeholder="Enlace del QR (https://...)"
                     className="min-h-[34px] px-2.5 rounded-[8px] border border-[#E3E3E3] text-[12px]"
                   />
+                  <div className="grid grid-cols-3 gap-1.5 text-[11px]">
+                    <label className="flex flex-col gap-1">
+                      <span className="text-[#565656]">Fondo</span>
+                      <input
+                        type="color"
+                        value={promoQr.bgColor || "#141414"}
+                        onChange={(e) => updatePromoQr({ bgColor: e.target.value })}
+                        className="w-full h-8 rounded border border-[#E3E3E3] cursor-pointer bg-white p-0.5"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1">
+                      <span className="text-[#565656]">Texto</span>
+                      <input
+                        type="color"
+                        value={promoQr.textColor || "#FFFFFF"}
+                        onChange={(e) => updatePromoQr({ textColor: e.target.value })}
+                        className="w-full h-8 rounded border border-[#E3E3E3] cursor-pointer bg-white p-0.5"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1">
+                      <span className="text-[#565656]">QR</span>
+                      <input
+                        type="color"
+                        value={promoQr.qrColor || "#141414"}
+                        onChange={(e) => updatePromoQr({ qrColor: e.target.value })}
+                        className="w-full h-8 rounded border border-[#E3E3E3] cursor-pointer bg-white p-0.5"
+                      />
+                    </label>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <input
+                      value={promoQr.qrLabel || ""}
+                      onChange={(e) => updatePromoQr({ qrLabel: e.target.value })}
+                      placeholder="Texto QR (ESCANEA)"
+                      className="min-h-[34px] px-2.5 rounded-[8px] border border-[#E3E3E3] text-[12px]"
+                    />
+                    <label className="inline-flex items-center justify-center gap-1 min-h-[34px] px-2 rounded-[8px] border border-[#E3E3E3] bg-white text-[11.5px] font-medium cursor-pointer hover:bg-[#EBEBEB]">
+                      <Upload className="w-3.5 h-3.5" /> Imagen
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const reader = new FileReader();
+                          reader.onload = () => updatePromoQr({ customImage: String(reader.result || "") });
+                          reader.readAsDataURL(file);
+                        }}
+                      />
+                    </label>
+                  </div>
+                  {promoQr.customImage && (
+                    <button
+                      type="button"
+                      onClick={() => updatePromoQr({ customImage: "" })}
+                      className="text-[11px] text-[#565656] underline text-left"
+                    >
+                      Usar foto del producto seleccionado
+                    </button>
+                  )}
                   {promoQrImg && (
                     <a
                       href={promoQrImg}
