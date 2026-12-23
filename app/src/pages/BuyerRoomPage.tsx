@@ -1703,6 +1703,7 @@ export function BuyerRoomPage() {
                 <>
                   <div className="flex flex-col gap-2">
                     {[
+                      { id: "bold", title: "Bold Sandbox (Prueba)", desc: "Tarjeta, PSE o Nequi · Conectado a /api/payments/bold/simulate" },
                       { id: "card", title: "Tarjeta débito o crédito", desc: "Tarjeta ficticia •••• 4242" },
                       { id: "bank_transfer", title: "Transferencia", desc: "Banco Demo A / B · Sin banca real" },
                       { id: "key", title: "Llave", desc: "DEMO-TIENDA · Copia para prueba" },
@@ -1743,7 +1744,7 @@ export function BuyerRoomPage() {
                   {/* Selector de escenario de prueba (solo demo) */}
                   <div className="p-3 rounded-[10px] border border-[#E3E3E3] bg-[#F6F6F6] flex flex-col gap-2">
                     <p className="text-[11.5px] font-semibold text-[#565656]">Escenario de prueba (demo)</p>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                    <div className="grid grid-cols-2 gap-1.5">
                       {([
                         { id: "approved", label: "Aprobado" },
                         { id: "pending", label: "Pendiente" },
