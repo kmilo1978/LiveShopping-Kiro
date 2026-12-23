@@ -2177,6 +2177,35 @@ export function SettingsPage() {
               </select>
             </div>
           </div>
+          <div className="grid grid-cols-3 gap-3">
+            <label className="flex flex-col gap-1">
+              <span className="text-[12px] font-medium text-[#565656]">Color de fondo</span>
+              <input
+                type="color"
+                value={promoQrCfg.bgColor ?? "#141414"}
+                onChange={(e) => updatePromoQrCfg({ bgColor: e.target.value })}
+                className="w-full h-10 rounded-[8px] border border-[#E3E3E3] cursor-pointer bg-white p-1"
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-[12px] font-medium text-[#565656]">Color de letras</span>
+              <input
+                type="color"
+                value={promoQrCfg.textColor ?? "#FFFFFF"}
+                onChange={(e) => updatePromoQrCfg({ textColor: e.target.value })}
+                className="w-full h-10 rounded-[8px] border border-[#E3E3E3] cursor-pointer bg-white p-1"
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-[12px] font-medium text-[#565656]">Color del QR</span>
+              <input
+                type="color"
+                value={promoQrCfg.qrColor ?? "#141414"}
+                onChange={(e) => updatePromoQrCfg({ qrColor: e.target.value })}
+                className="w-full h-10 rounded-[8px] border border-[#E3E3E3] cursor-pointer bg-white p-1"
+              />
+            </label>
+          </div>
           <div className="inline-flex items-center justify-between gap-3 min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6]">
             <span className="text-[13px] font-medium text-[#141414]">Permitir que el usuario cierre el Pop-up QR (×)</span>
             <Switch
