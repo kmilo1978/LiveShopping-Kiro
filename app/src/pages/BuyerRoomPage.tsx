@@ -1119,11 +1119,19 @@ export function BuyerRoomPage() {
       {/* Flujo unificado: hoja inferior en móvil / panel derecho en escritorio (nunca tapa el video en PC) */}
       {sheet !== "none" && (
         <div
-          className="fixed inset-0 z-40 flex flex-col justify-end bg-[#141414]/45 lg:static lg:inset-auto lg:z-auto lg:block lg:w-[420px] lg:h-[min(780px,calc(100dvh-3rem))] lg:bg-transparent lg:shrink-0"
+          className={
+            previewDevice === "mobile"
+              ? "fixed inset-0 z-50 flex flex-col justify-end items-center bg-[#141414]/45 pb-[calc(10px+(100dvh-min(820px,calc(100dvh-2.5rem)))/2)]"
+              : "fixed inset-0 z-40 flex flex-col justify-end bg-[#141414]/45 lg:static lg:inset-auto lg:z-auto lg:block lg:w-[420px] lg:h-[min(780px,calc(100dvh-3rem))] lg:bg-transparent lg:shrink-0"
+          }
           onClick={() => setSheet("none")}
         >
           <aside
-            className="bg-white rounded-t-[20px] p-5 max-h-[88dvh] overflow-y-auto no-scrollbar flex flex-col gap-4 animate-sheet-up lg:h-full lg:max-h-none lg:rounded-[16px] lg:border lg:border-[#E3E3E3] lg:shadow-sm"
+            className={
+              previewDevice === "mobile"
+                ? "bg-white w-[380px] max-w-[90vw] rounded-t-[20px] rounded-b-[32px] p-5 max-h-[78dvh] overflow-y-auto no-scrollbar flex flex-col gap-4 animate-sheet-up shadow-2xl"
+                : "bg-white rounded-t-[20px] p-5 max-h-[88dvh] overflow-y-auto no-scrollbar flex flex-col gap-4 animate-sheet-up lg:h-full lg:max-h-none lg:rounded-[16px] lg:border lg:border-[#E3E3E3] lg:shadow-sm"
+            }
             onClick={(e) => e.stopPropagation()}
           >
               <div className="flex items-center justify-between">
