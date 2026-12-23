@@ -431,6 +431,17 @@ export function BuyerRoomPage() {
     } catch { /* ignore */ }
     return openCartParam ? 1 : 0;
   });
+  const [extraCartItems, setExtraCartItems] = useState<Array<{ key: string; name: string; image: string; priceCOP: number; qty: number }>>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("mi_tienda_extra_cart_v1") || "[]");
+      return Array.isArray(saved) ? saved : [];
+    } catch {
+      return [];
+    }
+  });
+  useEffect(() => {
+    try { localStorage.setItem("mi_tienda_extra_cart_v1", JSON.stringify(extraCartItems)); } catch { /* ignore */ }
+  }, [extraCartItems]);
 
   useEffect(() => {
     try {
@@ -475,7 +486,8 @@ export function BuyerRoomPage() {
   const mainItem = upgradedToPremium ? premiumProduct : activeProduct;
   const bumpPrice = bumpRule?.priceCOP ?? capItem.priceCOP;
   const bundleTargetPrice = bundleRule?.priceCOP ?? 119900;
-  const rawSubtotal = mainItem.priceCOP * qty + (addedCap ? bumpPrice : 0);
+  const extraCartTotal = extraCartItems.reduce((sum, it) => sum + it.priceCOP * it.qty, 0);
+  const rawSubtotal = mainItem.priceCOP * qty + (addedCap ? bumpPrice : 0) + extraCartTotal;
   const bundleSavings = bundleApplied && upgradedToPremium && addedCap ? Math.max(0, mainItem.priceCOP + bumpPrice - bundleTargetPrice) : 0;
   const subtotal = Math.max(0, rawSubtotal - bundleSavings);
 
@@ -1264,6 +1276,22 @@ export function BuyerRoomPage() {
                                   setAddedCap(true);
                                   setBundleApplied(true);
                                 }
+                                setExtraCartItems((prev) => {
+                                  const existing = prev.find((it) => it.key === slide.key);
+                                  if (existing) {
+                                    return prev.map((it) => (it.key === slide.key ? { ...it, qty: it.qty + 1 } : it));
+                                  }
+                                  return [
+                                    ...prev,
+                                    {
+                                      key: slide.key,
+                                      name: slide.isPack ? "Pack 3 prendas" : slide.name,
+                                      image: slide.image,
+                                      priceCOP: slide.priceCOP,
+                                      qty: 1,
+                                    },
+                                  ];
+                                });
                                 setCartCount((c) => {
                                   const next = c + 1;
                                   showToast(`+1 ${slide.isPack ? "Pack 3 prendas" : slide.name} · Carrito: ${next}`);
@@ -1425,6 +1453,39 @@ export function BuyerRoomPage() {
               {/* B3 · Carrito optimizado para convertir */}
               {sheet === "cart" && (
                 <>
+                  {/* Productos adicionales agregados con + desde Lista de productos */}
+                  {extraCartItems.length > 0 && (
+                    <div className="flex flex-col gap-2 pb-3 border-b border-[#E3E3E3]">
+                      {extraCartItems.map((it) => (
+                        <div key={it.key} className="flex items-center justify-between gap-2.5">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <img src={it.image} alt={it.name} className="w-11 h-11 rounded-[8px] border border-[#E3E3E3] object-cover shrink-0 bg-[#F6F6F6]" />
+                            <div className="min-w-0">
+                              <p className="text-[13px] font-semibold truncate">{it.name}</p>
+                              <p className="text-[11.5px] text-[#565656] tabular-nums">
+                                {it.qty} × {formatCOP(it.priceCOP)}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="text-[13px] font-semibold tabular-nums">{formatCOP(it.priceCOP * it.qty)}</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setExtraCartItems((prev) => prev.filter((x) => x.key !== it.key));
+                                setCartCount((c) => Math.max(0, c - it.qty));
+                              }}
+                              aria-label={`Quitar ${it.name}`}
+                              className="w-6 h-6 rounded-full border border-[#E3E3E3] text-[#565656] text-[12px] hover:bg-[#EBEBEB]"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
                   {/* Reserva con contador regresivo */}
                   {livePrefs.showReserveTimer && (
                     <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-[10px] bg-[#EBEBEB] text-[12px] font-medium text-[#141414]">
