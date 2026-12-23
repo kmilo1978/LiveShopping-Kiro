@@ -42,6 +42,8 @@ export function BroadcastControlPage() {
   const [tpStrike, setTpStrike] = useState(false);
   const [tpSpeed, setTpSpeed] = useState(1);
   const [tpScrollOffset, setTpScrollOffset] = useState(0);
+  const [tpPlaying, setTpPlaying] = useState(false);
+  const [tpExpanded, setTpExpanded] = useState(false);
   const [promoQr, setPromoQr] = useState(() => {
     try {
       const saved = localStorage.getItem("mi_tienda_promo_qr_v1");
@@ -93,10 +95,17 @@ export function BroadcastControlPage() {
     if (!playing) return;
     const t = setInterval(() => {
       setCurrentSec((s) => (s >= 90 ? 0 : s + 1));
-      setTpScrollOffset((o) => (o >= 180 ? 0 : o + tpSpeed * 12));
     }, 1000);
     return () => clearInterval(t);
-  }, [playing, tpSpeed]);
+  }, [playing]);
+
+  useEffect(() => {
+    if (!playing && !tpPlaying) return;
+    const t = setInterval(() => {
+      setTpScrollOffset((o) => (o >= 260 ? 0 : o + tpSpeed * 10));
+    }, 600);
+    return () => clearInterval(t);
+  }, [playing, tpPlaying, tpSpeed]);
 
   function updateAgentCfg(patch: Partial<typeof agentCfg>) {
     setAgentCfg((prev: typeof agentCfg) => {
@@ -167,25 +176,45 @@ export function BroadcastControlPage() {
             {showTp && (
               <div
                 aria-label="Vista previa del teleprompter (solo visible para el presentador)"
-                className="absolute inset-x-0 top-1/2 -translate-y-1/2 bg-black/70 px-4 py-3 flex items-center pointer-events-none select-none"
-                style={{
-                  WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, black 22%, black 78%, transparent 100%)",
-                  maskImage: "linear-gradient(to bottom, transparent 0%, black 22%, black 78%, transparent 100%)",
-                }}
+                className="absolute inset-x-0 top-1/2 -translate-y-1/2 bg-black/75 px-3 py-3 flex flex-col gap-2 z-20"
               >
-                <span className="text-white text-[11px] leading-none shrink-0 mr-1.5">▸</span>
-                <div className="overflow-hidden max-h-[120px] flex-1">
-                  <p
-                    className={`text-white text-center leading-snug whitespace-pre-line transition-transform duration-700 ease-linear ${tpBold ? "font-semibold" : "font-normal"} ${tpItalic ? "italic" : ""} ${tpUnderline ? "underline" : ""} ${tpStrike ? "line-through" : ""}`}
-                    style={{
-                      fontSize: `${tpSize}px`,
-                      transform: `translateY(-${tpScrollOffset}px)`,
-                    }}
-                  >
-                    {script}
-                  </p>
+                <div
+                  className="flex items-center select-none pointer-events-none"
+                  style={{
+                    WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, black 22%, black 78%, transparent 100%)",
+                    maskImage: "linear-gradient(to bottom, transparent 0%, black 22%, black 78%, transparent 100%)",
+                  }}
+                >
+                  <span className="text-white text-[13px] leading-none shrink-0 mr-1.5">▸</span>
+                  <div className="overflow-hidden max-h-[155px] flex-1">
+                    <p
+                      className={`text-white text-center leading-snug whitespace-pre-line transition-transform duration-500 ease-linear ${tpBold ? "font-semibold" : "font-normal"} ${tpItalic ? "italic" : ""} ${tpUnderline ? "underline" : ""} ${tpStrike ? "line-through" : ""}`}
+                      style={{
+                        fontSize: `${tpSize}px`,
+                        transform: `translateY(-${tpScrollOffset}px)`,
+                      }}
+                    >
+                      {script}
+                    </p>
+                  </div>
+                  <span className="text-white text-[13px] leading-none shrink-0 ml-1.5">◂</span>
                 </div>
-                <span className="text-white text-[11px] leading-none shrink-0 ml-1.5">◂</span>
+                <div className="flex flex-wrap items-center justify-center gap-1 pt-1 border-t border-white/15">
+                  <button
+                    type="button"
+                    onClick={() => setTpPlaying((v) => !v)}
+                    className="px-2 py-0.5 rounded bg-white text-[#141414] text-[10.5px] font-semibold"
+                    title={tpPlaying ? "Pausar texto" : "Desplazar texto"}
+                  >
+                    {tpPlaying ? "Parar" : "Leer"}
+                  </button>
+                  <button type="button" onClick={() => setTpSize((s) => Math.max(12, s - 2))} className="px-1.5 py-0.5 rounded bg-white/15 text-white text-[10.5px] hover:bg-white/25" title="Letra más pequeña">A−</button>
+                  <button type="button" onClick={() => setTpSize((s) => Math.min(34, s + 2))} className="px-1.5 py-0.5 rounded bg-white/15 text-white text-[10.5px] hover:bg-white/25" title="Letra más grande">A+</button>
+                  <button type="button" onClick={() => setTpSpeed((s) => Math.max(0.5, Number((s - 0.5).toFixed(1))))} className="px-1.5 py-0.5 rounded bg-white/15 text-white text-[10.5px] hover:bg-white/25" title="Más lento">−Vel</button>
+                  <span className="text-[10px] text-white/80 tabular-nums px-0.5">{tpSpeed}x</span>
+                  <button type="button" onClick={() => setTpSpeed((s) => Math.min(4, Number((s + 0.5).toFixed(1))))} className="px-1.5 py-0.5 rounded bg-white/15 text-white text-[10.5px] hover:bg-white/25" title="Más rápido">+Vel</button>
+                  <button type="button" onClick={() => setTpExpanded(true)} className="px-1.5 py-0.5 rounded bg-white/15 text-white text-[10.5px] hover:bg-white/25" title="Agrandar teleprompter">⤢</button>
+                </div>
               </div>
             )}
             {promoQr.enabled && (
@@ -565,6 +594,57 @@ export function BroadcastControlPage() {
           </aside>
         )}
       </div>
+
+      {/* Teleprompter en pantalla completa para leer cómodo */}
+      {tpExpanded && (
+        <div className="fixed inset-0 z-50 bg-black/95 flex flex-col justify-between p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-white border-b border-white/15 pb-3">
+            <div>
+              <p className="text-[16px] font-semibold">Teleprompter · Pantalla grande</p>
+              <p className="text-[12px] text-white/70">Solo visible para ti durante la transmisión.</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setTpPlaying((v) => !v)}
+                className="min-h-[36px] px-4 rounded-[8px] bg-white text-[#141414] text-[13px] font-semibold"
+              >
+                {tpPlaying ? "Parar" : "Iniciar lectura"}
+              </button>
+              <button type="button" onClick={() => setTpSize((s) => Math.max(18, s - 4))} className="min-h-[36px] px-3 rounded-[8px] bg-white/15 text-white text-[13px] font-medium hover:bg-white/25">A−</button>
+              <span className="text-[12px] text-white/80 tabular-nums">{Math.max(tpSize, 28)}px</span>
+              <button type="button" onClick={() => setTpSize((s) => Math.min(64, Math.max(s, 28) + 4))} className="min-h-[36px] px-3 rounded-[8px] bg-white/15 text-white text-[13px] font-medium hover:bg-white/25">A+</button>
+              <button type="button" onClick={() => setTpSpeed((s) => Math.max(0.5, Number((s - 0.5).toFixed(1))))} className="min-h-[36px] px-3 rounded-[8px] bg-white/15 text-white text-[13px] font-medium hover:bg-white/25">Más lento</button>
+              <span className="text-[12px] text-white/80 tabular-nums">{tpSpeed}x</span>
+              <button type="button" onClick={() => setTpSpeed((s) => Math.min(4, Number((s + 0.5).toFixed(1))))} className="min-h-[36px] px-3 rounded-[8px] bg-white/15 text-white text-[13px] font-medium hover:bg-white/25">Más rápido</button>
+              <button type="button" onClick={() => setTpScrollOffset(0)} className="min-h-[36px] px-3 rounded-[8px] bg-white/15 text-white text-[13px] font-medium hover:bg-white/25">Inicio</button>
+              <button type="button" onClick={() => setTpExpanded(false)} className="min-h-[36px] px-3.5 rounded-[8px] border border-white/40 text-white text-[13px] font-medium hover:bg-white/15">Cerrar</button>
+            </div>
+          </div>
+          <div
+            className="flex-1 flex items-center justify-center overflow-hidden my-6 px-4"
+            style={{
+              WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, black 20%, black 80%, transparent 100%)",
+              maskImage: "linear-gradient(to bottom, transparent 0%, black 20%, black 80%, transparent 100%)",
+            }}
+          >
+            <span className="text-white text-[28px] shrink-0 mr-4">▸</span>
+            <p
+              className={`max-w-[920px] text-white text-center leading-relaxed whitespace-pre-line transition-transform duration-500 ease-linear ${tpBold ? "font-semibold" : "font-normal"} ${tpItalic ? "italic" : ""} ${tpUnderline ? "underline" : ""} ${tpStrike ? "line-through" : ""}`}
+              style={{
+                fontSize: `${Math.max(tpSize, 28)}px`,
+                transform: `translateY(-${tpScrollOffset}px)`,
+              }}
+            >
+              {script}
+            </p>
+            <span className="text-white text-[28px] shrink-0 ml-4">◂</span>
+          </div>
+          <div className="text-center text-[12px] text-white/60">
+            Consejo: puedes editar el texto desde la pestaña «Guion» en la Sala de control.
+          </div>
+        </div>
+      )}
     </div>
   );
 }
