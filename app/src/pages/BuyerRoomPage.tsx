@@ -2045,7 +2045,7 @@ export function BuyerRoomPage() {
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Escribir por WhatsApp"
-          className={`fixed z-30 inline-flex items-center gap-2 rounded-full bg-[#141414] text-white text-[13px] font-medium border border-white/20 shadow-lg hover:opacity-90 transition-opacity lg:top-1/2 lg:-translate-y-1/2 lg:right-8 lg:bottom-auto lg:min-h-[44px] lg:px-4 max-lg:top-[58px] max-lg:right-3 max-lg:w-[34px] max-lg:h-[34px] max-lg:justify-center ${
+          className={`fixed z-30 inline-flex items-center gap-2 rounded-full bg-[#141414] text-white text-[13px] font-medium border border-white/20 shadow-lg hover:opacity-90 transition-opacity lg:bottom-5 lg:right-5 lg:min-h-[44px] lg:px-4 max-lg:top-[58px] max-lg:right-3 max-lg:w-[34px] max-lg:h-[34px] max-lg:justify-center ${
             sheet !== "none" ? "max-lg:hidden" : ""
           }`}
         >
