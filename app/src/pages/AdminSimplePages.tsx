@@ -1446,6 +1446,49 @@ export function SettingsPage() {
   const [bannerStartMin, setBannerStartMin] = useState("0");
   const [bannerDuration, setBannerDuration] = useState("15");
 
+  // Pop-up Promo QR global + Switch de comentarios (sincronizados con Sala de control y Sala pública)
+  const [promoQrCfg, setPromoQrCfg] = useState(() => {
+    try {
+      const saved = localStorage.getItem("mi_tienda_promo_qr_v1");
+      if (saved) return JSON.parse(saved);
+    } catch { /* ignore */ }
+    return {
+      enabled: false,
+      badge: "OFERTA ESPECIAL",
+      title: "20% OFF",
+      subtitle: "Tiempo limitado",
+      productId: "cam-01",
+      bgColor: "#141414",
+      textColor: "#FFFFFF",
+      qrColor: "#141414",
+      qrLabel: "ESCANEA",
+      url: "https://mitienda.live/v/coleccion-esenciales",
+      position: "bottom-right",
+      startMin: "0",
+      durationSec: "20",
+      dismissible: true,
+    };
+  });
+  function updatePromoQrCfg(patch: Partial<typeof promoQrCfg>) {
+    setPromoQrCfg((prev: typeof promoQrCfg) => {
+      const next = { ...prev, ...patch };
+      try { localStorage.setItem("mi_tienda_promo_qr_v1", JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
+  }
+  const [commentsEnabled, setCommentsEnabled] = useState(() => {
+    try {
+      const saved = localStorage.getItem("mi_tienda_comments_enabled_v1");
+      return saved === null ? true : saved === "true";
+    } catch {
+      return true;
+    }
+  });
+  function toggleCommentsEnabled(next: boolean) {
+    setCommentsEnabled(next);
+    try { localStorage.setItem("mi_tienda_comments_enabled_v1", String(next)); } catch { /* ignore */ }
+  }
+
   // Tracking, UTM, Píxeles y Mapa de calor
   const [tracking, setTracking] = useState(() => {
     try {
@@ -2073,12 +2116,7 @@ export function SettingsPage() {
           </div>
           <label className="sm:col-span-2 inline-flex items-center justify-between gap-3 cursor-pointer min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6]">
             <span className="text-[13px] font-medium text-[#141414]">Permitir que el usuario cierre el banner (×)</span>
-            <input
-              type="checkbox"
-              checked={bannerDismissible}
-              onChange={(e) => setBannerDismissible(e.target.checked)}
-              className="w-4 h-4 accent-[#141414]"
-            />
+            <Switch checked={bannerDismissible} onChange={setBannerDismissible} label="Permitir cerrar banner" />
           </label>
           <div className="sm:col-span-2 flex justify-end">
             <button type="submit" className="min-h-[42px] px-4 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium">
@@ -2086,6 +2124,70 @@ export function SettingsPage() {
             </button>
           </div>
         </form>
+
+        {/* Configuración del Pop-up Promo QR */}
+        <div className="border-t border-[#E3E3E3] pt-4 flex flex-col gap-3">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="text-[15px] font-semibold">Pop-up Promo QR</h3>
+              <p className="text-[12.5px] text-[#565656]">Activa el pop-up con oferta y QR real, define su tiempo, posición y si el comprador puede cerrarlo.</p>
+            </div>
+            <Switch checked={Boolean(promoQrCfg.enabled)} onChange={(v) => updatePromoQrCfg({ enabled: v })} label="Activar Pop-up Promo QR" />
+          </div>
+          <div className="grid sm:grid-cols-3 gap-3">
+            <div className="flex flex-col gap-1">
+              <label className="text-[12px] font-medium text-[#565656]">Minuto en que aparece</label>
+              <input
+                type="number"
+                min="0"
+                step="0.5"
+                value={promoQrCfg.startMin ?? "0"}
+                onChange={(e) => updatePromoQrCfg({ startMin: e.target.value })}
+                className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px] tabular-nums"
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-[12px] font-medium text-[#565656]">Duración visible (seg)</label>
+              <input
+                type="number"
+                min="5"
+                value={promoQrCfg.durationSec ?? "20"}
+                onChange={(e) => updatePromoQrCfg({ durationSec: e.target.value })}
+                className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px] tabular-nums"
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-[12px] font-medium text-[#565656]">Lugar en pantalla</label>
+              <select
+                value={promoQrCfg.position ?? "bottom-right"}
+                onChange={(e) => updatePromoQrCfg({ position: e.target.value })}
+                className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13.5px]"
+              >
+                <option value="bottom-right">Inferior derecha</option>
+                <option value="bottom-left">Inferior izquierda</option>
+                <option value="top-right">Superior derecha</option>
+                <option value="top-left">Superior izquierda</option>
+              </select>
+            </div>
+          </div>
+          <div className="inline-flex items-center justify-between gap-3 min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6]">
+            <span className="text-[13px] font-medium text-[#141414]">Permitir que el usuario cierre el Pop-up QR (×)</span>
+            <Switch
+              checked={promoQrCfg.dismissible !== false}
+              onChange={(v) => updatePromoQrCfg({ dismissible: v })}
+              label="Permitir cerrar pop-up QR"
+            />
+          </div>
+        </div>
+
+        {/* Switch global de comentarios en la sala pública */}
+        <div className="border-t border-[#E3E3E3] pt-4 flex items-center justify-between gap-3">
+          <div>
+            <h3 className="text-[15px] font-semibold">Comentarios en la sala pública</h3>
+            <p className="text-[12.5px] text-[#565656]">Activa o desactiva el chat de comentarios para los compradores durante la transmisión.</p>
+          </div>
+          <Switch checked={commentsEnabled} onChange={toggleCommentsEnabled} label="Activar comentarios" />
+        </div>
 
         {banners.length > 0 && (
           <div className="divide-y divide-[#E3E3E3] border-t border-[#E3E3E3] pt-2">
