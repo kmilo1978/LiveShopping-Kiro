@@ -1048,11 +1048,36 @@ export function BuyerRoomPage() {
                       className="w-full min-h-[40px] pl-9 pr-3 rounded-[10px] border border-[#E3E3E3] text-[13.5px] bg-[#F6F6F6]"
                     />
                   </div>
+                  <p className="text-[12px] text-[#565656] -mt-1">
+                    Toca cualquier producto para elegir color, talla y agregarlo al carrito.
+                  </p>
                   <div className="divide-y divide-[#E3E3E3] max-h-[58dvh] overflow-y-auto no-scrollbar pr-0.5">
                     {carouselSlides
                       .filter((s) => s.name.toLowerCase().includes(catalogQuery.trim().toLowerCase()))
                       .map((slide) => (
-                        <div key={slide.key} className="flex items-center justify-between gap-3 py-3">
+                        <div
+                          key={slide.key}
+                          onClick={() => {
+                            if (slide.isPack) {
+                              setUpgradedToPremium(true);
+                              setAddedCap(true);
+                              setBundleApplied(true);
+                              setCartCount(qty + 1);
+                              showToast("Pack agregado al carrito");
+                              setSheet("cart");
+                              return;
+                            }
+                            const p = products.find((item) => item.id === slide.productId);
+                            if (!p) return;
+                            setSelectedProductId(p.id);
+                            setSelectedColor(p.colors?.[0] ?? "Blanco");
+                            setSelectedSize(p.variants?.[0]?.size ?? "M");
+                            setQty(1);
+                            showToast(`Seleccionaste: ${p.name}`);
+                            setSheet("size");
+                          }}
+                          className="flex items-center justify-between gap-3 py-3 px-2 rounded-[10px] cursor-pointer hover:bg-[#F6F6F6] transition-colors"
+                        >
                           <div className="flex items-center gap-3 min-w-0">
                             {slide.isPack && slide.packImages ? (
                               <div className="flex items-center -space-x-3 shrink-0" aria-label="Productos del pack">
@@ -1089,7 +1114,8 @@ export function BuyerRoomPage() {
                           </div>
                           <button
                             type="button"
-                            onClick={() => {
+                            onClick={(e) => {
+                              e.stopPropagation();
                               if (slide.isPack) {
                                 setUpgradedToPremium(true);
                                 setAddedCap(true);
@@ -1108,10 +1134,10 @@ export function BuyerRoomPage() {
                               showToast(`Seleccionaste: ${p.name}`);
                               setSheet("size");
                             }}
-                            className="min-h-[34px] px-3.5 text-[11.5px] font-semibold uppercase tracking-wide text-white shrink-0 whitespace-nowrap"
+                            className="min-h-[36px] px-3.5 text-[12px] font-semibold text-white shrink-0 whitespace-nowrap"
                             style={{ backgroundColor: ctaBg, color: ctaText, borderRadius: "9999px" }}
                           >
-                            {slide.isPack ? "Ver pack" : "Ver más"}
+                            {slide.isPack ? "Agregar pack" : "Elegir"}
                           </button>
                         </div>
                       ))}
