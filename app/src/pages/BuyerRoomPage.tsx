@@ -941,16 +941,18 @@ export function BuyerRoomPage() {
                 >
                   <Share2 className="w-4 h-4" />
                 </button>
-                <button
-                  type="button"
-                  onClick={toggleFullscreen}
-                  aria-label={isFullscreen ? "Salir de pantalla completa" : "Agrandar pantalla"}
-                  title={isFullscreen ? "Salir de pantalla completa" : "Agrandar pantalla"}
-                  className="hidden lg:inline-flex w-[40px] h-[40px] rounded-full bg-white/15 text-white items-center justify-center shrink-0 hover:bg-white/25 active:scale-95 transition-transform"
-                  style={{ color: "#FFFFFF" }}
-                >
-                  {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-                </button>
+                {previewDevice !== "mobile" && (
+                  <button
+                    type="button"
+                    onClick={toggleFullscreen}
+                    aria-label={isFullscreen ? "Salir de pantalla completa" : "Agrandar pantalla"}
+                    title={isFullscreen ? "Salir de pantalla completa" : "Agrandar pantalla"}
+                    className="hidden lg:inline-flex w-[40px] h-[40px] rounded-full bg-white/15 text-white items-center justify-center shrink-0 hover:bg-white/25 active:scale-95 transition-transform"
+                    style={{ color: "#FFFFFF" }}
+                  >
+                    {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                  </button>
+                )}
               </form>
             </div>
           )}
@@ -962,16 +964,16 @@ export function BuyerRoomPage() {
                 <button
                   type="button"
                   onClick={() => setSheet("catalog")}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#141414]/75 backdrop-blur-sm border border-white/20 text-white text-[11px] font-medium hover:bg-[#141414]"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#141414]/75 backdrop-blur-sm border border-white/20 text-white text-[11px] font-medium whitespace-nowrap shrink-0 hover:bg-[#141414]"
                   style={{ color: "#FFFFFF" }}
                 >
-                  <List className="w-3.5 h-3.5" /> Lista de productos ({carouselSlides.length})
+                  <List className="w-3.5 h-3.5 shrink-0" /> Lista de productos ({carouselSlides.length})
                 </button>
               )}
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 shrink-0">
                 {carouselOpen && (
                   <span
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#141414]/75 backdrop-blur-sm border border-white/20 text-[10.5px] font-medium tabular-nums"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#141414]/75 backdrop-blur-sm border border-white/20 text-[10.5px] font-medium tabular-nums whitespace-nowrap shrink-0"
                     style={{ color: "#FFFFFF" }}
                   >
                     {(thumbIdx % carouselSlides.length) + 1} / {carouselSlides.length}
