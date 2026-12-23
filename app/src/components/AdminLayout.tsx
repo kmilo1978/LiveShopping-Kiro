@@ -3,17 +3,20 @@ import { NavLink, Outlet, Link, useLocation } from "react-router-dom";
 import { Home, Video, Tag, Percent, Receipt, Settings, Menu, X, ExternalLink } from "lucide-react";
 import { STORE_INFO } from "../data/store";
 import { useStore } from "../data/StoreContext";
+import { UI_TEXT, useAppLang } from "../data/i18n";
 
 const NAV_ITEMS = [
-  { to: "/inicio", label: "Inicio", icon: Home },
-  { to: "/transmisiones", label: "Transmisiones", icon: Video },
-  { to: "/productos", label: "Productos", icon: Tag },
-  { to: "/ofertas", label: "Ofertas y cupones", icon: Percent },
-  { to: "/pedidos", label: "Pedidos", icon: Receipt },
+  { to: "/inicio", key: "navHome" as const, icon: Home },
+  { to: "/transmisiones", key: "navBroadcasts" as const, icon: Video },
+  { to: "/productos", key: "navProducts" as const, icon: Tag },
+  { to: "/ofertas", key: "navOffers" as const, icon: Percent },
+  { to: "/pedidos", key: "navOrders" as const, icon: Receipt },
 ];
 
 export function AdminLayout() {
   const { storeInfo, broadcasts } = useStore();
+  const lang = useAppLang();
+  const t = UI_TEXT[lang];
   const { pathname } = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -56,7 +59,7 @@ export function AdminLayout() {
               className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px] font-medium text-[#141414] hover:bg-[#EBEBEB]"
             >
               <ExternalLink className="w-4 h-4" />
-              <span className="hidden sm:inline">Ver sala pública</span>
+              <span className="hidden sm:inline">{t.viewRoom}</span>
             </Link>
           </div>
         )}
@@ -91,7 +94,7 @@ export function AdminLayout() {
             </button>
           </div>
           <nav className="flex flex-col gap-1">
-            {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+            {NAV_ITEMS.map(({ to, key, icon: Icon }) => (
               <NavLink
                 key={to}
                 to={to}
@@ -105,7 +108,7 @@ export function AdminLayout() {
                 }
               >
                 <Icon className="w-[18px] h-[18px] shrink-0" />
-                <span>{label}</span>
+                <span>{t[key]}</span>
               </NavLink>
             ))}
           </nav>
@@ -124,7 +127,7 @@ export function AdminLayout() {
             }
           >
             <Settings className="w-[18px] h-[18px] shrink-0" />
-            <span>Configuración</span>
+            <span>{t.navSettings}</span>
           </NavLink>
         </div>
       </aside>
@@ -145,7 +148,7 @@ export function AdminLayout() {
           NAV_ITEMS[0], // Inicio
           NAV_ITEMS[1], // Transmisiones
           NAV_ITEMS[4], // Pedidos
-        ].map(({ to, label, icon: Icon }) => (
+        ].map(({ to, key, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
@@ -156,7 +159,7 @@ export function AdminLayout() {
             }
           >
             <Icon className="w-5 h-5" />
-            <span className="truncate max-w-full px-1">{label}</span>
+            <span className="truncate max-w-full px-1">{t[key]}</span>
           </NavLink>
         ))}
         <button
@@ -167,7 +170,7 @@ export function AdminLayout() {
           }`}
         >
           <Menu className="w-5 h-5" />
-          <span>Más</span>
+          <span>{t.navMore}</span>
         </button>
       </nav>
     </div>

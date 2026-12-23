@@ -5,6 +5,7 @@ import { formatCOP, type Product } from "../data/store";
 import { useStore } from "../data/StoreContext";
 import { DateRangePicker } from "../components/DateRangePicker";
 import { Switch } from "../components/Switch";
+import { UI_TEXT, setAppLangEvent, useAppLang, type AppLang } from "../data/i18n";
 
 const CATEGORIES: Array<NonNullable<Product["category"]>> = ["Hombre", "Mujer", "Niño", "Niña", "Unisex"];
 
@@ -1585,18 +1586,20 @@ export function SettingsPage() {
   }
 
   const [settingsTab, setSettingsTab] = useState<"general" | "live" | "banners" | "pagos" | "envios" | "dominio" | "politicas" | "tracking" | "integraciones" | "avanzada">("general");
+  const lang = useAppLang();
+  const ui = UI_TEXT[lang];
   const [dnsStatus, setDnsStatus] = useState<"idle" | "checking" | "demo">("idle");
   const SETTINGS_TABS = [
-    { id: "general", label: "General" },
-    { id: "live", label: "En vivo" },
-    { id: "banners", label: "Banners" },
-    { id: "pagos", label: "Pagos" },
-    { id: "envios", label: "Envíos" },
-    { id: "dominio", label: "Dominio" },
-    { id: "politicas", label: "Políticas" },
-    { id: "tracking", label: "Tracking" },
-    { id: "integraciones", label: "IA y MCP" },
-    { id: "avanzada", label: "Avanzada" },
+    { id: "general", label: ui.tabs.general },
+    { id: "live", label: ui.tabs.live },
+    { id: "banners", label: ui.tabs.banners },
+    { id: "pagos", label: ui.tabs.pagos },
+    { id: "envios", label: ui.tabs.envios },
+    { id: "dominio", label: ui.tabs.dominio },
+    { id: "politicas", label: ui.tabs.politicas },
+    { id: "tracking", label: ui.tabs.tracking },
+    { id: "integraciones", label: ui.tabs.integraciones },
+    { id: "avanzada", label: ui.tabs.avanzada },
   ] as const;
 
   const [paymentMode, setPaymentMode] = useState<"demo" | "prod">("demo");
@@ -1624,8 +1627,8 @@ export function SettingsPage() {
     <div className="flex flex-col gap-5 max-w-[1060px]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-[26px] leading-[32px] font-semibold tracking-[-0.02em]">Configuración</h1>
-          <p className="text-[13px] text-[#565656]">Navegación agrupada por subsecciones.</p>
+          <h1 className="text-[26px] leading-[32px] font-semibold tracking-[-0.02em]">{ui.settingsTitle}</h1>
+          <p className="text-[13px] text-[#565656]">{ui.settingsSubtitle}</p>
         </div>
       </div>
 
@@ -1648,7 +1651,7 @@ export function SettingsPage() {
 
       {/* Personalizar la tienda */}
       <div className={settingsTab === "general" ? "bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4" : "hidden"}>
-        <h2 className="text-[16px] font-semibold">Personalizar la tienda</h2>
+        <h2 className="text-[16px] font-semibold">{ui.customizeStore}</h2>
         <div className="flex flex-wrap items-center gap-4 pb-2 border-b border-[#E3E3E3]">
           {storeInfo.logo ? (
             <img src={storeInfo.logo} alt="Logo de la tienda" className="w-14 h-14 rounded-[10px] object-cover border border-[#E3E3E3]" />
@@ -1728,10 +1731,14 @@ export function SettingsPage() {
             <input type="email" value={extraSettings.email} onChange={(e) => updateExtra({ email: e.target.value })} placeholder="hola@mitienda.co" className="min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
           </div>
           <div className="flex flex-col gap-1 sm:col-span-2">
-            <label className="text-[13px] font-medium text-[#565656]">Idioma de la plataforma</label>
+            <label className="text-[13px] font-medium text-[#565656]">{ui.platformLanguage}</label>
             <select
               value={extraSettings.language ?? "es"}
-              onChange={(e) => updateExtra({ language: e.target.value })}
+              onChange={(e) => {
+                const nextLang = e.target.value as AppLang;
+                updateExtra({ language: nextLang });
+                setAppLangEvent(nextLang);
+              }}
               className="min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[14px] sm:max-w-[260px]"
             >
               <option value="es">Español</option>
