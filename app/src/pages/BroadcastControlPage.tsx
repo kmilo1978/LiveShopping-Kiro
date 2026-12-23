@@ -344,41 +344,67 @@ export function BroadcastControlPage() {
             </div>
           </div>
 
-          <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4 flex flex-col gap-3">
-            <h2 className="text-[15px] font-semibold">Línea de tiempo comercial</h2>
+          <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4 flex flex-col gap-3 min-w-0">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[15px] font-semibold">Línea de tiempo comercial</h2>
+              <span className="text-[11.5px] text-[#565656] tabular-nums">{events.length} evento(s)</span>
+            </div>
             <div className="flex flex-wrap gap-1.5">
               {events.map((ev) => (
-                <button
+                <div
                   key={ev.id}
-                  type="button"
-                  onClick={() => setCurrentSec(ev.sec)}
-                  className={`px-2.5 py-1 rounded-[7px] border text-[11.5px] inline-flex items-center gap-1 ${
+                  className={`inline-flex items-center rounded-[7px] border text-[11.5px] max-w-full overflow-hidden ${
                     Math.abs(currentSec - ev.sec) <= 2
                       ? "bg-[#141414] text-white border-[#141414]"
-                      : "bg-[#F6F6F6] text-[#141414] border-[#E3E3E3] hover:bg-[#EBEBEB]"
+                      : "bg-[#F6F6F6] text-[#141414] border-[#E3E3E3]"
                   }`}
                 >
-                  <span className="font-semibold tabular-nums">{fmtSec(ev.sec)}</span>
-                  <span>{ev.label}</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setCurrentSec(ev.sec)}
+                    className="px-2 py-1 inline-flex items-center gap-1 min-w-0 hover:opacity-80"
+                  >
+                    <span className="font-semibold tabular-nums shrink-0">{fmtSec(ev.sec)}</span>
+                    <span className="truncate">{ev.label}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEvents((prev) => prev.filter((item) => item.id !== ev.id))}
+                    aria-label={`Eliminar evento ${ev.label}`}
+                    title="Eliminar evento"
+                    className={`px-1.5 py-1 text-[12px] leading-none border-l hover:opacity-75 ${
+                      Math.abs(currentSec - ev.sec) <= 2
+                        ? "border-white/20 text-white"
+                        : "border-[#E3E3E3] text-[#565656] hover:text-[#141414]"
+                    }`}
+                  >
+                    ×
+                  </button>
+                </div>
               ))}
+              {events.length === 0 && (
+                <p className="text-[12px] text-[#565656]">No hay eventos. Agrega uno abajo.</p>
+              )}
             </div>
-            <div className="flex flex-wrap gap-2 pt-2 border-t border-[#E3E3E3]">
-              <input
-                type="number"
-                min="0"
-                max="90"
-                value={newEvSec}
-                onChange={(e) => setNewEvSec(e.target.value)}
-                className="w-16 min-h-[34px] px-2 rounded-[8px] border border-[#E3E3E3] text-[12.5px] tabular-nums"
-                placeholder="Seg"
-              />
-              <input
-                value={newEvLabel}
-                onChange={(e) => setNewEvLabel(e.target.value)}
-                placeholder="Nuevo evento..."
-                className="flex-1 min-w-[140px] min-h-[34px] px-2.5 rounded-[8px] border border-[#E3E3E3] text-[12.5px]"
-              />
+            <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-[#E3E3E3]">
+              <div className="flex gap-2 flex-1 min-w-0">
+                <input
+                  type="number"
+                  min="0"
+                  max="90"
+                  value={newEvSec}
+                  onChange={(e) => setNewEvSec(e.target.value)}
+                  className="w-16 shrink-0 min-h-[36px] px-2 rounded-[8px] border border-[#E3E3E3] text-[12.5px] tabular-nums"
+                  placeholder="Seg"
+                  aria-label="Segundo del evento"
+                />
+                <input
+                  value={newEvLabel}
+                  onChange={(e) => setNewEvLabel(e.target.value)}
+                  placeholder="Nuevo evento..."
+                  className="flex-1 min-w-0 min-h-[36px] px-2.5 rounded-[8px] border border-[#E3E3E3] text-[12.5px]"
+                />
+              </div>
               <button
                 type="button"
                 onClick={() => {
@@ -388,7 +414,7 @@ export function BroadcastControlPage() {
                   setEvents((prev) => [...prev, { id: "e-" + Date.now(), sec, type: "Evento", label }].sort((a, b) => a.sec - b.sec));
                   setNewEvLabel("");
                 }}
-                className="min-h-[34px] px-3 rounded-[8px] bg-[#141414] text-white text-[12px] font-medium"
+                className="min-h-[36px] px-3.5 rounded-[8px] bg-[#141414] text-white text-[12px] font-medium sm:shrink-0"
               >
                 Agregar
               </button>
