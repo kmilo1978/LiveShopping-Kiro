@@ -126,12 +126,16 @@ export function AdminLayout() {
         </div>
       </main>
 
-      {/* Barra inferior fija en móvil (4 accesos del vendedor) */}
+      {/* Barra inferior fija en móvil (4 accesos exactos: Inicio, Transmisiones, Pedidos y Más) */}
       <nav
         className="lg:hidden fixed bottom-0 left-0 right-0 h-[64px] bg-white border-t border-[#E3E3E3] grid grid-cols-4 z-30"
         aria-label="Navegación móvil"
       >
-        {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+        {[
+          NAV_ITEMS[0], // Inicio
+          NAV_ITEMS[1], // Transmisiones
+          NAV_ITEMS[4], // Pedidos
+        ].map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
@@ -142,9 +146,17 @@ export function AdminLayout() {
             }
           >
             <Icon className="w-5 h-5" />
-            <span>{label}</span>
+            <span className="truncate max-w-full px-1">{label}</span>
           </NavLink>
         ))}
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          className="flex flex-col items-center justify-center gap-1 text-[11px] min-h-[44px] text-[#565656] hover:text-[#141414]"
+        >
+          <Menu className="w-5 h-5" />
+          <span>Más</span>
+        </button>
       </nav>
     </div>
   );
