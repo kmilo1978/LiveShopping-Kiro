@@ -2881,6 +2881,34 @@ export function SettingsPage() {
             </div>
           </div>
         </div>
+
+        {/* Conector a Composio (herramientas externas y automatizaciones) */}
+        <div className="border-t border-[#E3E3E3] pt-4 flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-[15px] font-semibold text-[#141414]">Conector a Composio</h3>
+              <p className="text-[12.5px] text-[#565656]">Conecta herramientas externas (Google Sheets, Gmail, WhatsApp, Notion, Slack, CRMs) para que tu agente IA y automatizaciones puedan usarlas desde el backend.</p>
+            </div>
+            <span className="px-2.5 py-1 rounded-full bg-[#EBEBEB] text-[11px] font-medium text-[#565656]">Pendiente backend</span>
+          </div>
+          <div className="p-4 rounded-[10px] border border-[#E3E3E3] bg-[#F6F6F6] grid sm:grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1">
+              <label className="text-[12px] font-medium text-[#565656]">Composio API Key</label>
+              <input type="password" placeholder="cmp_... (se guardará en backend)" className="min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]" />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-[12px] font-medium text-[#565656]">Entity ID / Workspace</label>
+              <input placeholder="ej. mi-tienda-live" className="min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]" />
+            </div>
+            <div className="sm:col-span-2 flex flex-wrap gap-x-4 gap-y-1.5 text-[12px] text-[#565656] pt-1">
+              <label className="inline-flex items-center gap-1.5"><input type="checkbox" defaultChecked className="w-3.5 h-3.5 accent-[#141414]" /> Google Sheets</label>
+              <label className="inline-flex items-center gap-1.5"><input type="checkbox" defaultChecked className="w-3.5 h-3.5 accent-[#141414]" /> Gmail</label>
+              <label className="inline-flex items-center gap-1.5"><input type="checkbox" className="w-3.5 h-3.5 accent-[#141414]" /> Notion</label>
+              <label className="inline-flex items-center gap-1.5"><input type="checkbox" className="w-3.5 h-3.5 accent-[#141414]" /> Slack</label>
+              <label className="inline-flex items-center gap-1.5"><input type="checkbox" className="w-3.5 h-3.5 accent-[#141414]" /> HubSpot / CRM</label>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Cupones */}
