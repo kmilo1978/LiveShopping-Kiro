@@ -1804,9 +1804,21 @@ export function BuyerRoomPage() {
                     )}
                   </div>
                   <div className="w-full text-left p-3.5 rounded-[12px] bg-[#F6F6F6] border border-[#E3E3E3] text-[12.5px] flex flex-col gap-2 tabular-nums">
-                    <div className="flex justify-between pb-1.5 border-b border-[#E3E3E3]">
+                    <div className="flex items-center justify-between pb-1.5 border-b border-[#E3E3E3]">
                       <span className="text-[#565656]">Referencia</span>
-                      <strong className="text-[#141414]">{orderRef}</strong>
+                      <div className="flex items-center gap-2">
+                        <strong className="text-[#141414]">{orderRef}</strong>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard?.writeText(orderRef);
+                            showToast("Referencia copiada");
+                          }}
+                          className="text-[11px] font-medium underline text-[#565656] hover:text-[#141414]"
+                        >
+                          Copiar
+                        </button>
+                      </div>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-[#565656]">Comprador</span>
