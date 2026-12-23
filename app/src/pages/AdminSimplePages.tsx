@@ -1499,14 +1499,21 @@ export function SettingsPage() {
     setCommentsEnabled(next);
     try { localStorage.setItem("mi_tienda_comments_enabled_v1", String(next)); } catch { /* ignore */ }
   }
-  const [cardStyle, setCardStyle] = useState<{ bgColor: string; textColor: string }>(() => {
+  const [cardStyle, setCardStyle] = useState<{
+    bgColor: string;
+    textColor: string;
+    ctaBg?: string;
+    ctaTextColor?: string;
+    ctaLabel?: string;
+    ctaRadius?: string;
+  }>(() => {
     try {
       const saved = localStorage.getItem("mi_tienda_product_card_style_v1");
       if (saved) return JSON.parse(saved);
     } catch { /* ignore */ }
-    return { bgColor: "#FFFFFF", textColor: "#141414" };
+    return { bgColor: "#FFFFFF", textColor: "#141414", ctaBg: "#141414", ctaTextColor: "#FFFFFF", ctaLabel: "Comprar", ctaRadius: "8px" };
   });
-  function updateCardStyle(patch: Partial<{ bgColor: string; textColor: string }>) {
+  function updateCardStyle(patch: Partial<typeof cardStyle>) {
     setCardStyle((prev) => {
       const next = { ...prev, ...patch };
       try { localStorage.setItem("mi_tienda_product_card_style_v1", JSON.stringify(next)); } catch { /* ignore */ }
@@ -2373,15 +2380,15 @@ export function SettingsPage() {
             </div>
             <button
               type="button"
-              onClick={() => updateCardStyle({ bgColor: "#FFFFFF", textColor: "#141414" })}
+              onClick={() => updateCardStyle({ bgColor: "#FFFFFF", textColor: "#141414", ctaBg: "#141414", ctaTextColor: "#FFFFFF", ctaLabel: "Comprar", ctaRadius: "8px" })}
               className="min-h-[34px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[12px] font-medium hover:bg-[#EBEBEB]"
             >
               Restablecer por defecto
             </button>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 items-end">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <label className="flex flex-col gap-1">
-              <span className="text-[12px] font-medium text-[#565656]">Color de fondo</span>
+              <span className="text-[12px] font-medium text-[#565656]">Fondo de tarjeta</span>
               <input
                 type="color"
                 value={cardStyle.bgColor}
@@ -2390,7 +2397,7 @@ export function SettingsPage() {
               />
             </label>
             <label className="flex flex-col gap-1">
-              <span className="text-[12px] font-medium text-[#565656]">Color de letras</span>
+              <span className="text-[12px] font-medium text-[#565656]">Letras de tarjeta</span>
               <input
                 type="color"
                 value={cardStyle.textColor}
@@ -2398,15 +2405,65 @@ export function SettingsPage() {
                 className="w-full h-10 rounded-[8px] border border-[#E3E3E3] cursor-pointer bg-white p-1"
               />
             </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-[12px] font-medium text-[#565656]">Color del CTA</span>
+              <input
+                type="color"
+                value={cardStyle.ctaBg || "#141414"}
+                onChange={(e) => updateCardStyle({ ctaBg: e.target.value })}
+                className="w-full h-10 rounded-[8px] border border-[#E3E3E3] cursor-pointer bg-white p-1"
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-[12px] font-medium text-[#565656]">Letra del CTA</span>
+              <input
+                type="color"
+                value={cardStyle.ctaTextColor || "#FFFFFF"}
+                onChange={(e) => updateCardStyle({ ctaTextColor: e.target.value })}
+                className="w-full h-10 rounded-[8px] border border-[#E3E3E3] cursor-pointer bg-white p-1"
+              />
+            </label>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <label className="flex flex-col gap-1">
+              <span className="text-[12px] font-medium text-[#565656]">Texto del botón (CTA)</span>
+              <input
+                value={cardStyle.ctaLabel ?? "Comprar"}
+                onChange={(e) => updateCardStyle({ ctaLabel: e.target.value })}
+                placeholder="Comprar"
+                className="min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]"
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-[12px] font-medium text-[#565656]">Estilo del botón</span>
+              <select
+                value={cardStyle.ctaRadius ?? "8px"}
+                onChange={(e) => updateCardStyle({ ctaRadius: e.target.value })}
+                className="min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]"
+              >
+                <option value="2px">Cuadrado</option>
+                <option value="8px">Redondeado</option>
+                <option value="9999px">Píldora (muy redondeado)</option>
+              </select>
+            </label>
             <div
-              className="col-span-2 sm:col-span-1 rounded-[10px] border border-[#E3E3E3] px-3 py-2 flex items-center justify-between gap-2"
+              className="rounded-[10px] border border-[#E3E3E3] px-3 py-2 flex items-center justify-between gap-2"
               style={{ backgroundColor: cardStyle.bgColor, color: cardStyle.textColor }}
             >
               <div className="min-w-0">
                 <p className="text-[12px] font-semibold truncate">Camiseta Premium</p>
                 <p className="text-[11px] opacity-80 tabular-nums">$99.900</p>
               </div>
-              <span className="px-2 py-1 rounded-[6px] bg-[#141414] text-white text-[10.5px] font-medium shrink-0">Comprar</span>
+              <span
+                className="px-2.5 py-1 text-[10.5px] font-medium shrink-0"
+                style={{
+                  backgroundColor: cardStyle.ctaBg || "#141414",
+                  color: cardStyle.ctaTextColor || "#FFFFFF",
+                  borderRadius: cardStyle.ctaRadius || "8px",
+                }}
+              >
+                {cardStyle.ctaLabel || "Comprar"}
+              </span>
             </div>
           </div>
         </div>

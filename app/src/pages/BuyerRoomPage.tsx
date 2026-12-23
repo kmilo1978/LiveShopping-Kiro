@@ -389,9 +389,17 @@ export function BuyerRoomPage() {
   const productCardStyle = (() => {
     try {
       const saved = localStorage.getItem("mi_tienda_product_card_style_v1");
-      if (saved) return JSON.parse(saved) as { bgColor?: string; textColor?: string };
+      if (saved)
+        return JSON.parse(saved) as {
+          bgColor?: string;
+          textColor?: string;
+          ctaBg?: string;
+          ctaTextColor?: string;
+          ctaLabel?: string;
+          ctaRadius?: string;
+        };
     } catch { /* ignore */ }
-    return { bgColor: "#FFFFFF", textColor: "#141414" };
+    return { bgColor: "#FFFFFF", textColor: "#141414", ctaBg: "#141414", ctaTextColor: "#FFFFFF", ctaLabel: "Comprar", ctaRadius: "8px" };
   })();
   const promoStartTotalSec = Math.max(0, (Number(livePrefs.promoStartMin) || 0) * 60 + (Number(livePrefs.promoStartSec) || 0));
   const promoDurationSec = Math.max(1, Number(livePrefs.promoMinutes) || 3) * 60;
@@ -1011,10 +1019,14 @@ export function BuyerRoomPage() {
                       }
                       setSheet("size");
                     }}
-                    className="min-h-[36px] px-3 text-white text-[12.5px] font-medium shrink-0 whitespace-nowrap"
-                    style={{ backgroundColor: ctaBg, color: ctaText, borderRadius: ctaRadius }}
+                    className="min-h-[36px] px-3 text-[12.5px] font-medium shrink-0 whitespace-nowrap"
+                    style={{
+                      backgroundColor: productCardStyle.ctaBg || ctaBg,
+                      color: productCardStyle.ctaTextColor || ctaText,
+                      borderRadius: productCardStyle.ctaRadius || ctaRadius,
+                    }}
                   >
-                    {slide.isPack ? "Ver pack" : livePrefs.buyButtonText || "Ver más"}
+                    {slide.isPack ? "Ver pack" : productCardStyle.ctaLabel || livePrefs.buyButtonText || "Comprar"}
                   </button>
                 </article>
               ))}
