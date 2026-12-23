@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink, Outlet, Link } from "react-router-dom";
+import { NavLink, Outlet, Link, useLocation } from "react-router-dom";
 import { Home, Video, Tag, Percent, Receipt, Settings, Menu, X, ExternalLink } from "lucide-react";
 import { STORE_INFO } from "../data/store";
 import { useStore } from "../data/StoreContext";
@@ -13,8 +13,16 @@ const NAV_ITEMS = [
 ];
 
 export function AdminLayout() {
-  const { storeInfo } = useStore();
+  const { storeInfo, broadcasts } = useStore();
+  const { pathname } = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const matchControl = pathname.match(/^\/transmisiones\/([^/]+)$/);
+  const selectedId = matchControl && matchControl[1] !== "nueva" ? matchControl[1] : null;
+  const selectedBroadcast = selectedId ? broadcasts.find((b) => b.id === selectedId) : null;
+  const defaultSlug = broadcasts.find((b) => b.status === "En vivo")?.slug ?? broadcasts[0]?.slug ?? "coleccion-esenciales";
+  const roomSlug = selectedBroadcast?.slug ?? defaultSlug;
+  const moreActive = ["/productos", "/ofertas", "/configuracion"].some((p) => pathname.startsWith(p));
 
   return (
     <div className="min-h-screen bg-[#F6F6F6] text-[#141414]">
@@ -41,15 +49,17 @@ export function AdminLayout() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Link
-            to="/v/coleccion-esenciales"
-            className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px] font-medium text-[#141414] hover:bg-[#EBEBEB]"
-          >
-            <ExternalLink className="w-4 h-4" />
-            <span className="hidden sm:inline">Ver sala pública</span>
-          </Link>
-        </div>
+        {!selectedId && (
+          <div className="flex items-center gap-2">
+            <Link
+              to={`/v/${roomSlug}`}
+              className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px] font-medium text-[#141414] hover:bg-[#EBEBEB]"
+            >
+              <ExternalLink className="w-4 h-4" />
+              <span className="hidden sm:inline">Ver sala pública</span>
+            </Link>
+          </div>
+        )}
       </header>
 
       {/* Fondo translúcido drawer móvil */}
@@ -140,7 +150,7 @@ export function AdminLayout() {
             key={to}
             to={to}
             className={({ isActive }) =>
-              `flex flex-col items-center justify-center gap-1 text-[11px] min-h-[44px] ${
+              `flex flex-col items-center justify-center gap-1 text-[10.5px] sm:text-[11px] min-h-[44px] ${
                 isActive ? "text-[#141414] font-semibold" : "text-[#565656]"
               }`
             }
@@ -152,7 +162,9 @@ export function AdminLayout() {
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
-          className="flex flex-col items-center justify-center gap-1 text-[11px] min-h-[44px] text-[#565656] hover:text-[#141414]"
+          className={`flex flex-col items-center justify-center gap-1 text-[10.5px] sm:text-[11px] min-h-[44px] ${
+            moreActive ? "text-[#141414] font-semibold" : "text-[#565656] hover:text-[#141414]"
+          }`}
         >
           <Menu className="w-5 h-5" />
           <span>Más</span>
