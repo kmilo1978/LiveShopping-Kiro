@@ -35,7 +35,10 @@ export function NewBroadcastPage() {
 
   // Paso 1: Video
   const [title, setTitle] = useState("Colección Esenciales");
+  const [internalName, setInternalName] = useState("");
+  const [shortDesc, setShortDesc] = useState("");
   const [mode, setMode] = useState<"Pregrabada" | "Directo">("Pregrabada");
+  const [draftSavedMsg, setDraftSavedMsg] = useState("");
   const [loop24h, setLoop24h] = useState(false);
   const [startFromZero, setStartFromZero] = useState(false);
   const [scheduledDate, setScheduledDate] = useState("2026-12-22T19:00");
@@ -148,9 +151,10 @@ export function NewBroadcastPage() {
     addBroadcast({
       slug,
       title: title.trim() || "Nueva emisión",
+      internalName: internalName.trim() || undefined,
       mode,
       dateLabel,
-      status: mode === "Pregrabada" ? "Programada" : "En vivo",
+      status: mode === "Pregrabada" ? (loop24h ? "Pregrabada activa" : "Programada") : "En vivo",
       durationSec: videoFile?.durationSec ?? 90,
       thumbnail: includedCues[0]?.product.image ?? "/images/broadcast-thumb.png",
       actionLabel: "Ver detalles",
@@ -158,18 +162,48 @@ export function NewBroadcastPage() {
     setScheduled(true);
   }
 
+  function handleSaveDraft() {
+    addBroadcast({
+      slug: `${slug}-borrador`,
+      title: title.trim() || "Borrador sin título",
+      internalName: internalName.trim() || undefined,
+      mode,
+      dateLabel: "Sin fecha",
+      status: "Borrador",
+      durationSec: videoFile?.durationSec ?? 90,
+      thumbnail: includedCues[0]?.product.image ?? "/images/broadcast-thumb.png",
+      actionLabel: "Continuar",
+    });
+    setDraftSavedMsg("Borrador guardado en Transmisiones → Borradores.");
+    setTimeout(() => setDraftSavedMsg(""), 3000);
+  }
+
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-center gap-3">
-        <Link
-          to="/transmisiones"
-          className="inline-flex items-center justify-center w-[40px] h-[40px] rounded-[8px] border border-[#E3E3E3] bg-white hover:bg-[#EBEBEB]"
-          aria-label="Volver a Transmisiones"
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Link
+            to="/transmisiones"
+            className="inline-flex items-center justify-center w-[40px] h-[40px] rounded-[8px] border border-[#E3E3E3] bg-white hover:bg-[#EBEBEB]"
+            aria-label="Volver a Transmisiones"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </Link>
+          <h1 className="text-[24px] leading-[30px] font-semibold tracking-[-0.02em]">Nueva transmisión</h1>
+        </div>
+        <button
+          type="button"
+          onClick={handleSaveDraft}
+          className="min-h-[38px] px-3.5 rounded-[8px] border border-[#141414] bg-white text-[13px] font-medium text-[#141414] hover:bg-[#EBEBEB]"
         >
-          <ArrowLeft className="w-4 h-4" />
-        </Link>
-        <h1 className="text-[24px] leading-[30px] font-semibold tracking-[-0.02em]">Nueva transmisión</h1>
+          Guardar borrador
+        </button>
       </div>
+      {draftSavedMsg && (
+        <div className="px-4 py-2 rounded-[10px] bg-[#EBEBEB] text-[13px] font-medium text-[#141414]">
+          {draftSavedMsg}
+        </div>
+      )}
 
       {/* Indicador de 4 pasos */}
       <div className="grid grid-cols-4 gap-2">
@@ -204,6 +238,24 @@ export function NewBroadcastPage() {
                   value={scheduledDate}
                   onChange={(e) => setScheduledDate(e.target.value)}
                   className="min-h-[44px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[13px] font-medium text-[#565656]">Nombre interno (opcional)</label>
+                <input
+                  value={internalName}
+                  onChange={(e) => setInternalName(e.target.value)}
+                  placeholder="Ej. Campaña Dic · Moda"
+                  className="min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[13px] font-medium text-[#565656]">Descripción breve (opcional)</label>
+                <input
+                  value={shortDesc}
+                  onChange={(e) => setShortDesc(e.target.value)}
+                  placeholder="Ej. Presentación de colección con cupón LIVE10"
+                  className="min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]"
                 />
               </div>
             </div>

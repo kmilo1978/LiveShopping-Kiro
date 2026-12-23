@@ -1,6 +1,6 @@
-import { useState, type ChangeEvent } from "react";
+import { useEffect, useState, type ChangeEvent } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, ExternalLink, Upload } from "lucide-react";
+import { ArrowLeft, ExternalLink, Upload, Play, Pause, ChevronRight, ChevronLeft } from "lucide-react";
 import { PRODUCTS, formatCOP } from "../data/store";
 
 const DEFAULT_SCRIPT = `00:00 · ¡Bienvenidos a Colección Esenciales! Hoy arrancamos con la Camiseta Básica blanca ($69.900).
@@ -25,14 +25,16 @@ function fmtSec(s: number) {
 
 export function BroadcastControlPage() {
   const [pinnedId, setPinnedId] = useState("cam-01");
-  const [showTp, setShowTp] = useState(true);
-  const [script, setScript] = useState(DEFAULT_SCRIPT);
-  const [tpSize, setTpSize] = useState(18);
+  const [playing, setPlaying] = useState(false);
   const [currentSec, setCurrentSec] = useState(12);
   const [events, setEvents] = useState(DEFAULT_EVENTS);
   const [newEvSec, setNewEvSec] = useState("50");
   const [newEvLabel, setNewEvLabel] = useState("");
-  const [showAgentConfig, setShowAgentConfig] = useState(true);
+  const [panelOpen, setPanelOpen] = useState(true);
+  const [sideTab, setSideTab] = useState<"chat" | "ia" | "teleprompter" | "promos">("chat");
+  const [showTp, setShowTp] = useState(true);
+  const [script, setScript] = useState(DEFAULT_SCRIPT);
+  const [tpSize, setTpSize] = useState(15);
   const [agentCfg, setAgentCfg] = useState(() => {
     try {
       const saved = localStorage.getItem("mi_tienda_live_agent_v1");
@@ -43,6 +45,7 @@ export function BroadcastControlPage() {
             tone: "Cercano y claro",
             prompt: "Responde dudas sobre tallas, precios y envíos usando solo datos reales del catálogo.",
             knowledgeFile: "",
+            enabled: true,
           };
     } catch {
       return {
@@ -50,13 +53,21 @@ export function BroadcastControlPage() {
         tone: "Cercano y claro",
         prompt: "Responde dudas sobre tallas, precios y envíos usando solo datos reales del catálogo.",
         knowledgeFile: "",
+        enabled: true,
       };
     }
   });
+
+  useEffect(() => {
+    if (!playing) return;
+    const t = setInterval(() => setCurrentSec((s) => (s >= 90 ? 0 : s + 1)), 1000);
+    return () => clearInterval(t);
+  }, [playing]);
+
   function updateAgentCfg(patch: Partial<typeof agentCfg>) {
     setAgentCfg((prev: typeof agentCfg) => {
       const next = { ...prev, ...patch };
-      localStorage.setItem("mi_tienda_live_agent_v1", JSON.stringify(next));
+      try { localStorage.setItem("mi_tienda_live_agent_v1", JSON.stringify(next)); } catch { /* ignore */ }
       return next;
     });
   }
@@ -69,357 +80,312 @@ export function BroadcastControlPage() {
     reader.readAsText(f);
   }
 
+  const currentEv = [...events].reverse().find((e) => e.sec <= currentSec) ?? events[0];
+  const nextEv = events.find((e) => e.sec > currentSec) ?? null;
+
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
+      {/* Cabecera compacta */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Link
             to="/transmisiones"
-            className="inline-flex items-center justify-center w-[40px] h-[40px] rounded-[8px] border border-[#E3E3E3] bg-white hover:bg-[#EBEBEB]"
+            className="inline-flex items-center justify-center w-[38px] h-[38px] rounded-[8px] border border-[#E3E3E3] bg-white hover:bg-[#EBEBEB]"
             aria-label="Volver"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
           <div>
-            <h1 className="text-[22px] leading-[28px] font-semibold">Colección Esenciales</h1>
-            <p className="text-[13px] text-[#565656]">Emisión programada · Pregrabada · 01:30</p>
+            <h1 className="text-[20px] leading-[26px] font-semibold">Colección Esenciales</h1>
+            <p className="text-[12.5px] text-[#565656]">Emisión programada · Pregrabada · 01:30</p>
           </div>
         </div>
-        <Link
-          to="/v/coleccion-esenciales"
-          className="inline-flex items-center gap-2 min-h-[40px] px-3.5 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium"
-        >
-          <ExternalLink className="w-4 h-4" /> Abrir sala pública
-        </Link>
-      </div>
-
-      {/* Dos columnas compactas: Video | Productos */}
-      <div className="grid lg:grid-cols-[260px_1fr] gap-4 items-start">
-        <div className="bg-[#141414] rounded-[12px] overflow-hidden border border-[#E3E3E3] relative aspect-[9/14] max-h-[390px] mx-auto w-full">
-          <img src="/images/live-stage.png" alt="Monitor de emisión" className="w-full h-full object-cover object-top" />
-          <div className="absolute top-3 left-3 px-2.5 py-1 rounded-[8px] bg-[#141414]/75 text-white text-[12px] tabular-nums">
-            {fmtSec(currentSec)} / 01:30
-          </div>
-        </div>
-
-        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4 flex flex-col gap-3">
-          <h2 className="text-[16px] font-semibold">Productos en emisión</h2>
-          <div className="divide-y divide-[#E3E3E3]">
-            {PRODUCTS.map((p) => {
-              const isPinned = pinnedId === p.id;
-              return (
-                <div key={p.id} className="flex items-center justify-between gap-3 py-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <img src={p.image} alt={p.name} className="w-12 h-12 rounded-[8px] object-cover border border-[#E3E3E3]" />
-                    <div className="min-w-0">
-                      <p className="text-[14px] font-semibold truncate">{p.name}</p>
-                      <p className="text-[13px] text-[#565656] tabular-nums">{formatCOP(p.priceCOP)}</p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setPinnedId(isPinned ? "" : p.id)}
-                    className={`min-h-[40px] px-3.5 rounded-[8px] text-[13px] font-medium shrink-0 ${
-                      isPinned
-                        ? "bg-[#141414] text-white"
-                        : "border border-[#E3E3E3] bg-white text-[#141414] hover:bg-[#EBEBEB]"
-                    }`}
-                  >
-                    {isPinned ? "Retirar" : "Destacar"}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* Línea de tiempo comercial (00:00 – 01:30) */}
-      <section className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-[18px] font-semibold">Línea de tiempo comercial</h2>
-            <p className="text-[13px] text-[#565656]">Haz clic en cualquier evento para previsualizar ese segundo exacto (00:00 – 01:30).</p>
-          </div>
-          <span className="px-2.5 py-1 rounded-full bg-[#EBEBEB] text-[12px] font-medium tabular-nums">
-            Tiempo actual: {fmtSec(currentSec)}
-          </span>
-        </div>
-
-        <input
-          type="range"
-          min="0"
-          max="90"
-          value={currentSec}
-          onChange={(e) => setCurrentSec(Number(e.target.value))}
-          className="w-full accent-[#141414]"
-          aria-label="Posición en la línea de tiempo"
-        />
-
-        <div className="flex flex-wrap gap-2">
-          {events.map((ev) => (
-            <button
-              key={ev.id}
-              type="button"
-              onClick={() => setCurrentSec(ev.sec)}
-              className={`px-3 py-1.5 rounded-[8px] border text-[12px] inline-flex items-center gap-1.5 ${
-                Math.abs(currentSec - ev.sec) <= 2
-                  ? "bg-[#141414] text-white border-[#141414]"
-                  : "bg-[#F6F6F6] text-[#141414] border-[#E3E3E3] hover:bg-[#EBEBEB]"
-              }`}
-            >
-              <span className="font-semibold tabular-nums">{fmtSec(ev.sec)}</span>
-              <span>{ev.type}: {ev.label}</span>
-            </button>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap gap-2 pt-2 border-t border-[#E3E3E3]">
-          <input
-            type="number"
-            min="0"
-            max="90"
-            value={newEvSec}
-            onChange={(e) => setNewEvSec(e.target.value)}
-            className="w-20 min-h-[38px] px-2.5 rounded-[8px] border border-[#E3E3E3] text-[13px] tabular-nums"
-            placeholder="Seg"
-          />
-          <input
-            value={newEvLabel}
-            onChange={(e) => setNewEvLabel(e.target.value)}
-            placeholder="Nuevo evento (ej. Mostrar detalle cuello)"
-            className="flex-1 min-w-[180px] min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]"
-          />
+        <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => {
-              const label = newEvLabel.trim();
-              if (!label) return;
-              const sec = Math.max(0, Math.min(90, Number(newEvSec) || 0));
-              setEvents((prev) => [...prev, { id: "e-" + Date.now(), sec, type: "Evento", label }].sort((a, b) => a.sec - b.sec));
-              setNewEvLabel("");
-            }}
-            className="min-h-[38px] px-3.5 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium"
+            onClick={() => setPanelOpen((v) => !v)}
+            className="inline-flex items-center gap-1 min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[12.5px] font-medium hover:bg-[#EBEBEB]"
           >
-            Agregar evento
+            {panelOpen ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+            {panelOpen ? "Ocultar panel" : "Interacciones"}
           </button>
+          <Link
+            to="/v/coleccion-esenciales"
+            className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-[8px] bg-[#141414] text-white text-[12.5px] font-medium"
+          >
+            <ExternalLink className="w-4 h-4" /> Abrir sala pública
+          </Link>
         </div>
-        {showAgentConfig && (
-          <div className="border-t border-[#E3E3E3] pt-4 grid sm:grid-cols-2 gap-3 text-[13px]">
-            <div className="flex flex-col gap-1">
-              <label className="text-[12px] font-medium text-[#565656]">Nombre del agente</label>
-              <input
-                value={agentCfg.name}
-                onChange={(e) => updateAgentCfg({ name: e.target.value })}
-                className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3]"
-              />
-            </div>
-            <div className="flex flex-col gap-1">
-              <label className="text-[12px] font-medium text-[#565656]">Tono</label>
-              <select
-                value={agentCfg.tone}
-                onChange={(e) => updateAgentCfg({ tone: e.target.value })}
-                className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white"
-              >
-                <option>Cercano y claro</option>
-                <option>Profesional</option>
-                <option>Directo y comercial</option>
-                <option>Juvenil</option>
-              </select>
-            </div>
-            <div className="sm:col-span-2 flex flex-col gap-1">
-              <label className="text-[12px] font-medium text-[#565656]">Prompt / instrucciones de marca</label>
-              <textarea
-                rows={3}
-                value={agentCfg.prompt}
-                onChange={(e) => updateAgentCfg({ prompt: e.target.value })}
-                className="w-full p-3 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6]"
-              />
-            </div>
-            <div className="sm:col-span-2 flex flex-wrap items-center gap-3">
-              <label className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-[8px] border border-[#141414] bg-white text-[12px] font-medium cursor-pointer hover:bg-[#EBEBEB]">
-                <Upload className="w-3.5 h-3.5" />
-                Subir archivo FAQ / conocimiento (.txt / .md / .csv)
-                <input
-                  type="file"
-                  accept=".txt,.md,.csv"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) updateAgentCfg({ knowledgeFile: f.name });
-                  }}
-                />
-              </label>
-              {agentCfg.knowledgeFile && (
-                <span className="text-[12px] text-[#565656]">Archivo cargado: <strong>{agentCfg.knowledgeFile}</strong></span>
-              )}
-            </div>
-          </div>
-        )}
-      </section>
+      </div>
 
-      {/* Agente de IA e interacciones (aprobación humana, persistente) */}
-      <section className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-[18px] font-semibold">Agente de IA e interacciones</h2>
-            <p className="text-[13px] text-[#565656]">Responde solo con datos verificados del catálogo y FAQ. Nunca inventa stock ni descuentos.</p>
+      {/* 3 áreas compactas que caben en una pantalla de escritorio 1440×900 */}
+      <div className={`grid gap-4 items-start ${panelOpen ? "lg:grid-cols-[260px_1fr_330px]" : "lg:grid-cols-[280px_1fr]"}`}>
+        {/* Área 1: Video + reproducción + línea de tiempo compacta */}
+        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-3 flex flex-col gap-3">
+          <div className="bg-[#141414] rounded-[10px] overflow-hidden relative aspect-[9/13] max-h-[350px] mx-auto w-full">
+            <img src="/images/live-stage.png" alt="Monitor de emisión" className="w-full h-full object-cover object-top" />
+            <div className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-[6px] bg-[#141414]/80 text-white text-[11px] font-medium tabular-nums">
+              {fmtSec(currentSec)} / 01:30
+            </div>
+            <button
+              type="button"
+              onClick={() => setPlaying((p) => !p)}
+              aria-label={playing ? "Pausar vista previa" : "Reproducir vista previa"}
+              className="absolute bottom-2.5 right-2.5 w-9 h-9 rounded-full bg-white text-[#141414] inline-flex items-center justify-center shadow"
+            >
+              {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+            </button>
           </div>
-          <span className="px-2.5 py-1 rounded-full bg-[#EBEBEB] text-[12px] font-medium">
-            Modo: Mixto · Aprobación humana
-          </span>
+          <input
+            type="range"
+            min="0"
+            max="90"
+            value={currentSec}
+            onChange={(e) => setCurrentSec(Number(e.target.value))}
+            className="w-full accent-[#141414]"
+            aria-label="Posición en la línea de tiempo"
+          />
+          <div className="text-[12px] flex flex-col gap-1 bg-[#F6F6F6] border border-[#E3E3E3] rounded-[8px] p-2.5">
+            <p className="truncate">
+              <span className="text-[#565656]">Actual:</span> <strong>{fmtSec(currentEv.sec)} · {currentEv.label}</strong>
+            </p>
+            <p className="truncate text-[#565656]">
+              Siguiente: {nextEv ? `${fmtSec(nextEv.sec)} · ${nextEv.label}` : "Fin de la emisión"}
+            </p>
+          </div>
         </div>
-        <div className="grid sm:grid-cols-2 gap-3 text-[13px]">
-          <div className="p-3.5 rounded-[10px] border border-[#E3E3E3] bg-[#F6F6F6] flex flex-col gap-1">
-            <div className="flex items-center justify-between gap-2">
-              <p className="font-semibold text-[#141414]">Agente 1 · {agentCfg.name}</p>
+
+        {/* Área 2: Productos destacados + eventos + pedidos recientes */}
+        <div className="flex flex-col gap-4 min-w-0">
+          <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4 flex flex-col gap-2">
+            <h2 className="text-[15px] font-semibold">Productos en emisión</h2>
+            <div className="divide-y divide-[#E3E3E3]">
+              {PRODUCTS.map((p) => {
+                const isPinned = pinnedId === p.id;
+                return (
+                  <div key={p.id} className="flex items-center justify-between gap-3 py-2.5">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img src={p.image} alt={p.name} className="w-11 h-11 rounded-[8px] object-cover border border-[#E3E3E3]" />
+                      <div className="min-w-0">
+                        <p className="text-[13.5px] font-semibold truncate">{p.name}</p>
+                        <p className="text-[12px] text-[#565656] tabular-nums">{formatCOP(p.priceCOP)}</p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setPinnedId(isPinned ? "" : p.id)}
+                      className={`min-h-[34px] px-3 rounded-[8px] text-[12px] font-medium shrink-0 ${
+                        isPinned
+                          ? "bg-[#141414] text-white"
+                          : "border border-[#E3E3E3] bg-white text-[#141414] hover:bg-[#EBEBEB]"
+                      }`}
+                    >
+                      {isPinned ? "Retirar" : "Destacar"}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4 flex flex-col gap-3">
+            <h2 className="text-[15px] font-semibold">Línea de tiempo comercial</h2>
+            <div className="flex flex-wrap gap-1.5">
+              {events.map((ev) => (
+                <button
+                  key={ev.id}
+                  type="button"
+                  onClick={() => setCurrentSec(ev.sec)}
+                  className={`px-2.5 py-1 rounded-[7px] border text-[11.5px] inline-flex items-center gap-1 ${
+                    Math.abs(currentSec - ev.sec) <= 2
+                      ? "bg-[#141414] text-white border-[#141414]"
+                      : "bg-[#F6F6F6] text-[#141414] border-[#E3E3E3] hover:bg-[#EBEBEB]"
+                  }`}
+                >
+                  <span className="font-semibold tabular-nums">{fmtSec(ev.sec)}</span>
+                  <span>{ev.label}</span>
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-2 pt-2 border-t border-[#E3E3E3]">
+              <input
+                type="number"
+                min="0"
+                max="90"
+                value={newEvSec}
+                onChange={(e) => setNewEvSec(e.target.value)}
+                className="w-16 min-h-[34px] px-2 rounded-[8px] border border-[#E3E3E3] text-[12.5px] tabular-nums"
+                placeholder="Seg"
+              />
+              <input
+                value={newEvLabel}
+                onChange={(e) => setNewEvLabel(e.target.value)}
+                placeholder="Nuevo evento..."
+                className="flex-1 min-w-[140px] min-h-[34px] px-2.5 rounded-[8px] border border-[#E3E3E3] text-[12.5px]"
+              />
               <button
                 type="button"
-                onClick={() => setShowAgentConfig((v) => !v)}
-                className="px-2 py-0.5 rounded-full bg-white border border-[#E3E3E3] text-[11px] font-medium hover:bg-[#EBEBEB]"
+                onClick={() => {
+                  const label = newEvLabel.trim();
+                  if (!label) return;
+                  const sec = Math.max(0, Math.min(90, Number(newEvSec) || 0));
+                  setEvents((prev) => [...prev, { id: "e-" + Date.now(), sec, type: "Evento", label }].sort((a, b) => a.sec - b.sec));
+                  setNewEvLabel("");
+                }}
+                className="min-h-[34px] px-3 rounded-[8px] bg-[#141414] text-white text-[12px] font-medium"
               >
-                {showAgentConfig ? "Ocultar ajustes" : "Personalizar"}
+                Agregar
               </button>
             </div>
-            <p className="text-[#565656]">Responde tallas, precios y disponibilidad en la transmisión. Tono: {agentCfg.tone}.</p>
           </div>
-          <div className="p-3.5 rounded-[10px] border border-[#E3E3E3] bg-[#F6F6F6] flex flex-col gap-1">
-            <div className="flex items-center justify-between gap-2">
-              <p className="font-semibold text-[#141414]">Agente 2 · Ventas WhatsApp (Lety.ai)</p>
-              <span className="px-2 py-0.5 rounded-full bg-white border border-[#E3E3E3] text-[11px] font-medium">Pendiente API</span>
-            </div>
-            <p className="text-[#565656]">Cierra ventas y recupera carritos abandonados por WhatsApp conectado a Lety.ai.</p>
+
+          <div className="bg-white border border-[#E3E3E3] rounded-[12px] px-4 py-3 flex items-center justify-between gap-2 text-[12.5px]">
+            <span className="text-[#565656]">Pedidos recientes (demo):</span>
+            <span className="font-semibold text-[#141414] tabular-nums">#1042 · $139.800 (Aprobado)</span>
           </div>
         </div>
-        {showAgentConfig && (
-          <div className="border-t border-[#E3E3E3] pt-4 grid sm:grid-cols-2 gap-3 text-[13px]">
-            <div className="flex flex-col gap-1">
-              <label className="text-[12px] font-medium text-[#565656]">Nombre del agente</label>
-              <input
-                value={agentCfg.name}
-                onChange={(e) => updateAgentCfg({ name: e.target.value })}
-                className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3]"
-              />
-            </div>
-            <div className="flex flex-col gap-1">
-              <label className="text-[12px] font-medium text-[#565656]">Tono</label>
-              <select
-                value={agentCfg.tone}
-                onChange={(e) => updateAgentCfg({ tone: e.target.value })}
-                className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white"
-              >
-                <option>Cercano y claro</option>
-                <option>Profesional</option>
-                <option>Directo y comercial</option>
-                <option>Juvenil</option>
-              </select>
-            </div>
-            <div className="sm:col-span-2 flex flex-col gap-1">
-              <label className="text-[12px] font-medium text-[#565656]">Prompt / instrucciones de marca</label>
-              <textarea
-                rows={3}
-                value={agentCfg.prompt}
-                onChange={(e) => updateAgentCfg({ prompt: e.target.value })}
-                className="w-full p-3 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6]"
-              />
-            </div>
-            <div className="sm:col-span-2 flex flex-wrap items-center gap-3">
-              <label className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-[8px] border border-[#141414] bg-white text-[12px] font-medium cursor-pointer hover:bg-[#EBEBEB]">
-                <Upload className="w-3.5 h-3.5" />
-                Subir archivo FAQ / conocimiento (.txt / .md / .csv)
-                <input
-                  type="file"
-                  accept=".txt,.md,.csv"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) updateAgentCfg({ knowledgeFile: f.name });
-                  }}
-                />
-              </label>
-              {agentCfg.knowledgeFile && (
-                <span className="text-[12px] text-[#565656]">Archivo cargado: <strong>{agentCfg.knowledgeFile}</strong></span>
-              )}
-            </div>
-          </div>
-        )}
-      </section>
 
-      {/* Teleprompter interno (solo uso interno del vendedor) */}
-      <section className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-[18px] font-semibold">Teleprompter interno</h2>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#EBEBEB] text-[11px] font-medium text-[#141414]">
-                Solo uso interno
-              </span>
+        {/* Área 3: Panel plegable con 4 pestañas (Chat / IA / Teleprompter / Promos) */}
+        {panelOpen && (
+          <aside className="bg-white border border-[#E3E3E3] rounded-[12px] p-3.5 flex flex-col gap-3">
+            <div className="grid grid-cols-4 gap-1 bg-[#EBEBEB] p-1 rounded-[8px] text-[11px] font-medium">
+              {([
+                { id: "chat", label: "Chat" },
+                { id: "ia", label: "IA" },
+                { id: "teleprompter", label: "Guion" },
+                { id: "promos", label: "Promos" },
+              ] as const).map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setSideTab(t.id)}
+                  className={`py-1.5 rounded-[6px] transition-colors ${
+                    sideTab === t.id ? "bg-white text-[#141414] font-semibold" : "text-[#565656]"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
             </div>
-            <p className="text-[13px] text-[#565656]">Los compradores nunca ven este guion en la sala pública.</p>
-          </div>
-          <label className="inline-flex items-center gap-2 cursor-pointer select-none min-h-[44px]">
-            <span className="text-[14px] font-medium">Mostrar teleprompter</span>
-            <input
-              type="checkbox"
-              checked={showTp}
-              onChange={(e) => setShowTp(e.target.checked)}
-              className="w-5 h-5 accent-[#141414]"
-            />
-          </label>
-        </div>
 
-        {showTp && (
-          <div className="flex flex-col gap-3 border-t border-[#E3E3E3] pt-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <label className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-[8px] border border-[#141414] bg-white text-[13px] font-medium cursor-pointer hover:bg-[#EBEBEB]">
-                  <Upload className="w-4 h-4" />
-                  Subir script (.txt / .md)
-                  <input type="file" accept=".txt,.md" onChange={handleFile} className="hidden" />
+            {sideTab === "chat" && (
+              <div className="flex flex-col gap-2.5 text-[12.5px]">
+                <p className="text-[11.5px] text-[#565656]">Mensajes simulados del modo demo.</p>
+                <div className="flex flex-col gap-2 max-h-[300px] overflow-y-auto no-scrollbar">
+                  {[
+                    { author: "Laura M.", text: "¿Qué talla lleva la modelo?" },
+                    { author: "Asistente IA", text: "Es algodón prelavado 100%, conserva su talla.", badge: "IA" },
+                    { author: "Santiago R.", text: "¿Hacen envíos a Medellín?" },
+                  ].map((m, i) => (
+                    <div key={i} className="p-2.5 rounded-[8px] bg-[#F6F6F6] border border-[#E3E3E3]">
+                      <div className="flex items-center gap-1.5 font-semibold text-[#141414]">
+                        <span>{m.author}</span>
+                        {m.badge && <span className="px-1.5 py-[1px] rounded bg-[#141414] text-white text-[9.5px]">{m.badge}</span>}
+                      </div>
+                      <p className="text-[#565656] mt-0.5">{m.text}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {sideTab === "ia" && (
+              <div className="flex flex-col gap-2.5 text-[12.5px]">
+                <label className="inline-flex items-center justify-between gap-2 cursor-pointer">
+                  <span className="font-semibold">Agente 1 (Sala) activo</span>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(agentCfg.enabled)}
+                    onChange={(e) => updateAgentCfg({ enabled: e.target.checked })}
+                    className="w-4 h-4 accent-[#141414]"
+                  />
                 </label>
-                <button
-                  type="button"
-                  onClick={() => setScript("")}
-                  className="min-h-[40px] px-3 text-[13px] text-[#565656] hover:text-[#141414] underline"
+                <input
+                  value={agentCfg.name}
+                  onChange={(e) => updateAgentCfg({ name: e.target.value })}
+                  placeholder="Nombre del agente"
+                  className="min-h-[36px] px-2.5 rounded-[8px] border border-[#E3E3E3]"
+                />
+                <select
+                  value={agentCfg.tone}
+                  onChange={(e) => updateAgentCfg({ tone: e.target.value })}
+                  className="min-h-[36px] px-2.5 rounded-[8px] border border-[#E3E3E3] bg-white"
                 >
-                  Limpiar
-                </button>
+                  <option>Cercano y claro</option>
+                  <option>Profesional</option>
+                  <option>Directo y comercial</option>
+                </select>
+                <textarea
+                  rows={3}
+                  value={agentCfg.prompt}
+                  onChange={(e) => updateAgentCfg({ prompt: e.target.value })}
+                  className="w-full p-2.5 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6]"
+                />
+                <label className="inline-flex items-center justify-center gap-1.5 min-h-[34px] px-2.5 rounded-[8px] border border-[#141414] bg-white text-[11.5px] font-medium cursor-pointer hover:bg-[#EBEBEB]">
+                  <Upload className="w-3.5 h-3.5" /> Subir FAQ (.txt / .md / .csv)
+                  <input
+                    type="file"
+                    accept=".txt,.md,.csv"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) updateAgentCfg({ knowledgeFile: f.name });
+                    }}
+                  />
+                </label>
+                {agentCfg.knowledgeFile && (
+                  <p className="text-[11px] text-[#565656] truncate">FAQ: <strong>{agentCfg.knowledgeFile}</strong></p>
+                )}
               </div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-[13px] text-[#565656] mr-1">Tamaño</span>
-                <button
-                  type="button"
-                  onClick={() => setTpSize((s) => Math.max(12, s - 2))}
-                  className="w-[40px] h-[40px] rounded-[8px] border border-[#E3E3E3] bg-white font-semibold hover:bg-[#EBEBEB]"
-                >
-                  A−
-                </button>
-                <span className="w-11 text-center text-[13px] tabular-nums">{tpSize}px</span>
-                <button
-                  type="button"
-                  onClick={() => setTpSize((s) => Math.min(36, s + 2))}
-                  className="w-[40px] h-[40px] rounded-[8px] border border-[#E3E3E3] bg-white font-semibold hover:bg-[#EBEBEB]"
-                >
-                  A+
-                </button>
+            )}
+
+            {sideTab === "teleprompter" && (
+              <div className="flex flex-col gap-2.5 text-[12.5px]">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer font-medium">
+                    <input type="checkbox" checked={showTp} onChange={(e) => setShowTp(e.target.checked)} className="w-4 h-4 accent-[#141414]" />
+                    Visible
+                  </label>
+                  <div className="flex items-center gap-1">
+                    <button type="button" onClick={() => setTpSize((s) => Math.max(12, s - 2))} className="px-2 py-1 rounded border border-[#E3E3E3] text-[11px]">A−</button>
+                    <button type="button" onClick={() => setTpSize((s) => Math.min(26, s + 2))} className="px-2 py-1 rounded border border-[#E3E3E3] text-[11px]">A+</button>
+                  </div>
+                </div>
+                {showTp && (
+                  <textarea
+                    rows={7}
+                    value={script}
+                    onChange={(e) => setScript(e.target.value)}
+                    style={{ fontSize: `${tpSize}px` }}
+                    className="w-full p-2.5 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6] leading-snug"
+                  />
+                )}
+                <label className="inline-flex items-center justify-center gap-1.5 min-h-[34px] px-2.5 rounded-[8px] border border-[#E3E3E3] bg-white text-[11.5px] font-medium cursor-pointer hover:bg-[#EBEBEB]">
+                  <Upload className="w-3.5 h-3.5" /> Cargar guion (.txt / .md)
+                  <input type="file" accept=".txt,.md" className="hidden" onChange={handleFile} />
+                </label>
               </div>
-            </div>
-            <textarea
-              value={script}
-              onChange={(e) => setScript(e.target.value)}
-              rows={4}
-              placeholder="Pega aquí tu guion..."
-              className="w-full p-3 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6] text-[14px] focus:outline-none focus:ring-2 focus:ring-[#141414]"
-            />
-            <div
-              className="bg-[#141414] text-white rounded-[12px] p-5 leading-relaxed whitespace-pre-line max-h-[240px] overflow-y-auto no-scrollbar"
-              style={{ fontSize: `${tpSize}px` }}
-            >
-              {script || "Pega un guion o sube un archivo .txt para verlo aquí."}
-            </div>
-          </div>
+            )}
+
+            {sideTab === "promos" && (
+              <div className="flex flex-col gap-2 text-[12.5px]">
+                <p className="text-[11.5px] text-[#565656]">Promociones activas en esta emisión.</p>
+                <div className="p-2.5 rounded-[8px] bg-[#F6F6F6] border border-[#E3E3E3]">
+                  <p className="font-semibold">Cupón LIVE10 (-10%)</p>
+                  <p className="text-[#565656]">Se activa en el segundo 01:15.</p>
+                </div>
+                <div className="p-2.5 rounded-[8px] bg-[#F6F6F6] border border-[#E3E3E3]">
+                  <p className="font-semibold">Bundle: Premium + Gorra</p>
+                  <p className="text-[#565656]">Precio especial $119.900.</p>
+                </div>
+                <Link to="/ofertas" className="text-[12px] font-medium underline text-[#141414] mt-1">
+                  Administrar en Ofertas y cupones
+                </Link>
+              </div>
+            )}
+          </aside>
         )}
-      </section>
+      </div>
     </div>
   );
 }
