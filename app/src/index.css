@@ -56,7 +56,7 @@ html, body {
   to { opacity: 1; transform: translateY(0); }
 }
 .animate-float-heart {
-  animation: floatHeart 2.2s linear forwards;
+  animation: floatHeart 2.4s linear forwards;
   filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.35));
 }
 .animate-sheet-up {
@@ -64,7 +64,9 @@ html, body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *:not(.animate-float-heart),
+  *::before,
+  *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }

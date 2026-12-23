@@ -254,17 +254,23 @@ export function BuyerRoomPage() {
 
   function spawnHeart() {
     const id = Date.now() + Math.random();
-    setHearts((prev) => [...prev.slice(-8), { id, color: "#EF4444", drift: 0, size: 22, tilt: 0 }]);
-    setTimeout(() => setHearts((prev) => prev.filter((h) => h.id !== id)), 2250);
+    setHearts((prev) => [...prev.slice(-6), { id, color: "#EF4444", drift: 0, size: 22, tilt: 0 }]);
+    setTimeout(() => setHearts((prev) => prev.filter((h) => h.id !== id)), 2450);
   }
 
-  // Simular corazones rojos saliendo en columna vertical durante el demo
+  // Simular corazones rojos continuos en columna vertical durante el demo
   useEffect(() => {
+    const t0 = setTimeout(spawnHeart, 150);
+    const t1 = setTimeout(spawnHeart, 750);
     const t = setInterval(() => {
       spawnHeart();
       setLikes((n) => n + 1);
-    }, 950);
-    return () => clearInterval(t);
+    }, 650);
+    return () => {
+      clearTimeout(t0);
+      clearTimeout(t1);
+      clearInterval(t);
+    };
   }, []);
   const [toast, setToast] = useState<string>("");
   const [selectedProductId, setSelectedProductId] = useState<string>(products[0]?.id ?? "");
@@ -690,7 +696,7 @@ export function BuyerRoomPage() {
                 </div>
               )}
               {/* Botón de corazón con columna vertical roja flotante */}
-              <div className="pointer-events-none absolute right-[9px] bottom-[102px] w-7 h-40 overflow-hidden" aria-hidden="true">
+              <div className="pointer-events-none absolute right-[7px] bottom-[102px] w-7 h-44 overflow-hidden z-10" aria-hidden="true">
                 {hearts.map((h) => (
                   <Heart
                     key={h.id}
