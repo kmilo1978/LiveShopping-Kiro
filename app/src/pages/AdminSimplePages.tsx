@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { Plus, Trash2, Pencil, RotateCcw, X } from "lucide-react";
+import { Plus, Trash2, Pencil, RotateCcw, X, Copy } from "lucide-react";
 import { formatCOP, type Product } from "../data/store";
 import { useStore } from "../data/StoreContext";
 import { DateRangePicker } from "../components/DateRangePicker";
@@ -777,6 +777,12 @@ export function ProductsPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="text-[14px] font-semibold">{p.name}</p>
                     <span className="px-2 py-0.5 rounded-full bg-[#EBEBEB] text-[11px] font-medium">{p.category ?? "Unisex"}</span>
+                    {p.productType && p.productType !== "Físico" && (
+                      <span className="px-2 py-0.5 rounded-full border border-[#E3E3E3] text-[10.5px] text-[#565656]">{p.productType}</span>
+                    )}
+                    {p.status && p.status !== "Activo" && (
+                      <span className="px-2 py-0.5 rounded-full bg-[#F6F6F6] border border-[#E3E3E3] text-[10.5px] text-[#565656]">{p.status}</span>
+                    )}
                   </div>
                   <p className="text-[12px] text-[#565656] mt-0.5">
                     {p.sku} · Tallas: {p.variants.map((v) => v.size).join(", ")}
@@ -786,6 +792,35 @@ export function ProductsPage() {
               </div>
               <div className="flex items-center gap-3 text-[14px] tabular-nums">
                 <span className="font-semibold">{formatCOP(p.priceCOP)}</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    addProduct({
+                      sku: `${p.sku}-COPIA`,
+                      name: `${p.name} (Copia)`,
+                      category: p.category ?? "Unisex",
+                      productType: p.productType ?? "Físico",
+                      status: "Borrador",
+                      description: p.description,
+                      priceCOP: p.priceCOP,
+                      compareAtPriceCOP: p.compareAtPriceCOP,
+                      costCOP: p.costCOP,
+                      image: p.image,
+                      colors: p.colors,
+                      colorImages: p.colorImages,
+                      gallery: p.gallery,
+                      carouselIntervalSec: p.carouselIntervalSec,
+                      variants: p.variants.map((v) => ({ ...v })),
+                      cueStartSec: p.cueStartSec,
+                      cueEndSec: p.cueEndSec,
+                    })
+                  }
+                  aria-label={`Duplicar ${p.name}`}
+                  title="Duplicar producto"
+                  className="w-[38px] h-[38px] rounded-[8px] border border-[#E3E3E3] inline-flex items-center justify-center hover:bg-[#EBEBEB]"
+                >
+                  <Copy className="w-4 h-4" />
+                </button>
                 <button
                   type="button"
                   onClick={() => startEdit(p)}

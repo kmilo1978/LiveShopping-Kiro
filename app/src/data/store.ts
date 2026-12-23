@@ -8,6 +8,10 @@ export interface Product {
   sku: string;
   name: string;
   category?: "Hombre" | "Mujer" | "Niño" | "Niña" | "Unisex";
+  productType?: "Físico" | "Digital" | "Servicio" | "Curso";
+  status?: "Activo" | "Borrador" | "Archivado";
+  compareAtPriceCOP?: number;
+  costCOP?: number;
   colors?: string[];
   colorImages?: Record<string, string>;
   gallery?: string[];
