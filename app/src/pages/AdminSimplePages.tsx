@@ -1619,7 +1619,7 @@ export function SettingsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-5 max-w-[760px]">
+    <div className="flex flex-col gap-5 max-w-[980px]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[26px] leading-[32px] font-semibold tracking-[-0.02em]">Configuración</h1>
@@ -1633,7 +1633,7 @@ export function SettingsPage() {
             key={t.id}
             type="button"
             onClick={() => setSettingsTab(t.id)}
-            className={`min-h-[36px] px-3.5 rounded-full text-[13px] font-medium border transition-colors whitespace-nowrap shrink-0 ${
+            className={`min-h-[36px] px-3 rounded-full text-[13px] font-medium border transition-colors whitespace-nowrap shrink-0 ${
               settingsTab === t.id
                 ? "bg-[#141414] text-white border-[#141414]"
                 : "bg-white text-[#565656] border-[#E3E3E3] hover:text-[#141414]"
