@@ -2,3 +2,5 @@
 app/dist/
 *.log
 
+
+.env
