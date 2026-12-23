@@ -1396,29 +1396,9 @@ export function BuyerRoomPage() {
                                 : "border-[#141414] bg-white text-[#141414]"
                             }`}
                           >
-                            {addedCap ? "Quitar" : "Agregar"}
+                            {addedCap ? "Agregado" : "Agregar"}
                           </button>
                         </div>
-                      )}
-                      {bundleRule?.active !== false && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setUpgradedToPremium(true);
-                            setAddedCap(true);
-                            setBundleApplied(true);
-                            setCartCount(qty + 1);
-                          }}
-                          className={`w-full min-h-[38px] px-3 rounded-[8px] border text-[12.5px] font-medium tabular-nums transition-colors ${
-                            bundleApplied
-                              ? "bg-[#EBEBEB] border-[#141414] text-[#141414]"
-                              : "bg-white border-[#141414] text-[#141414] hover:bg-[#141414] hover:text-white"
-                          }`}
-                        >
-                          {bundleApplied
-                            ? `✓ Bundle agregado · ${formatCOP(bundleTargetPrice)}`
-                            : `+ Agregar ${bundleRule?.name || "Bundle"} · ${formatCOP(bundleTargetPrice)}`}
-                        </button>
                       )}
                     </div>
                   )}
