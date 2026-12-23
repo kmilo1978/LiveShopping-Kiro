@@ -2,6 +2,7 @@ import { useEffect, useState, type ChangeEvent } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ExternalLink, Upload, Play, Pause, ChevronRight, ChevronLeft } from "lucide-react";
 import { PRODUCTS, formatCOP } from "../data/store";
+import { Switch } from "../components/Switch";
 
 const DEFAULT_SCRIPT = `00:00 · ¡Bienvenidos a Colección Esenciales! Hoy arrancamos con la Camiseta Básica blanca ($69.900).
 00:30 · Pasamos a la Camiseta Premium negra ($99.900), recuerden que la talla XL está agotada.
@@ -34,7 +35,13 @@ export function BroadcastControlPage() {
   const [sideTab, setSideTab] = useState<"chat" | "ia" | "teleprompter" | "promos">("chat");
   const [showTp, setShowTp] = useState(true);
   const [script, setScript] = useState(DEFAULT_SCRIPT);
-  const [tpSize, setTpSize] = useState(15);
+  const [tpSize, setTpSize] = useState(14);
+  const [tpBold, setTpBold] = useState(true);
+  const [tpItalic, setTpItalic] = useState(false);
+  const [tpUnderline, setTpUnderline] = useState(false);
+  const [tpStrike, setTpStrike] = useState(false);
+  const [tpSpeed, setTpSpeed] = useState(1);
+  const [tpScrollOffset, setTpScrollOffset] = useState(0);
   const [agentCfg, setAgentCfg] = useState(() => {
     try {
       const saved = localStorage.getItem("mi_tienda_live_agent_v1");
@@ -60,9 +67,12 @@ export function BroadcastControlPage() {
 
   useEffect(() => {
     if (!playing) return;
-    const t = setInterval(() => setCurrentSec((s) => (s >= 90 ? 0 : s + 1)), 1000);
+    const t = setInterval(() => {
+      setCurrentSec((s) => (s >= 90 ? 0 : s + 1));
+      setTpScrollOffset((o) => (o >= 180 ? 0 : o + tpSpeed * 12));
+    }, 1000);
     return () => clearInterval(t);
-  }, [playing]);
+  }, [playing, tpSpeed]);
 
   function updateAgentCfg(patch: Partial<typeof agentCfg>) {
     setAgentCfg((prev: typeof agentCfg) => {
@@ -124,9 +134,36 @@ export function BroadcastControlPage() {
         <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-3 flex flex-col gap-3">
           <div className="bg-[#141414] rounded-[10px] overflow-hidden relative aspect-[9/13] max-h-[350px] mx-auto w-full">
             <img src="/images/live-stage.png" alt="Monitor de emisión" className="w-full h-full object-cover object-top" />
-            <div className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-[6px] bg-[#141414]/80 text-white text-[11px] font-medium tabular-nums">
+            <div className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-[6px] bg-[#DC2626] text-white text-[10.5px] font-bold tracking-wide">
+              LIVE
+            </div>
+            <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-[6px] bg-[#141414]/80 text-white text-[11px] font-medium tabular-nums">
               {fmtSec(currentSec)} / 01:30
             </div>
+            {showTp && (
+              <div
+                aria-label="Vista previa del teleprompter (solo visible para el presentador)"
+                className="absolute inset-x-0 top-1/2 -translate-y-1/2 bg-black/70 px-4 py-3 flex items-center pointer-events-none select-none"
+                style={{
+                  WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, black 22%, black 78%, transparent 100%)",
+                  maskImage: "linear-gradient(to bottom, transparent 0%, black 22%, black 78%, transparent 100%)",
+                }}
+              >
+                <span className="text-white text-[11px] leading-none shrink-0 mr-1.5">▸</span>
+                <div className="overflow-hidden max-h-[120px] flex-1">
+                  <p
+                    className={`text-white text-center leading-snug whitespace-pre-line transition-transform duration-700 ease-linear ${tpBold ? "font-semibold" : "font-normal"} ${tpItalic ? "italic" : ""} ${tpUnderline ? "underline" : ""} ${tpStrike ? "line-through" : ""}`}
+                    style={{
+                      fontSize: `${tpSize}px`,
+                      transform: `translateY(-${tpScrollOffset}px)`,
+                    }}
+                  >
+                    {script}
+                  </p>
+                </div>
+                <span className="text-white text-[11px] leading-none shrink-0 ml-1.5">◂</span>
+              </div>
+            )}
             <button
               type="button"
               onClick={() => setPlaying((p) => !p)}
@@ -341,25 +378,52 @@ export function BroadcastControlPage() {
 
             {sideTab === "teleprompter" && (
               <div className="flex flex-col gap-2.5 text-[12.5px]">
-                <div className="flex items-center justify-between gap-2">
-                  <label className="inline-flex items-center gap-1.5 cursor-pointer font-medium">
-                    <input type="checkbox" checked={showTp} onChange={(e) => setShowTp(e.target.checked)} className="w-4 h-4 accent-[#141414]" />
-                    Visible
-                  </label>
+                <div className="flex items-start justify-between gap-2 pb-2 border-b border-[#E3E3E3]">
+                  <div>
+                    <p className="font-semibold text-[#141414]">Teleprompter</p>
+                    <p className="text-[11px] text-[#565656]">Guion sobre el video solo visible para ti.</p>
+                  </div>
+                  <Switch checked={showTp} onChange={setShowTp} label="Mostrar teleprompter" />
+                </div>
+                <div className="flex items-center justify-between gap-1.5">
+                  <div className="inline-flex items-center rounded-[7px] border border-[#E3E3E3] overflow-hidden bg-[#F6F6F6]">
+                    <button type="button" onClick={() => setTpBold((v) => !v)} className={`px-2 py-1 text-[11.5px] font-bold ${tpBold ? "bg-[#141414] text-white" : "text-[#565656]"}`} title="Negrita">B</button>
+                    <button type="button" onClick={() => setTpItalic((v) => !v)} className={`px-2 py-1 text-[11.5px] italic border-l border-[#E3E3E3] ${tpItalic ? "bg-[#141414] text-white" : "text-[#565656]"}`} title="Cursiva">I</button>
+                    <button type="button" onClick={() => setTpUnderline((v) => !v)} className={`px-2 py-1 text-[11.5px] underline border-l border-[#E3E3E3] ${tpUnderline ? "bg-[#141414] text-white" : "text-[#565656]"}`} title="Subrayado">U</button>
+                    <button type="button" onClick={() => setTpStrike((v) => !v)} className={`px-2 py-1 text-[11.5px] line-through border-l border-[#E3E3E3] ${tpStrike ? "bg-[#141414] text-white" : "text-[#565656]"}`} title="Tachado">S</button>
+                  </div>
                   <div className="flex items-center gap-1">
-                    <button type="button" onClick={() => setTpSize((s) => Math.max(12, s - 2))} className="px-2 py-1 rounded border border-[#E3E3E3] text-[11px]">A−</button>
-                    <button type="button" onClick={() => setTpSize((s) => Math.min(26, s + 2))} className="px-2 py-1 rounded border border-[#E3E3E3] text-[11px]">A+</button>
+                    <button type="button" onClick={() => setTpSize((s) => Math.max(11, s - 1))} className="px-2 py-1 rounded border border-[#E3E3E3] text-[11px]">A−</button>
+                    <button type="button" onClick={() => setTpSize((s) => Math.min(22, s + 1))} className="px-2 py-1 rounded border border-[#E3E3E3] text-[11px]">A+</button>
                   </div>
                 </div>
-                {showTp && (
-                  <textarea
-                    rows={7}
-                    value={script}
-                    onChange={(e) => setScript(e.target.value)}
-                    style={{ fontSize: `${tpSize}px` }}
-                    className="w-full p-2.5 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6] leading-snug"
+                <textarea
+                  rows={6}
+                  value={script}
+                  onChange={(e) => setScript(e.target.value)}
+                  className="w-full p-2.5 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6] text-[12.5px] leading-snug"
+                  placeholder="Escribe tu guion aquí..."
+                />
+                <div className="flex items-center gap-2 text-[11.5px] text-[#565656]">
+                  <span>Velocidad</span>
+                  <input
+                    type="range"
+                    min="0.5"
+                    max="3"
+                    step="0.5"
+                    value={tpSpeed}
+                    onChange={(e) => setTpSpeed(Number(e.target.value))}
+                    className="flex-1 accent-[#141414]"
+                    aria-label="Velocidad del teleprompter"
                   />
-                )}
+                  <button
+                    type="button"
+                    onClick={() => setTpScrollOffset(0)}
+                    className="px-2 py-0.5 rounded border border-[#E3E3E3] bg-white text-[#141414] hover:bg-[#EBEBEB]"
+                  >
+                    Inicio
+                  </button>
+                </div>
                 <label className="inline-flex items-center justify-center gap-1.5 min-h-[34px] px-2.5 rounded-[8px] border border-[#E3E3E3] bg-white text-[11.5px] font-medium cursor-pointer hover:bg-[#EBEBEB]">
                   <Upload className="w-3.5 h-3.5" /> Cargar guion (.txt / .md)
                   <input type="file" accept=".txt,.md" className="hidden" onChange={handleFile} />
