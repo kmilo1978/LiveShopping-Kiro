@@ -1584,13 +1584,15 @@ export function SettingsPage() {
     });
   }
 
-  const [settingsTab, setSettingsTab] = useState<"general" | "live" | "banners" | "pagos" | "envios" | "politicas" | "tracking" | "integraciones" | "avanzada">("general");
+  const [settingsTab, setSettingsTab] = useState<"general" | "live" | "banners" | "pagos" | "envios" | "dominio" | "politicas" | "tracking" | "integraciones" | "avanzada">("general");
+  const [dnsStatus, setDnsStatus] = useState<"idle" | "checking" | "demo">("idle");
   const SETTINGS_TABS = [
     { id: "general", label: "General" },
     { id: "live", label: "En vivo" },
     { id: "banners", label: "Banners" },
     { id: "pagos", label: "Pagos" },
     { id: "envios", label: "Envíos" },
+    { id: "dominio", label: "Dominio" },
     { id: "politicas", label: "Políticas" },
     { id: "tracking", label: "Tracking" },
     { id: "integraciones", label: "IA y MCP" },
@@ -1619,7 +1621,7 @@ export function SettingsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-5 max-w-[980px]">
+    <div className="flex flex-col gap-5 max-w-[1060px]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[26px] leading-[32px] font-semibold tracking-[-0.02em]">Configuración</h1>
@@ -2203,6 +2205,110 @@ export function SettingsPage() {
           <input placeholder="Tiempo estimado (ej. 2 a 4 días hábiles)" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
           <input placeholder="Horarios de recogida (ej. Lun–Sáb 9 a.m.–6 p.m.)" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
           <input placeholder="Transportadoras (ej. Coordinadora, Servientrega)" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
+        </div>
+      </div>
+
+      {/* Dominio y subdominio personalizado */}
+      <div className={settingsTab === "dominio" ? "bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-5" : "hidden"}>
+        <div>
+          <h2 className="text-[16px] font-semibold">Dominio y subdominio personalizado</h2>
+          <p className="text-[13px] text-[#565656]">Usa un subdominio gratuito o conecta tu propio dominio para tus transmisiones.</p>
+        </div>
+
+        {/* Subdominio gratuito */}
+        <div className="p-4 rounded-[10px] border border-[#E3E3E3] bg-[#F6F6F6] flex flex-col gap-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[14px] font-semibold">1. Subdominio gratuito</p>
+            <span className="px-2 py-0.5 rounded-full bg-white border border-[#E3E3E3] text-[11px] font-medium">Activo en demo</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center flex-1 min-w-[220px] rounded-[8px] border border-[#E3E3E3] bg-white overflow-hidden">
+              <input
+                value={extraSettings.subdomain ?? "mitienda"}
+                onChange={(e) =>
+                  updateExtra({
+                    subdomain: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""),
+                  })
+                }
+                placeholder="tutienda"
+                className="flex-1 min-h-[40px] px-3 text-[14px] focus:outline-none"
+              />
+              <span className="px-3 text-[13px] text-[#565656] bg-[#F6F6F6] border-l border-[#E3E3E3] min-h-[40px] inline-flex items-center">
+                .mitienda.live
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const sub = extraSettings.subdomain || "mitienda";
+                navigator.clipboard?.writeText(`https://${sub}.mitienda.live`);
+              }}
+              className="min-h-[40px] px-3.5 rounded-[8px] border border-[#141414] bg-white text-[13px] font-medium hover:bg-[#EBEBEB]"
+            >
+              Copiar enlace
+            </button>
+          </div>
+          <p className="text-[12px] text-[#565656]">
+            Dirección pública: <strong className="text-[#141414]">https://{extraSettings.subdomain || "mitienda"}.mitienda.live</strong>
+          </p>
+        </div>
+
+        {/* Dominio propio con guía DNS */}
+        <div className="p-4 rounded-[10px] border border-[#E3E3E3] bg-white flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[14px] font-semibold">2. Conectar dominio propio</p>
+            <span className="px-2 py-0.5 rounded-full bg-[#EBEBEB] text-[11px] font-medium">
+              {dnsStatus === "demo" ? "Simulado · Pendiente backend" : "Pendiente de verificación"}
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <input
+              value={extraSettings.customDomain}
+              onChange={(e) => {
+                updateExtra({ customDomain: e.target.value.trim() });
+                setDnsStatus("idle");
+              }}
+              placeholder="ej. live.tudominio.com"
+              className="flex-1 min-w-[220px] min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                setDnsStatus("checking");
+                setTimeout(() => setDnsStatus("demo"), 600);
+              }}
+              className="min-h-[42px] px-4 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium hover:opacity-90"
+            >
+              {dnsStatus === "checking" ? "Verificando..." : "Verificar conexión DNS"}
+            </button>
+          </div>
+
+          <div className="rounded-[8px] border border-[#E3E3E3] overflow-hidden text-[12.5px]">
+            <div className="grid grid-cols-[0.6fr_0.9fr_1.4fr_0.7fr] gap-2 px-3 py-2 bg-[#F6F6F6] border-b border-[#E3E3E3] font-medium text-[#565656]">
+              <span>Tipo</span>
+              <span>Nombre / Host</span>
+              <span>Valor / Destino</span>
+              <span>SSL</span>
+            </div>
+            <div className="grid grid-cols-[0.6fr_0.9fr_1.4fr_0.7fr] gap-2 px-3 py-2.5 items-center">
+              <span className="font-semibold">CNAME</span>
+              <span className="truncate font-mono text-[12px]">{extraSettings.customDomain ? extraSettings.customDomain.split(".")[0] : "live"}</span>
+              <div className="flex items-center gap-2 min-w-0">
+                <code className="text-[12px] truncate">live.mitienda.co</code>
+                <button
+                  type="button"
+                  onClick={() => navigator.clipboard?.writeText("live.mitienda.co")}
+                  className="text-[11px] underline text-[#565656] hover:text-[#141414] shrink-0"
+                >
+                  Copiar
+                </button>
+              </div>
+              <span className="text-[#565656]">Automático</span>
+            </div>
+          </div>
+          <p className="text-[12px] text-[#565656]">
+            Crea ese registro en tu proveedor DNS (Cloudflare, GoDaddy, Hostinger, etc.). La verificación real y el certificado SSL se activarán al conectar el backend.
+          </p>
         </div>
       </div>
 
