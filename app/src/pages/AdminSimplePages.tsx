@@ -2206,6 +2206,39 @@ export function SettingsPage() {
               />
             </label>
           </div>
+          <div className="flex flex-wrap items-center gap-3">
+            {promoQrCfg.customImage && (
+              <img
+                src={promoQrCfg.customImage}
+                alt="Imagen del Pop-up Promo QR"
+                className="w-12 h-12 rounded-[8px] object-cover border border-[#E3E3E3] bg-white"
+              />
+            )}
+            <label className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px] font-medium cursor-pointer hover:bg-[#EBEBEB]">
+              <Upload className="w-4 h-4" /> {promoQrCfg.customImage ? "Cambiar imagen (JPG o PNG)" : "Subir imagen (JPG o PNG)"}
+              <input
+                type="file"
+                accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => updatePromoQrCfg({ customImage: String(reader.result || "") });
+                  reader.readAsDataURL(file);
+                }}
+              />
+            </label>
+            {promoQrCfg.customImage && (
+              <button
+                type="button"
+                onClick={() => updatePromoQrCfg({ customImage: "" })}
+                className="text-[12px] text-[#565656] underline"
+              >
+                Quitar imagen
+              </button>
+            )}
+          </div>
           <div className="inline-flex items-center justify-between gap-3 min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6]">
             <span className="text-[13px] font-medium text-[#141414]">Permitir que el usuario cierre el Pop-up QR (×)</span>
             <Switch
