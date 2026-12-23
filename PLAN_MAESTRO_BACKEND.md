@@ -6,7 +6,7 @@ Objetivo: convertir **cada funcionalidad visible en el frontend** en una funció
 
 ---
 
-### Módulo 1 — Base de datos y arquitectura
+### Módulo 1 — Base de datos y arquitectura  ✅ COMPLETADO (2026-12-23)
 - **Objetivo:** establecer la base de datos persistente (PostgreSQL / Supabase), migraciones reproducibles y arquitectura por capas.
 - **Frontend existente:** todo el proyecto hoy usa `localStorage`.
 - **Simulado → real:** persistencia global, modo demo aislado por `tenant_id` / flag `is_demo`.

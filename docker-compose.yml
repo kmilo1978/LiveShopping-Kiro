@@ -1,0 +1,24 @@
+# PostgreSQL local para desarrollo (Módulo 1).
+# Lee POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB del archivo .env (no se sube a GitHub).
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: liveshopping-kiro-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-liveshopping}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: ${POSTGRES_DB:-liveshopping}
+    ports:
+      # Solo accesible desde este equipo.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - liveshopping_kiro_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  liveshopping_kiro_pgdata:

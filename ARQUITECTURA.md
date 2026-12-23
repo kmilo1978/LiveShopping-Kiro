@@ -3,6 +3,7 @@
 ## 1. Stack vigente (a reutilizar)
 - **Frontend:** React 19 + TypeScript 5.7 + Vite 6.4 + React Router DOM 7.1 + Tailwind CSS 4.0 + Lucide React.
 - **API / SSE prototipo:** Node.js ESM (`app/server/index.mjs`) en puerto `3001`.
+- **Base de datos (Módulo 1):** PostgreSQL 16 en Docker (`docker-compose.yml`, puerto `5433` solo local). Código en `app/server/db/` (`pool.mjs`, `migrate.mjs`, `seed.mjs`, `migrations/`) y configuración validada con `zod` en `app/server/config.mjs`.
 - **Gestor de paquetes:** `pnpm`.
 - **Base de datos recomendada (Fase Backend):** PostgreSQL (o Supabase PostgreSQL) con migraciones reproducibles y pool de conexiones.
 

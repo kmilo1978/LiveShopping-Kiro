@@ -1,0 +1,41 @@
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import { z } from "zod";
+
+// El archivo .env vive en la raíz del repositorio (nunca se sube a GitHub).
+const envPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", ".env");
+if (existsSync(envPath)) {
+  process.loadEnvFile(envPath);
+}
+
+const boolean = z.enum(["true", "false"]).transform((v) => v === "true");
+
+const schema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  APP_URL: z.string().url().default("http://localhost:5180"),
+  API_PORT: z.coerce.number().int().min(1).max(65535).default(3001),
+  DEMO_MODE: boolean.default("true"),
+  // Opcional a propósito: sin base de datos el prototipo sigue funcionando y /api/health avisa con 503.
+  DATABASE_URL: z
+    .string()
+    .url()
+    .refine((v) => /^postgres(ql)?:\/\//.test(v), "DATABASE_URL debe empezar con postgresql://")
+    .optional(),
+  DATABASE_SSL: boolean.default("false"),
+});
+
+const parsed = schema.safeParse(process.env);
+if (!parsed.success) {
+  const detalle = parsed.error.issues.map((i) => `- ${i.path.join(".")}: ${i.message}`).join("\n");
+  throw new Error(`Configuración inválida en .env:\n${detalle}`);
+}
+
+export const config = Object.freeze({
+  nodeEnv: parsed.data.NODE_ENV,
+  appUrl: parsed.data.APP_URL,
+  apiPort: parsed.data.API_PORT,
+  demoMode: parsed.data.DEMO_MODE,
+  databaseUrl: parsed.data.DATABASE_URL,
+  databaseSsl: parsed.data.DATABASE_SSL,
+});

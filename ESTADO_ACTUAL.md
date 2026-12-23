@@ -1,9 +1,9 @@
 # ESTADO_ACTUAL.md — Auditoría del Estado Actual
 
 - **Fecha de corte:** 2026-12-22
-- **Último commit verificado:** `c1a2399` (`main`)
-- **Repositorio:** `https://github.com/kmilo1978/liveshopping`
-- **Directorio de la app:** `C:\Users\Usuario\Documents\Live Shoping DEMO\app`
+- **Último hito:** Módulo 1 (base de datos) completado sobre la base `f81d031`. Ver `CHANGELOG.md`.
+- **Repositorio de trabajo:** `https://github.com/kmilo1978/LiveShopping-Kiro` (rama `main`). El repositorio original `kmilo1978/liveshopping` es solo referencia y no se modifica.
+- **Directorio de la app:** `C:\Users\Usuario\Documents\LiveShopping-Kiro\app`
 - **Estado del build (`tsc -b && vite build`):** Aprobado (0 errores, bundle JS ~557 kB / gzip 151 kB).
 
 ## 1. Resumen ejecutivo
@@ -33,6 +33,7 @@ El siguiente gran hito es implementar el **backend real y persistente** siguiend
 | `/ofertas` | **Simulada** | Selector de tipo (Upsell, Order bump, Bundle, Cupón, Upsell poscompra), duplicar, vista previa en carrito, switches ON/OFF. |
 | `/pedidos` | **Simulada (localStorage)** | Pestañas `Pedidos`, `Carritos abandonados`, `Informes`, `DateRangePicker` con rangos y presets, buscador por nombre/celular/referencia, exportación CSV real. Envío programado simulado. |
 | `/configuracion` (10 pestañas) | **Simulada (localStorage)** | `General`, `En vivo`, `Banners`, `Pagos`, `Envíos`, `Políticas`, `Tracking`, `IA y MCP`, `Dominio`, `Avanzada`. Pendiente persistencia en BD y verificación DNS real. |
+| Base de datos y migraciones (Módulo 1) | **Real (Backend)** | PostgreSQL 16 en Docker (`127.0.0.1:5433`), migración `0001_base` reversible, seed idempotente de `Essentials Store` (`is_demo = true`) y `GET /api/health` que verifica la conexión (200 si responde, 503 si no). 14 pruebas automáticas (`pnpm test:db`). El frontend aún no la usa: sigue en `localStorage` hasta los módulos 2 a 4. |
 | Autenticación y roles | **Pendiente (Backend)** | Aún no hay login ni protección de rutas administrativas. |
 | Pasarelas de pago reales | **Pendiente (Backend)** | Solo simulación de escenarios en Paso 3. |
 | Shoppable Videos / Landing | **Pendiente (Backend + UI adicional)** | Previstos como módulos 9 y 10 del plan maestro. |
@@ -42,7 +43,7 @@ El siguiente gran hito es implementar el **backend real y persistente** siguiend
 1. **i18n parcial:** solo navegación y Configuración cambian de idioma; faltan el resto de vistas internas y la sala pública.
 2. **Sin autenticación:** cualquier usuario que abra `/inicio` en local puede ver el panel admin.
 3. **Chunk JS > 500 kB:** advertencia no bloqueante de Vite (`516.78 kB`); resolver con lazy loading / `manualChunks` en etapa de optimización.
-4. **Sin base de datos persistente:** limpiar el navegador borra pedidos, ofertas y configuraciones creadas en demo.
+4. **Frontend aún sin conectar a la base de datos:** la base existe (Módulo 1), pero pedidos, ofertas y configuraciones demo siguen en `localStorage`; limpiar el navegador los borra hasta que se conecten en los módulos 3 a 14.
 5. **Envío de correos/WhatsApp e integraciones (Shopify, MercadoLibre, Lety.ai, GHL, n8n, OpenRouter):** solo UI y estado `Pendiente backend`.
 
 ## 5. Documentos previos conservados

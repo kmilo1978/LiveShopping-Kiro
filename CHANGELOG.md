@@ -1,5 +1,16 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
 
+## 2026-12-23 — Módulo 1 del backend: base de datos y arquitectura
+- **Repositorio:** el trabajo continúa en `https://github.com/kmilo1978/LiveShopping-Kiro` (clon de `liveshopping` en `f81d031`). El original no se modifica.
+- **PostgreSQL local:** `docker-compose.yml` con `postgres:16-alpine` en `127.0.0.1:5433` (el `5432` ya lo usa el PostgreSQL instalado en Windows).
+- **Migraciones:** `app/server/db/migrate.mjs` (`up`, `down [n]`, `status`) con bloqueo contra ejecuciones simultáneas, transacción por migración, tabla `migrations_meta` y checksum que rechaza editar migraciones ya aplicadas.
+- **Esquema `0001_base`:** `stores`, `store_settings`, `store_domains`, `store_policies`, `users`, `store_members`, `sessions`, `audit_logs`, con restricciones, índices y `updated_at` automático. Reversible con `0001_base.down.sql`.
+- **Seed demo:** `pnpm db:seed` crea `Essentials Store` (`is_demo = true`), sin duplicar ni pisar ediciones; se niega a tratar como demo una tienda real con el mismo slug.
+- **API:** `GET /api/health` ahora responde `200` solo si la base responde; si no, `503` sin exponer detalles. El puerto del API sale de `API_PORT`.
+- **Configuración:** `app/server/config.mjs` valida `.env` con `zod`. Se agregaron `pg` y `zod`. `.env.example` incluye `POSTGRES_*`, `DATABASE_URL` y `DATABASE_SSL`.
+- **Pruebas:** `pnpm test:db` (14 pruebas, base temporal que se borra sola). `pnpm run build` sin errores.
+- **Reglas:** `AGENTS.md` ahora indica que los commits y pushes van solo a `LiveShopping-Kiro`.
+
 ## 2026-12-23 — Pulido final de Bundles, Banners, Composio y Sala pública
 - **`c1a2399`** — `Carrito`: mostrar y sumar productos reales agregados con **`+`** desde `Lista de productos` (con botón quitar `×`).
 - **`b6c2059`** — `docs`: actualizado estado al commit `7e9fa08`.

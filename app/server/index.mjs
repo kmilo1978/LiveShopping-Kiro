@@ -1,7 +1,9 @@
 import http from "node:http";
 import { randomUUID } from "node:crypto";
 
-const PORT = 3001;
+import { config } from "./config.mjs";
+import { checkDatabase } from "./db/pool.mjs";
+const PORT = config.apiPort;
 
 const COUPONS = {
   BIENVENIDO10: 10,
@@ -88,7 +90,16 @@ const server = http.createServer(async (req, res) => {
 
   // Salud
   if (req.method === "GET" && path === "/api/health") {
-    return sendJson(res, 200, { ok: true, serverNow: new Date().toISOString() });
+    // 200 solo si la base de datos responde; si no, 503 sin exponer detalles internos.
+    const db = config.databaseUrl ? await checkDatabase() : null;
+    const database = !db ? "not_configured" : db.ok ? "ok" : "error";
+    if (db && !db.ok) console.error(`[health] base de datos no disponible: ${db.reason}`);
+    return sendJson(res, database === "ok" ? 200 : 503, {
+      ok: database === "ok",
+      database,
+      demoMode: config.demoMode,
+      serverNow: new Date().toISOString(),
+    });
   }
 
   // Snapshot público de la sala

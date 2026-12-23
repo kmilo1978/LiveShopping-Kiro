@@ -52,6 +52,10 @@ Leyenda: `[x]` Completo en frontend demo · `[~]` Parcial · `[ ]` Pendiente de 
 - [x] Contenedor ampliado sin recortes en las pestañas
 - [ ] Persistencia en BD, verificación DNS real y secretos cifrados
 
+## Backend real
+- [x] Módulo 1: PostgreSQL local en Docker, migración `0001_base` reversible, seed idempotente de `Essentials Store` y `GET /api/health` con verificación de base de datos (probado: 200 con base arriba, 503 con base caída, 200 al recuperarse)
+- [x] Módulo 1: 14 pruebas automáticas (`pnpm test:db`) sobre migraciones, restricciones del esquema y seed
+- [ ] Módulos 2 a 20 (ver `PLAN_MAESTRO_BACKEND.md`)
 ## Nuevos módulos y cierre técnico
 - [ ] Shoppable Videos (Módulo 9)
 - [ ] Video Commerce Landing (Módulo 10)

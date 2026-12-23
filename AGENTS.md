@@ -26,9 +26,11 @@
 - **Frontend (Vite + React 19):** `http://localhost:5180` (exclusivo; no usar `5173`).
 - **API + SSE actual (prototipo):** `http://localhost:3001` (`node app/server/index.mjs`).
 - **Referencia Stitch:** `http://localhost:4173`.
+- **PostgreSQL local (Docker, solo `127.0.0.1`):** puerto `5433`. El `5432` lo ocupa el PostgreSQL 16 instalado en Windows; no usarlo ni modificarlo.
 
 ## 4. Calidad, commits y documentación
 - Ejecutar `pnpm run build` dentro de `app/` antes de confirmar cambios.
-- Registrar cada cambio con un commit descriptivo en la rama `main` de `https://github.com/kmilo1978/liveshopping` y hacer `git push`.
+- Registrar cada cambio con un commit descriptivo en la rama `main` de `https://github.com/kmilo1978/LiveShopping-Kiro` y hacer `git push`.
+- **Nunca** hacer commit ni push al repositorio original `https://github.com/kmilo1978/liveshopping` (queda solo como referencia). Antes de cada `git push`, verificar con `git remote -v` que `origin` apunta a `LiveShopping-Kiro`.
 - Actualizar `ESTADO_ACTUAL.md`, `CHECKLIST_FUNCIONAL.md` y `CHANGELOG.md` después de completar cada módulo.
 - Comunicarse con el usuario en **español claro, sencillo y sin jerga técnica innecesaria**.
