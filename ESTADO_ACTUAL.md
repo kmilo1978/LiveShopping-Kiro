@@ -1,7 +1,7 @@
 # ESTADO_ACTUAL.md — Auditoría del Estado Actual
 
 - **Fecha de corte:** 2026-12-22
-- **Último commit verificado:** `74f1583` (`main`)
+- **Último commit verificado:** `2f011ee` (`main`)
 - **Repositorio:** `https://github.com/kmilo1978/liveshopping`
 - **Directorio de la app:** `C:\Users\Usuario\Documents\Live Shoping DEMO\app`
 - **Estado del build (`tsc -b && vite build`):** Aprobado (0 errores, bundle JS ~557 kB / gzip 151 kB).

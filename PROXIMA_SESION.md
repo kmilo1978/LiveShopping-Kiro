@@ -14,8 +14,8 @@ git log --oneline -n 10
 ```
 
 ## 3. Último estado completado
-- Frontend demo auditado, pulido y subido en `main` (`74f1583` + commit de actualización documental).
-- Incluye **video real MP4** en bucle (`/videos/demo-live.mp4`), **Bold Sandbox** simulado (`POST /api/payments/bold/simulate` + opción en Checkout Paso 3 + `.env` local seguro), **selector de 3 flujos de cierre** (`Bold / WhatsApp / Lety.ai`), **Asistente de Onboarding de 7 pasos** (`/onboarding` + `Guía de inicio` permanente), **Bundles**, **personalización completa de banners/CTA**, **Conector a Composio**, **Teleprompter `16:9`**, y **Pop-up Promo QR** real con simulador en vivo.
+- Frontend demo auditado, pulido y subido en `main` (`2f011ee` + commit de actualización documental).
+- Incluye **video real MP4** en bucle (`/videos/demo-live.mp4`), **selector `Escritorio / Móvil (mockup)`** con checkout en hoja inferior dentro del teléfono, **botón `+` multi-producto** en `Lista de productos`, **Bold Sandbox** simulado (`POST /api/payments/bold/simulate` + Paso 3 + `.env` local seguro), **selector de 3 flujos** (`Bold / WhatsApp / Lety.ai`), **Asistente de Onboarding de 7 pasos** (`/onboarding` + `Guía de inicio` permanente), **Bundles**, **personalización completa de banners/CTA**, **Conector a Composio**, **Teleprompter `16:9`**, y **Pop-up Promo QR** real con simulador en vivo.
 - Build `pnpm run build` verificado en `app/` sin errores.
 
 ## 4. Próxima tarea exacta (inicio de Backend)

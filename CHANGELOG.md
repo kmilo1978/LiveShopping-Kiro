@@ -1,6 +1,12 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
 
 ## 2026-12-23 — Pulido final de Bundles, Banners, Composio y Sala pública
+- **`2f011ee`** — `Mockup móvil`: abrir checkout como hoja inferior **dentro del marco del teléfono**.
+- **`50b3f54`** — `Mockup móvil`: ocultar columna izquierda QR y burbuja flotante WhatsApp para vista limpia de celular.
+- **`1b717b4` / `98ba211`** — `Mockup móvil`: ocultar botón ampliar (`⤢`), `pt-9` bajo isla superior y sin salto de línea en `Lista de productos` y contador.
+- **`ee3e87d`** — `Sala pública`: selector **`Escritorio` / `Móvil (mockup)`** con marco tipo iPhone 100% funcional.
+- **`485979f`** — `Lista de productos`: botón **`+`** para sumar varios productos sin salir al carrito.
+- **`80e1792`** — `docs`: actualización de continuidad previa.
 - **`74f1583`** — `Checkout Paso 3`: agregado **`Bold Sandbox (Prueba)`** y cuadrícula `2×2` sin recortes para escenarios de pago.
 - **`752bc3e`** — `chore`: asegurado `.env` en `.gitignore` (llaves de prueba de Bold guardadas solo en local).
 - **`0566466`** — `Configuración → Pagos`: selector **`Flujo de cierre de pedido`** (Bold, WhatsApp o Lety.ai IA).
