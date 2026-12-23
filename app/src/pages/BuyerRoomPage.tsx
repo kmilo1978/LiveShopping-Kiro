@@ -1396,7 +1396,7 @@ export function BuyerRoomPage() {
                                 : "border-[#141414] bg-white text-[#141414]"
                             }`}
                           >
-                            {addedCap ? "Agregado" : "Agregar"}
+                            Agregar
                           </button>
                         </div>
                       )}
