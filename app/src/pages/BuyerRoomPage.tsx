@@ -1085,13 +1085,18 @@ export function BuyerRoomPage() {
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             {slide.isPack && slide.packImages ? (
-                              <div className="flex items-center -space-x-3 shrink-0" aria-label="Productos del pack">
-                                {slide.packImages.map((img, i) => (
+                              <div
+                                className="w-14 h-14 rounded-[10px] border border-[#E3E3E3] bg-[#F6F6F6] p-1 grid grid-cols-2 grid-rows-2 gap-0.5 overflow-hidden shrink-0"
+                                aria-label="Productos del pack"
+                              >
+                                {slide.packImages.slice(0, 3).map((img, i) => (
                                   <img
                                     key={i}
                                     src={img}
                                     alt={`Prenda ${i + 1}`}
-                                    className="w-11 h-11 rounded-[8px] object-cover border-2 border-white shadow-sm bg-[#F6F6F6]"
+                                    className={`w-full h-full object-cover rounded-[4px] bg-white ${
+                                      i === 2 ? "col-span-2" : ""
+                                    }`}
                                   />
                                 ))}
                               </div>
@@ -1103,12 +1108,16 @@ export function BuyerRoomPage() {
                               />
                             )}
                             <div className="min-w-0">
-                              {slide.isPack && (
-                                <span className="inline-flex px-1.5 py-[1px] rounded-[4px] bg-[#141414] text-white text-[9.5px] font-semibold uppercase tracking-wide mb-0.5">
-                                  Pack ahorro -15%
-                                </span>
-                              )}
-                              <p className="text-[13.5px] font-medium text-[#141414] truncate">{slide.name}</p>
+                              <div className="flex items-center gap-1.5">
+                                <p className="text-[13.5px] font-medium text-[#141414] truncate">
+                                  {slide.isPack ? "Pack 3 prendas" : slide.name}
+                                </p>
+                                {slide.isPack && (
+                                  <span className="px-1.5 py-[1px] rounded-[4px] bg-[#141414] text-white text-[9.5px] font-semibold whitespace-nowrap shrink-0">
+                                    -15%
+                                  </span>
+                                )}
+                              </div>
                               <div className="flex items-baseline gap-1.5 tabular-nums mt-0.5">
                                 <p className="text-[14px] font-semibold text-[#141414]">{formatCOP(slide.priceCOP)}</p>
                                 {slide.compareAtCOP && (
@@ -1139,10 +1148,10 @@ export function BuyerRoomPage() {
                               showToast(`Seleccionaste: ${p.name}`);
                               setSheet("size");
                             }}
-                            className="min-h-[36px] px-3.5 text-[12px] font-semibold text-white shrink-0 whitespace-nowrap"
+                            className="min-h-[36px] min-w-[72px] px-3.5 text-[12px] font-semibold text-white shrink-0 whitespace-nowrap"
                             style={{ backgroundColor: ctaBg, color: ctaText, borderRadius: "9999px" }}
                           >
-                            {slide.isPack ? "Agregar pack" : "Elegir"}
+                            Elegir
                           </button>
                         </div>
                       ))}
