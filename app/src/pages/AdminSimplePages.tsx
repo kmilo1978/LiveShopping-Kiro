@@ -1725,6 +1725,18 @@ export function SettingsPage() {
             <label className="text-[13px] font-medium text-[#565656]">Correo comercial</label>
             <input type="email" value={extraSettings.email} onChange={(e) => updateExtra({ email: e.target.value })} placeholder="hola@mitienda.co" className="min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
           </div>
+          <div className="flex flex-col gap-1 sm:col-span-2">
+            <label className="text-[13px] font-medium text-[#565656]">Idioma de la plataforma</label>
+            <select
+              value={extraSettings.language ?? "es"}
+              onChange={(e) => updateExtra({ language: e.target.value })}
+              className="min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[14px] sm:max-w-[260px]"
+            >
+              <option value="es">Español</option>
+              <option value="en">English</option>
+              <option value="pt">Português</option>
+            </select>
+          </div>
         </div>
         <div className="pt-2 border-t border-[#E3E3E3] flex flex-col gap-2">
           <label className="text-[13px] font-medium text-[#565656]">Dominio propio</label>
