@@ -180,6 +180,46 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { orders: state.orders, confirmedTotalCOP, count: state.orders.length });
   }
 
+  // Simulación de pago con Bold Sandbox (https://developers.bold.co/api-integrations/integration-sandbox)
+  if (req.method === "POST" && path === "/api/payments/bold/simulate") {
+    const body = await readBody(req);
+    const amountCOP = Math.max(0, Number(body.amountCOP) || 69900);
+    const scenario = String(body.scenario || "approved").toLowerCase();
+    const statusMap = {
+      approved: "APPROVED",
+      pending: "PENDING",
+      rejected: "REJECTED",
+      expired: "EXPIRED",
+    };
+    const boldStatus = statusMap[scenario] || "APPROVED";
+    const reference = body.reference || `BOLD-SBX-${randomUUID().slice(0, 8).toUpperCase()}`;
+    const payment = {
+      provider: "bold",
+      is_sandbox: true,
+      integration_url: "https://integrations.api.bold.co",
+      auth_header: "Authorization: x-api-key <BOLD_API_KEY_SANDBOX>",
+      reference,
+      amount: { currency: "COP", total_amount: amountCOP, tip_amount: 0, taxes: [] },
+      payment_method: body.paymentMethod || "CARD",
+      status: boldStatus,
+      created_at: new Date().toISOString(),
+    };
+    emitEvent("payment.bold.simulated", { reference, status: boldStatus, amountCOP, is_sandbox: true });
+    return sendJson(res, 200, {
+      ok: true,
+      mode: "sandbox_simulated",
+      payload: payment,
+      message:
+        boldStatus === "APPROVED"
+          ? "Pago aprobado en Bold Sandbox (simulado)."
+          : boldStatus === "PENDING"
+          ? "Pago pendiente de confirmación en Bold Sandbox."
+          : boldStatus === "REJECTED"
+          ? "Pago rechazado en Bold Sandbox."
+          : "Pago vencido en Bold Sandbox.",
+    });
+  }
+
   return sendJson(res, 404, { code: "NOT_FOUND", message: "Ruta no encontrada" });
 });
 
