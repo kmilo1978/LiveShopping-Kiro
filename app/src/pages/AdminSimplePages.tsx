@@ -2296,6 +2296,58 @@ export function SettingsPage() {
               label="Permitir cerrar pop-up QR"
             />
           </div>
+
+          {/* Simulador en vivo del Pop-up Promo QR */}
+          <div className="rounded-[12px] border border-[#E3E3E3] bg-[#F6F6F6] p-4 flex flex-col items-center gap-2">
+            <span className="text-[11px] font-medium text-[#565656] uppercase tracking-wide">
+              Vista previa en vivo del Pop-up Promo QR ({promoQrCfg.position === "bottom-left" ? "Inferior izquierda" : promoQrCfg.position === "top-right" ? "Superior derecha" : promoQrCfg.position === "top-left" ? "Superior izquierda" : "Inferior derecha"})
+            </span>
+            <div
+              className="relative w-[220px] rounded-[14px] border border-white/25 p-3 shadow-xl"
+              style={{ backgroundColor: promoQrCfg.bgColor || "#141414", color: promoQrCfg.textColor || "#FFFFFF" }}
+            >
+              {promoQrCfg.dismissible !== false && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-white text-[#141414] text-[13px] font-bold flex items-center justify-center shadow"
+                >
+                  ×
+                </span>
+              )}
+              <p
+                className="text-[10px] font-semibold tracking-wider uppercase text-center rounded-full px-2.5 py-0.5 truncate"
+                style={{ backgroundColor: promoQrCfg.textColor || "#FFFFFF", color: promoQrCfg.bgColor || "#141414" }}
+              >
+                {promoQrCfg.badge || "OFERTA ESPECIAL"}
+              </p>
+              <p className="text-[26px] font-extrabold leading-tight text-center mt-1.5 tabular-nums truncate">
+                {promoQrCfg.title || "20% OFF"}
+              </p>
+              <p className="text-[12px] opacity-85 text-center truncate">{promoQrCfg.subtitle || "Tiempo limitado"}</p>
+              <div className="mt-2.5 grid grid-cols-2 gap-2 items-center">
+                <div className="w-full aspect-square rounded-[8px] overflow-hidden bg-white">
+                  <img
+                    src={promoQrCfg.customImage || "/images/product-basic.png"}
+                    alt="Producto promo"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="bg-white rounded-[8px] p-1.5 flex flex-col items-center justify-center">
+                  {promoQrPreview ? (
+                    <img src={promoQrPreview} alt="Código QR real" className="w-full aspect-square object-contain" />
+                  ) : (
+                    <div className="w-full aspect-square bg-[#EBEBEB] rounded" />
+                  )}
+                  <span
+                    className="text-[8px] font-bold leading-none mt-1 px-1.5 py-[2px] rounded text-white truncate max-w-full"
+                    style={{ backgroundColor: promoQrCfg.bgColor || "#141414" }}
+                  >
+                    {promoQrCfg.qrLabel || "ESCANEA"}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
         {banners.length > 0 && (
