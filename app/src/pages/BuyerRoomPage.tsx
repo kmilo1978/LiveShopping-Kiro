@@ -594,10 +594,6 @@ export function BuyerRoomPage() {
             </span>
           </div>
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <span className="inline-flex items-center gap-1 px-2 h-[30px] sm:h-[34px] rounded-full bg-[#141414]/70 backdrop-blur-sm text-white text-[11px] sm:text-[12px] font-medium tabular-nums">
-              <Users className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-              {viewerCount}
-            </span>
             <button
               type="button"
               onClick={() => setShowComments((v) => !v)}
