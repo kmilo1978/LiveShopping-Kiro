@@ -18,6 +18,8 @@ export interface Product {
   carouselIntervalSec?: number;
   /** Enlace https opcional: el botón del banner de este producto abre ese enlace en vez de pedir talla y color. */
   ctaUrl?: string;
+  /** false = sin límite de unidades: la sala nunca oculta tallas y no descuenta. Por defecto true. */
+  trackInventory?: boolean;
   description: string;
   priceCOP: number;
   image: string;

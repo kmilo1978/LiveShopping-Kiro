@@ -54,6 +54,7 @@ export function ProductsPage() {
   const [sizeInput, setSizeInput] = useState("");
   // Unidades disponibles por talla (texto para poder borrar el campo mientras se escribe)
   const [stocks, setStocks] = useState<Record<string, string>>({});
+  const [trackInventory, setTrackInventory] = useState(true);
   const [colors, setColors] = useState<string[]>(["Negro", "Blanco"]);
   const [colorInput, setColorInput] = useState("");
   const [colorImages, setColorImages] = useState<Record<string, string>>({});
@@ -71,6 +72,7 @@ export function ProductsPage() {
     setImage("/images/product-basic.png");
     setSizes(["S", "M", "L", "XL"]);
     setStocks({});
+    setTrackInventory(true);
     setSizeInput("");
     setColors(["Negro", "Blanco"]);
     setColorInput("");
@@ -104,6 +106,7 @@ export function ProductsPage() {
       const parsed = Math.floor(Number(stocks[sz] ?? "10"));
       return { size: sz, stock: Number.isFinite(parsed) && parsed > 0 ? parsed : 0 };
     });
+    const track = trackInventory;
 
     const parsedInterval = Math.max(1, Math.min(30, Number(carouselIntervalSec) || 3));
     const linkCheck = parseCtaUrl(ctaUrl);
@@ -122,6 +125,7 @@ export function ProductsPage() {
         description: description.trim() || "Prenda personalizada.",
         image: image.trim() || "/images/product-basic.png",
         variants,
+        trackInventory: track,
       });
     } else {
       addProduct({
@@ -137,6 +141,7 @@ export function ProductsPage() {
         description: description.trim() || "Prenda personalizada.",
         image: image.trim() || "/images/product-basic.png",
         variants,
+        trackInventory: track,
         cueStartSec: products.length * 30,
         cueEndSec: (products.length + 1) * 30,
       });
@@ -156,6 +161,7 @@ export function ProductsPage() {
     setImage(p.image);
     setSizes(p.variants.map((v) => v.size));
     setStocks(Object.fromEntries(p.variants.map((v) => [v.size, String(v.stock)])));
+    setTrackInventory(p.trackInventory !== false);
     setColors(p.colors ?? ["Negro", "Blanco"]);
     setColorImages(p.colorImages ?? {});
     setGallery(p.gallery ?? []);
@@ -317,8 +323,16 @@ export function ProductsPage() {
 
           {/* Inventario: unidades por talla (lo que la sala usa para ocultar tallas agotadas) */}
           <div className="flex flex-col gap-2 p-3 rounded-[10px] border border-[#E3E3E3] bg-[#F6F6F6]">
+            <Switch
+              checked={trackInventory}
+              onChange={setTrackInventory}
+              label="Controlar inventario"
+              description={trackInventory ? "Cada compra descuenta unidades y una talla en 0 queda agotada." : "Sin límite: el comprador siempre puede elegir cualquier talla y no se descuenta nada."}
+            />
+            {trackInventory && (
+            <>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-[13px] font-semibold text-[#141414]">Inventario</p>
+              <p className="text-[13px] font-semibold text-[#141414]">Unidades</p>
               <p className="text-[12.5px] text-[#565656] tabular-nums">
                 Total: <strong className="text-[#141414]">{(sizes.length ? sizes : ["Única"]).reduce((s, sz) => s + Math.max(0, Math.floor(Number(stocks[sz] ?? "10")) || 0), 0)}</strong> unidades
               </p>
@@ -356,6 +370,8 @@ export function ProductsPage() {
             <p className="text-[12px] text-[#565656]">
               Cada compra aprobada descuenta sus unidades. Una talla con 0 unidades aparece como agotada en la sala.
             </p>
+            </>
+            )}
           </div>
 
           {/* Colores personalizables */}
@@ -561,6 +577,9 @@ export function ProductsPage() {
                     {p.sku} · Tallas: {p.variants.map((v) => v.size).join(", ")}
                     {p.colors?.length ? ` · Colores: ${p.colors.join(", ")}` : ""}
                   </p>
+                  {p.trackInventory === false ? (
+                    <p className="text-[12px] mt-0.5 text-[#565656]">Inventario: sin límite de unidades</p>
+                  ) : (
                   <p className="text-[12px] mt-0.5 tabular-nums text-[#565656]">
                     Inventario: <strong className="text-[#141414]">{p.variants.reduce((s, v) => s + Math.max(0, v.stock), 0)} u.</strong>
                     {" · "}
@@ -570,6 +589,7 @@ export function ProductsPage() {
                       <span className="ml-2 px-2 py-0.5 rounded-full bg-[#EBEBEB] text-[#141414] text-[10.5px] font-medium">Stock bajo</span>
                     )}
                   </p>
+                  )}
                 </div>
               </div>
               <div className="flex items-center gap-3 text-[14px] tabular-nums">
@@ -593,6 +613,7 @@ export function ProductsPage() {
                       gallery: p.gallery,
                       carouselIntervalSec: p.carouselIntervalSec,
                       variants: p.variants.map((v) => ({ ...v })),
+                      trackInventory: p.trackInventory,
                       cueStartSec: p.cueStartSec,
                       cueEndSec: p.cueEndSec,
                     })

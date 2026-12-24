@@ -240,3 +240,13 @@ test("utilidades: unidades por pedido y fecha solo con isoDate", () => {
   assert.equal(new Date(t).getHours(), 12);
   assert.ok(Number.isNaN(orderTime({})));
 });
+
+test("inventario: un producto sin control de unidades no genera agotados ni alertas", () => {
+  const products = [
+    { id: "x", sku: "X", name: "Sin límite", priceCOP: 1000, trackInventory: false, variants: [{ size: "S", stock: 0 }] },
+    { id: "y", sku: "Y", name: "Controlado", priceCOP: 1000, variants: [{ size: "S", stock: 0 }] },
+  ];
+  const inv = inventorySummary(products);
+  assert.deepEqual(inv.outOfStock.map((p) => p.id), ["y"]);
+  assert.equal(inv.activeProducts, 2);
+});

@@ -6,7 +6,8 @@
 - **Tarjeta del producto:** muestra el total de unidades, cada talla con su cantidad y "Agotado" o "Stock bajo" cuando corresponde.
 - **Sala del comprador:** las tallas con 0 unidades aparecen deshabilitadas (ya existía; ahora se verificó en navegador). Cada compra aprobada descuenta sus unidades.
 - **Pruebas:** 16 comprobaciones en navegador real (crear, editar, agotar y el estado guardado). `pnpm run build` sin errores.
-- **Pendiente:** un interruptor "Controlar inventario" para productos sin límite de unidades (no incluido).
+- **Controlar inventario:** interruptor en el formulario. Apagado = producto sin límite: el formulario oculta las unidades, la tarjeta dice "sin límite", la sala no oculta tallas y no descuenta, y el Inicio no lo cuenta como agotado. Copiar un producto conserva la opción.
+- **Pruebas:** 9 comprobaciones más en navegador real (interruptor, tarjeta y edición). Una prueba de analítica nueva (13 en total).
 
 ## 2026-12-24 — Inicio con datos reales y Módulo 3 del backend (Configuración en base de datos)
 ### Inicio (dashboard)

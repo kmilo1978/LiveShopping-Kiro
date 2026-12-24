@@ -30,6 +30,7 @@ export interface ProductLike {
   sku: string;
   name: string;
   status?: string;
+  trackInventory?: boolean;
   priceCOP: number;
   costCOP?: number;
   variants: Array<{ size: string; stock: number }>;
@@ -192,13 +193,15 @@ export function abandonedCarts(events: AnalyticsEvent[], now: Date, idleMin = AB
 // ------------------------------------------------------------- inventario
 export function inventorySummary(products: ProductLike[]) {
   const active = products.filter((p) => (p.status ?? "Activo") === "Activo");
+  // Sin control de inventario no hay agotados ni alertas; su valor no se suma al inventario.
+  const tracked = active.filter((p) => p.trackInventory !== false);
   const outOfStock: Array<{ id: string; name: string; sizes: string[] }> = [];
   const low: Array<{ id: string; name: string; sizes: string[]; units: number }> = [];
   let units = 0;
   let valueAtPrice = 0;
   let valueAtCost = 0;
   let allHaveCost = active.length > 0;
-  for (const p of active) {
+  for (const p of tracked) {
     const stock = sum(p.variants.map((v) => Math.max(0, v.stock)));
     units += stock;
     valueAtPrice += stock * p.priceCOP;

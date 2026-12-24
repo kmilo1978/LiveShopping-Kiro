@@ -737,12 +737,12 @@ export function BuyerRoomPage() {
 
     // Solo descontar stock definitivo cuando el pago es aprobado
     if (outcome === "approved") {
-      if (includeMain) {
+      if (includeMain && mainItem.trackInventory !== false) {
         updateProduct(mainItem.id, {
           variants: mainItem.variants.map((v) => (v.size === selectedSize ? { ...v, stock: Math.max(0, v.stock - qty) } : v)),
         });
       }
-      if (includeMain && addedCap) {
+      if (includeMain && addedCap && capItem.trackInventory !== false) {
         updateProduct(capItem.id, { variants: capItem.variants.map((v) => ({ ...v, stock: Math.max(0, v.stock - 1) })) });
       }
     }
@@ -1683,7 +1683,7 @@ export function BuyerRoomPage() {
                         <button
                           key={v.size}
                           type="button"
-                          disabled={v.stock === 0}
+                          disabled={activeProduct.trackInventory !== false && v.stock === 0}
                           onClick={() => setSelectedSize(v.size)}
                           className={`min-w-[52px] min-h-[42px] px-3 rounded-[10px] border text-[13px] font-semibold transition-colors ${
                             selectedSize === v.size
