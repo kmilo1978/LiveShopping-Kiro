@@ -1,5 +1,13 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
 
+## 2026-12-24 — Inventario por talla en el formulario de producto
+- **Antes:** al guardar, cada talla se creaba con 10 unidades fijas y al editar se perdían las cantidades reales.
+- **Ahora:** el formulario de producto tiene la sección **Inventario** con las unidades de cada talla, el total, avisos de "Agotada" (0) y "Stock bajo" (1 a 3). Las tallas nuevas empiezan con 10 y se pueden cambiar. Al editar se cargan las unidades actuales.
+- **Tarjeta del producto:** muestra el total de unidades, cada talla con su cantidad y "Agotado" o "Stock bajo" cuando corresponde.
+- **Sala del comprador:** las tallas con 0 unidades aparecen deshabilitadas (ya existía; ahora se verificó en navegador). Cada compra aprobada descuenta sus unidades.
+- **Pruebas:** 16 comprobaciones en navegador real (crear, editar, agotar y el estado guardado). `pnpm run build` sin errores.
+- **Pendiente:** un interruptor "Controlar inventario" para productos sin límite de unidades (no incluido).
+
 ## 2026-12-24 — Inicio con datos reales y Módulo 3 del backend (Configuración en base de datos)
 ### Inicio (dashboard)
 - **Antes:** ventas, embudo, productos, métodos de pago, fuentes y carritos abandonados eran cifras escritas a mano; solo "por despachar" y "pendientes" eran reales.

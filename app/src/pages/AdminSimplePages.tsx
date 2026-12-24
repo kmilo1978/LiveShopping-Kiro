@@ -22,7 +22,7 @@ import {
 import { isValidClarity, isValidGa4, isValidMeta, isValidTiktok } from "../data/tracking";
 import QRCode from "qrcode";
 import { SAMPLE_ORDERS, getIsoOffset, loadAllOrders, type DemoOrder } from "../data/orders";
-import { ABANDON_AFTER_MIN, abandonedCarts } from "../data/analytics";
+import { ABANDON_AFTER_MIN, LOW_STOCK_UNITS, abandonedCarts } from "../data/analytics";
 import { loadEvents } from "../data/events";
 import { useAuth } from "../data/AuthContext";
 import {
@@ -52,6 +52,8 @@ export function ProductsPage() {
   const [image, setImage] = useState("/images/product-basic.png");
   const [sizes, setSizes] = useState<string[]>(["S", "M", "L", "XL"]);
   const [sizeInput, setSizeInput] = useState("");
+  // Unidades disponibles por talla (texto para poder borrar el campo mientras se escribe)
+  const [stocks, setStocks] = useState<Record<string, string>>({});
   const [colors, setColors] = useState<string[]>(["Negro", "Blanco"]);
   const [colorInput, setColorInput] = useState("");
   const [colorImages, setColorImages] = useState<Record<string, string>>({});
@@ -68,6 +70,7 @@ export function ProductsPage() {
     setDescription("");
     setImage("/images/product-basic.png");
     setSizes(["S", "M", "L", "XL"]);
+    setStocks({});
     setSizeInput("");
     setColors(["Negro", "Blanco"]);
     setColorInput("");
@@ -80,6 +83,7 @@ export function ProductsPage() {
     const val = sizeInput.trim();
     if (!val || sizes.includes(val)) return;
     setSizes((prev) => [...prev, val]);
+    setStocks((prev) => ({ ...prev, [val]: prev[val] ?? "10" }));
     setSizeInput("");
   }
 
@@ -95,7 +99,11 @@ export function ProductsPage() {
     const cleanName = name.trim();
     if (!cleanName) return;
     const priceCOP = Math.max(0, Number(price) || 0);
-    const variants = (sizes.length ? sizes : ["Única"]).map((sz) => ({ size: sz, stock: 10 }));
+    const sizeList = sizes.length ? sizes : ["Única"];
+    const variants = sizeList.map((sz) => {
+      const parsed = Math.floor(Number(stocks[sz] ?? "10"));
+      return { size: sz, stock: Number.isFinite(parsed) && parsed > 0 ? parsed : 0 };
+    });
 
     const parsedInterval = Math.max(1, Math.min(30, Number(carouselIntervalSec) || 3));
     const linkCheck = parseCtaUrl(ctaUrl);
@@ -147,6 +155,7 @@ export function ProductsPage() {
     setDescription(p.description);
     setImage(p.image);
     setSizes(p.variants.map((v) => v.size));
+    setStocks(Object.fromEntries(p.variants.map((v) => [v.size, String(v.stock)])));
     setColors(p.colors ?? ["Negro", "Blanco"]);
     setColorImages(p.colorImages ?? {});
     setGallery(p.gallery ?? []);
@@ -304,6 +313,49 @@ export function ProductsPage() {
                 </span>
               ))}
             </div>
+          </div>
+
+          {/* Inventario: unidades por talla (lo que la sala usa para ocultar tallas agotadas) */}
+          <div className="flex flex-col gap-2 p-3 rounded-[10px] border border-[#E3E3E3] bg-[#F6F6F6]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[13px] font-semibold text-[#141414]">Inventario</p>
+              <p className="text-[12.5px] text-[#565656] tabular-nums">
+                Total: <strong className="text-[#141414]">{(sizes.length ? sizes : ["Única"]).reduce((s, sz) => s + Math.max(0, Math.floor(Number(stocks[sz] ?? "10")) || 0), 0)}</strong> unidades
+              </p>
+            </div>
+            <div className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-2 items-center">
+              {(sizes.length ? sizes : ["Única"]).map((sz) => {
+                const value = stocks[sz] ?? "10";
+                const n = Math.floor(Number(value));
+                return (
+                  <div key={sz} className="contents">
+                    <label htmlFor={`stock-${sz}`} className="text-[13px] text-[#141414]">
+                      Talla {sz}
+                      {n === 0 && value !== "" && <span className="ml-2 px-2 py-0.5 rounded-full bg-[#141414] text-white text-[11px] font-medium">Agotada</span>}
+                      {n > 0 && n <= 3 && <span className="ml-2 px-2 py-0.5 rounded-full bg-[#EBEBEB] text-[#141414] text-[11px] font-medium">Stock bajo</span>}
+                    </label>
+                    <input
+                      id={`stock-${sz}`}
+                      type="number"
+                      min="0"
+                      step="1"
+                      inputMode="numeric"
+                      value={value}
+                      onChange={(e) => setStocks((prev) => ({ ...prev, [sz]: e.target.value }))}
+                      onBlur={(e) => {
+                        const clean = Math.max(0, Math.floor(Number(e.target.value) || 0));
+                        setStocks((prev) => ({ ...prev, [sz]: String(clean) }));
+                      }}
+                      className="w-[104px] min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px] tabular-nums text-right"
+                      aria-label={`Unidades disponibles talla ${sz}`}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+            <p className="text-[12px] text-[#565656]">
+              Cada compra aprobada descuenta sus unidades. Una talla con 0 unidades aparece como agotada en la sala.
+            </p>
           </div>
 
           {/* Colores personalizables */}
@@ -508,6 +560,15 @@ export function ProductsPage() {
                   <p className="text-[12px] text-[#565656] mt-0.5">
                     {p.sku} · Tallas: {p.variants.map((v) => v.size).join(", ")}
                     {p.colors?.length ? ` · Colores: ${p.colors.join(", ")}` : ""}
+                  </p>
+                  <p className="text-[12px] mt-0.5 tabular-nums text-[#565656]">
+                    Inventario: <strong className="text-[#141414]">{p.variants.reduce((s, v) => s + Math.max(0, v.stock), 0)} u.</strong>
+                    {" · "}
+                    {p.variants.map((v) => `${v.size} ${Math.max(0, v.stock)}`).join(" · ")}
+                    {p.variants.every((v) => v.stock <= 0) && <span className="ml-2 px-2 py-0.5 rounded-full bg-[#141414] text-white text-[10.5px] font-medium">Agotado</span>}
+                    {!p.variants.every((v) => v.stock <= 0) && p.variants.some((v) => v.stock > 0 && v.stock <= LOW_STOCK_UNITS) && (
+                      <span className="ml-2 px-2 py-0.5 rounded-full bg-[#EBEBEB] text-[#141414] text-[10.5px] font-medium">Stock bajo</span>
+                    )}
                   </p>
                 </div>
               </div>
