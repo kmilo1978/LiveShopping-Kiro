@@ -37,6 +37,8 @@ Leyenda: `[x]` Completo en frontend demo · `[~]` Parcial · `[ ]` Pendiente de 
 ## Productos y Ofertas
 - [x] CRUD local, variantes, duplicar producto y `Agregar carrusel (X/5)`
 - [x] Ofertas con selector de tipo, duplicar, switches y vista previa en carrito
+- [x] Packs (Bundle) personalizables: nombre, `%`, precio tachado, etiqueta y botón (texto y color); el banner de la sala y el carrito usan esos datos
+- [x] Productos agregados con `+` y packs pasan por carrito, datos, pago, confirmación y se guardan en `/pedidos`
 - [ ] Subida real de imágenes, importación/exportación CSV en servidor y motor de cupones
 
 ## Checkout, Pedidos e Informes

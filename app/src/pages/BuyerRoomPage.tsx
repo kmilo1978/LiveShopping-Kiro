@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { ShoppingBag, Volume2, VolumeX, MessageCircle, ArrowUp, Share2, X, CheckCircle2, Sparkles, Clock, ShieldCheck, Heart, Users, Instagram, Facebook, Youtube, Mail, MapPin, Maximize2, Minimize2, List, Search, ChevronDown, ChevronUp } from "lucide-react";
 import { formatCOP, type Product } from "../data/store";
 import { useStore } from "../data/StoreContext";
+import { DEFAULT_PACK_CTA, isPackOffer, loadOffers, packBadgeText, resolvePack, type OfferRule } from "../data/offers";
 
 interface Comment {
   id: number;
@@ -70,6 +71,20 @@ function getContrastTextColor(hex: string): string {
 type Sheet = "none" | "catalog" | "size" | "cart" | "datos" | "pago" | "resultado";
 type PayMethod = "card" | "bank_transfer" | "key" | "addi_demo";
 type PayOutcome = "approved" | "pending" | "declined" | "expired";
+interface CarouselSlide {
+  key: string;
+  productId: string;
+  name: string;
+  priceCOP: number;
+  compareAtCOP?: number;
+  image: string;
+  packImages?: string[];
+  isPack?: boolean;
+  badgeText?: string;
+  discountPct?: number;
+  ctaLabel?: string;
+  ctaColor?: string;
+}
 
 export function BuyerRoomPage() {
   const { storeInfo, products, coupons, updateProduct } = useStore();
@@ -172,21 +187,7 @@ export function BuyerRoomPage() {
     }
   })();
 
-  const offerRules: Array<{ id: string; name: string; desc: string; priceCOP: number; productId: string; active: boolean }> = (() => {
-    try {
-      const saved = localStorage.getItem("mi_tienda_offers_v1");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch { /* ignore */ }
-    return [
-      { id: "upsell", name: "Upsell: Básica → Premium", desc: "Sustituye la prenda conservando talla.", priceCOP: 30000, productId: "cam-02", active: true },
-      { id: "bump", name: "Order bump: Gorra Negra", desc: "Complemento discreto en Paso 1.", priceCOP: 39900, productId: "gor-01", active: true },
-      { id: "bundle", name: "Bundle: Premium + Gorra", desc: "Precio especial en combo.", priceCOP: 119900, productId: "cam-02", active: true },
-      { id: "post", name: "Upsell poscompra", desc: "Oferta opcional en confirmación, pago separado.", priceCOP: 39900, productId: "gor-01", active: false },
-    ];
-  })();
+  const offerRules: OfferRule[] = loadOffers();
   const upsellRule = offerRules.find((r) => r.id === "upsell");
   const bumpRule = offerRules.find((r) => r.id === "bump");
   const bundleRule = offerRules.find((r) => r.id === "bundle");
@@ -306,41 +307,32 @@ export function BuyerRoomPage() {
   const [carouselPaused, setCarouselPaused] = useState(false);
   const [carouselOpen, setCarouselOpen] = useState(true);
   const productStripRef = useRef<HTMLDivElement | null>(null);
-  // Cada producto tiene su propio banner + 1 banner final del Pack con los 3 productos
-  const packProducts = products.slice(0, 3);
-  const packRegularTotal = packProducts.reduce((sum, p) => sum + p.priceCOP, 0);
-  const packPriceCOP = Math.round(packRegularTotal * 0.85);
-  const carouselSlides: Array<{
-    key: string;
-    productId: string;
-    name: string;
-    priceCOP: number;
-    compareAtCOP?: number;
-    image: string;
-    packImages?: string[];
-    isPack?: boolean;
-  }> = [
-    ...products.slice(0, 8).map((p) => ({
-      key: p.id,
-      productId: p.id,
-      name: p.name,
-      priceCOP: p.priceCOP,
-      image: p.image,
-    })),
-    ...(packProducts.length >= 2
-      ? [
-          {
-            key: "pack-completo-3",
-            productId: packProducts[0].id,
-            name: `Pack completo (${packProducts.length} productos)`,
-            priceCOP: packPriceCOP,
-            compareAtCOP: packRegularTotal,
-            image: packProducts[0].image,
-            packImages: packProducts.map((p) => p.image),
-            isPack: true,
-          },
-        ]
-      : []),
+  // Cada producto tiene su banner; cada pack activo creado en /ofertas (tipo Bundle) agrega el suyo al final.
+  const packSlides: CarouselSlide[] = offerRules
+    .filter((r) => r.active && isPackOffer(r))
+    .flatMap((r) => {
+      const pack = resolvePack(r, products);
+      if (!pack) return [];
+      return [
+        {
+          key: `pack-${r.id}`,
+          productId: pack.products[0].id,
+          name: r.name,
+          priceCOP: pack.priceCOP,
+          compareAtCOP: pack.compareAtCOP > pack.priceCOP ? pack.compareAtCOP : undefined,
+          image: r.image || pack.products[0].image,
+          packImages: r.image ? undefined : pack.products.map((p) => p.image),
+          isPack: true,
+          badgeText: packBadgeText({ badgeLabel: r.badgeLabel, discountPct: pack.discountPct }),
+          discountPct: pack.discountPct,
+          ctaLabel: r.ctaLabel?.trim() || DEFAULT_PACK_CTA,
+          ctaColor: r.ctaColor,
+        },
+      ];
+    });
+  const carouselSlides: CarouselSlide[] = [
+    ...products.slice(0, 8).map((p) => ({ key: p.id, productId: p.id, name: p.name, priceCOP: p.priceCOP, image: p.image })),
+    ...packSlides,
   ];
   const carouselMs = Math.max(2, Number(activeProduct.carouselIntervalSec) || 3.5) * 1000;
 
@@ -424,12 +416,14 @@ export function BuyerRoomPage() {
   const [addedCap, setAddedCap] = useState(() => {
     try { return Boolean(JSON.parse(localStorage.getItem("mi_tienda_cart_v1") || "{}").addedCap); } catch { return false; }
   });
-  const [cartCount, setCartCount] = useState(() => {
+  // true cuando la persona eligió un producto con talla y color (flujo Comprar). Los productos agregados con + van aparte.
+  const [includeMain, setIncludeMain] = useState<boolean>(() => {
     try {
-      const saved = Number(JSON.parse(localStorage.getItem("mi_tienda_cart_v1") || "{}").cartCount);
-      if (saved > 0) return saved;
+      const saved = JSON.parse(localStorage.getItem("mi_tienda_cart_v1") || "{}");
+      if (typeof saved.includeMain === "boolean") return saved.includeMain;
+      if (Number(saved.cartCount) > 0) return true;
     } catch { /* ignore */ }
-    return openCartParam ? 1 : 0;
+    return openCartParam;
   });
   const [extraCartItems, setExtraCartItems] = useState<Array<{ key: string; name: string; image: string; priceCOP: number; qty: number }>>(() => {
     try {
@@ -442,15 +436,18 @@ export function BuyerRoomPage() {
   useEffect(() => {
     try { localStorage.setItem("mi_tienda_extra_cart_v1", JSON.stringify(extraCartItems)); } catch { /* ignore */ }
   }, [extraCartItems]);
+  const extrasQty = extraCartItems.reduce((sum, it) => sum + it.qty, 0);
+  // Cantidad total del carrito: se calcula siempre desde lo que realmente hay, nunca se guarda aparte.
+  const cartCount = (includeMain ? qty + (addedCap ? 1 : 0) : 0) + extrasQty;
 
   useEffect(() => {
     try {
       localStorage.setItem(
         "mi_tienda_cart_v1",
-        JSON.stringify({ selectedSize, selectedColor, qty, upgradedToPremium, addedCap, cartCount })
+        JSON.stringify({ selectedSize, selectedColor, qty, upgradedToPremium, addedCap, includeMain })
       );
     } catch { /* ignore */ }
-  }, [selectedSize, selectedColor, qty, upgradedToPremium, addedCap, cartCount]);
+  }, [selectedSize, selectedColor, qty, upgradedToPremium, addedCap, includeMain]);
 
   const [reserveSec, setReserveSec] = useState((Number(livePrefs.reserveMinutes) || 15) * 60);
   useEffect(() => {
@@ -487,9 +484,47 @@ export function BuyerRoomPage() {
   const bumpPrice = bumpRule?.priceCOP ?? capItem.priceCOP;
   const bundleTargetPrice = bundleRule?.priceCOP ?? 119900;
   const extraCartTotal = extraCartItems.reduce((sum, it) => sum + it.priceCOP * it.qty, 0);
-  const rawSubtotal = mainItem.priceCOP * qty + (addedCap ? bumpPrice : 0) + extraCartTotal;
+  const rawSubtotal = (includeMain ? mainItem.priceCOP * qty + (addedCap ? bumpPrice : 0) : 0) + extraCartTotal;
   const bundleSavings = bundleApplied && upgradedToPremium && addedCap ? Math.max(0, mainItem.priceCOP + bumpPrice - bundleTargetPrice) : 0;
   const subtotal = Math.max(0, rawSubtotal - bundleSavings);
+
+  // Lo que realmente lleva el pedido: sirve para el carrito, los pasos siguientes y la confirmación.
+  const cartLines = [
+    ...(includeMain
+      ? [{ key: "main", name: `${mainItem.name} · ${selectedColor} / ${selectedSize}`, qty, priceCOP: mainItem.priceCOP * qty, image: mainItem.image }]
+      : []),
+    ...(includeMain && addedCap ? [{ key: "cap", name: capItem.name, qty: 1, priceCOP: bumpPrice, image: capItem.image }] : []),
+    ...extraCartItems.map((it) => ({ key: it.key, name: it.name, qty: it.qty, priceCOP: it.priceCOP * it.qty, image: it.image })),
+  ];
+  const cartEmpty = cartLines.length === 0;
+  const orderSummary = (
+    <div className="rounded-[12px] border border-[#E3E3E3] bg-[#F6F6F6] p-3 flex flex-col gap-2">
+      <p className="text-[11.5px] font-semibold uppercase tracking-wide text-[#565656]">Tu pedido ({cartCount})</p>
+      {cartLines.map((line) => (
+        <div key={line.key} className="flex items-center justify-between gap-2.5 text-[12.5px]">
+          <div className="flex items-center gap-2 min-w-0">
+            <img src={line.image} alt="" className="w-8 h-8 rounded-[6px] border border-[#E3E3E3] object-cover bg-white shrink-0" />
+            <span className="truncate">
+              {line.name}
+              {line.qty > 1 ? ` ×${line.qty}` : ""}
+            </span>
+          </div>
+          <span className="font-medium tabular-nums shrink-0">{formatCOP(line.priceCOP)}</span>
+        </div>
+      ))}
+    </div>
+  );
+
+  /** Agrega un producto o un pack al pedido sin pasar por talla y color (botón + y botones del pack). */
+  function addSlideToCart(slide: CarouselSlide) {
+    const image = slide.packImages?.[0] ?? slide.image;
+    setExtraCartItems((prev) => {
+      const existing = prev.find((it) => it.key === slide.key);
+      if (existing) return prev.map((it) => (it.key === slide.key ? { ...it, qty: it.qty + 1 } : it));
+      return [...prev, { key: slide.key, name: slide.name, image, priceCOP: slide.priceCOP, qty: 1 }];
+    });
+    showToast(`+1 ${slide.name} · Carrito: ${cartCount + 1}`);
+  }
 
   function calcCouponAmount(code: string, base: number): { label: string; amount: number } | null {
     const clean = code.trim().toUpperCase();
@@ -1070,7 +1105,7 @@ export function BuyerRoomPage() {
                         }`}
                       >
                         {slide.isPack
-                          ? "Pack ahorro -15%"
+                          ? slide.badgeText ?? "Pack ahorro"
                           : slide.productId === selectedProductId
                           ? "Seleccionado"
                           : "Destacado"}
@@ -1088,11 +1123,7 @@ export function BuyerRoomPage() {
                     type="button"
                     onClick={() => {
                       if (slide.isPack) {
-                        setUpgradedToPremium(true);
-                        setAddedCap(true);
-                        setBundleApplied(true);
-                        setCartCount(qty + 1);
-                        showToast("Pack agregado al carrito");
+                        addSlideToCart(slide);
                         setSheet("cart");
                         return;
                       }
@@ -1107,12 +1138,12 @@ export function BuyerRoomPage() {
                     }}
                     className="min-h-[36px] px-3 text-[12.5px] font-medium shrink-0 whitespace-nowrap"
                     style={{
-                      backgroundColor: productCardStyle.ctaBg || ctaBg,
-                      color: productCardStyle.ctaTextColor || ctaText,
+                      backgroundColor: slide.isPack && slide.ctaColor ? slide.ctaColor : productCardStyle.ctaBg || ctaBg,
+                      color: slide.isPack && slide.ctaColor ? getContrastTextColor(slide.ctaColor) : productCardStyle.ctaTextColor || ctaText,
                       borderRadius: productCardStyle.ctaRadius || ctaRadius,
                     }}
                   >
-                    {slide.isPack ? "Ver pack" : productCardStyle.ctaLabel || livePrefs.buyButtonText || "Comprar"}
+                    {slide.isPack ? slide.ctaLabel ?? DEFAULT_PACK_CTA : productCardStyle.ctaLabel || livePrefs.buyButtonText || "Comprar"}
                   </button>
                 </article>
               ))}
@@ -1204,14 +1235,10 @@ export function BuyerRoomPage() {
                           key={slide.key}
                           onClick={() => {
                             if (slide.isPack) {
-                              setUpgradedToPremium(true);
-                              setAddedCap(true);
-                              setBundleApplied(true);
-                              setCartCount(qty + 1);
-                              showToast("Pack agregado al carrito");
-                              setSheet("cart");
-                              return;
-                            }
+                        addSlideToCart(slide);
+                        setSheet("cart");
+                        return;
+                      }
                             const p = products.find((item) => item.id === slide.productId);
                             if (!p) return;
                             setSelectedProductId(p.id);
@@ -1250,13 +1277,13 @@ export function BuyerRoomPage() {
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5">
                                 <p className="text-[13.5px] font-medium text-[#141414] truncate">
-                                  {slide.isPack ? "Pack 3 prendas" : slide.name}
+                                  {slide.name}
                                 </p>
-                                {slide.isPack && (
+                                {slide.isPack && (slide.discountPct ?? 0) > 0 && (
                                   <span className="px-1.5 py-[1px] rounded-[4px] bg-[#141414] text-white text-[9.5px] font-semibold whitespace-nowrap shrink-0">
-                                    -15%
+                                    -{slide.discountPct}%
                                   </span>
-                                )}
+                                  )}
                               </div>
                               <div className="flex items-baseline gap-1.5 tabular-nums mt-0.5">
                                 <p className="text-[14px] font-semibold text-[#141414]">{formatCOP(slide.priceCOP)}</p>
@@ -1271,34 +1298,9 @@ export function BuyerRoomPage() {
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                if (slide.isPack) {
-                                  setUpgradedToPremium(true);
-                                  setAddedCap(true);
-                                  setBundleApplied(true);
-                                }
-                                setExtraCartItems((prev) => {
-                                  const existing = prev.find((it) => it.key === slide.key);
-                                  if (existing) {
-                                    return prev.map((it) => (it.key === slide.key ? { ...it, qty: it.qty + 1 } : it));
-                                  }
-                                  return [
-                                    ...prev,
-                                    {
-                                      key: slide.key,
-                                      name: slide.isPack ? "Pack 3 prendas" : slide.name,
-                                      image: slide.image,
-                                      priceCOP: slide.priceCOP,
-                                      qty: 1,
-                                    },
-                                  ];
-                                });
-                                setCartCount((c) => {
-                                  const next = c + 1;
-                                  showToast(`+1 ${slide.isPack ? "Pack 3 prendas" : slide.name} · Carrito: ${next}`);
-                                  return next;
-                                });
+                                addSlideToCart(slide);
                               }}
-                              aria-label={`Agregar ${slide.isPack ? "Pack 3 prendas" : slide.name} al carrito`}
+                              aria-label={`Agregar ${slide.name} al carrito`}
                               title="Agregar rápido sin salir"
                               className="w-[34px] h-[34px] rounded-full border border-[#141414] bg-white text-[#141414] text-[17px] font-semibold inline-flex items-center justify-center hover:bg-[#EBEBEB]"
                             >
@@ -1309,14 +1311,10 @@ export function BuyerRoomPage() {
                               onClick={(e) => {
                                 e.stopPropagation();
                                 if (slide.isPack) {
-                                  setUpgradedToPremium(true);
-                                  setAddedCap(true);
-                                  setBundleApplied(true);
-                                  setCartCount((c) => c + 1);
-                                  showToast("Pack agregado al carrito");
-                                  setSheet("cart");
-                                  return;
-                                }
+                        addSlideToCart(slide);
+                        setSheet("cart");
+                        return;
+                      }
                                 const p = products.find((item) => item.id === slide.productId);
                                 if (!p) return;
                                 setSelectedProductId(p.id);
@@ -1335,6 +1333,18 @@ export function BuyerRoomPage() {
                         </div>
                       ))}
                   </div>
+                  {cartCount > 0 && (
+                    <div className="sticky bottom-0 bg-white pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setSheet("cart")}
+                        className="w-full min-h-[48px] text-[15px] font-semibold tabular-nums"
+                        style={{ backgroundColor: ctaBg, color: ctaText, borderRadius: ctaRadius }}
+                      >
+                        Ver carrito ({cartCount}) · {formatCOP(total)}
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1436,7 +1446,7 @@ export function BuyerRoomPage() {
                   <button
                     type="button"
                     onClick={() => {
-                      setCartCount(qty + (addedCap ? 1 : 0));
+                      setIncludeMain(true);
                       setSheet("cart");
                     }}
                     className="w-full min-h-[48px] text-white text-[15px] font-semibold tabular-nums"
@@ -1473,7 +1483,6 @@ export function BuyerRoomPage() {
                               type="button"
                               onClick={() => {
                                 setExtraCartItems((prev) => prev.filter((x) => x.key !== it.key));
-                                setCartCount((c) => Math.max(0, c - it.qty));
                               }}
                               aria-label={`Quitar ${it.name}`}
                               className="w-6 h-6 rounded-full border border-[#E3E3E3] text-[#565656] text-[12px] hover:bg-[#EBEBEB]"
@@ -1496,7 +1505,22 @@ export function BuyerRoomPage() {
                     </div>
                   )}
 
+                  {cartEmpty && (
+                    <div className="py-6 flex flex-col items-center gap-3 text-center">
+                      <p className="text-[14px] font-semibold text-[#141414]">Tu carrito está vacío</p>
+                      <p className="text-[12.5px] text-[#565656]">Agrega productos desde la lista o toca Comprar en el video.</p>
+                      <button
+                        type="button"
+                        onClick={() => setSheet("catalog")}
+                        className="min-h-[40px] px-4 rounded-[8px] border border-[#141414] bg-white text-[13px] font-medium text-[#141414]"
+                      >
+                        Ver lista de productos
+                      </button>
+                    </div>
+                  )}
                   {/* Línea principal con control de cantidad */}
+{includeMain && (
+<>
                   <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#E3E3E3]">
                     <div className="flex items-center gap-3 min-w-0">
                       <img src={mainItem.image} alt={mainItem.name} className="w-14 h-14 rounded-[8px] border border-[#E3E3E3] object-cover shrink-0" />
@@ -1509,7 +1533,6 @@ export function BuyerRoomPage() {
                             onClick={() => {
                               const next = Math.max(1, qty - 1);
                               setQty(next);
-                              setCartCount(next + (addedCap ? 1 : 0));
                             }}
                             className="w-6 h-6 rounded-[6px] border border-[#E3E3E3] text-[13px] font-semibold leading-none"
                           >
@@ -1521,7 +1544,6 @@ export function BuyerRoomPage() {
                             onClick={() => {
                               const next = qty + 1;
                               setQty(next);
-                              setCartCount(next + (addedCap ? 1 : 0));
                             }}
                             className="w-6 h-6 rounded-[6px] border border-[#E3E3E3] text-[13px] font-semibold leading-none"
                           >
@@ -1533,7 +1555,11 @@ export function BuyerRoomPage() {
                     <span className="text-[14px] font-semibold tabular-nums shrink-0">{formatCOP(mainItem.priceCOP * qty)}</span>
                   </div>
 
+</>
+)}
                   {/* Mejora opcional 1 clic */}
+{includeMain && (
+<>
                   {upsellRule?.active !== false && !upgradedToPremium && activeProduct.id !== premiumProduct.id ? (
                     <div className="p-3 rounded-[12px] bg-[#F6F6F6] border border-[#E3E3E3] flex flex-col gap-2">
                       <p className="text-[13px] font-semibold tabular-nums">
@@ -1577,7 +1603,6 @@ export function BuyerRoomPage() {
                               const next = !addedCap;
                               setAddedCap(next);
                               if (!next) setBundleApplied(false);
-                              setCartCount(qty + (next ? 1 : 0));
                             }}
                             className={`min-h-[36px] px-3 rounded-[8px] border text-[13px] font-medium shrink-0 ${
                               addedCap
@@ -1592,6 +1617,8 @@ export function BuyerRoomPage() {
                     </div>
                   )}
 
+</>
+)}
                   {/* Cupón de descuento plegado */}
                   <div className="border border-[#E3E3E3] rounded-[10px] p-3 flex flex-col gap-2">
                     <button
@@ -1662,7 +1689,8 @@ export function BuyerRoomPage() {
                   <button
                     type="button"
                     onClick={() => setSheet("datos")}
-                    className="w-full min-h-[48px] text-white text-[15px] font-semibold tabular-nums"
+                    disabled={cartEmpty}
+                    className="w-full min-h-[48px] text-white text-[15px] font-semibold tabular-nums disabled:opacity-40 disabled:cursor-not-allowed"
                     style={{ backgroundColor: ctaBg, color: ctaText, borderRadius: ctaRadius }}
                   >
                     Continuar · {formatCOP(total)}
@@ -1676,6 +1704,7 @@ export function BuyerRoomPage() {
               {/* Paso 2 · Tus datos */}
               {sheet === "datos" && (
                 <>
+                  {orderSummary}
                   <div className="flex items-center justify-between">
                     <p className="text-[13px] text-[#565656]">Compra sin crear una cuenta.</p>
                     <button
@@ -1844,6 +1873,7 @@ export function BuyerRoomPage() {
               {/* Paso 3 · Método de pago (4 opciones simuladas) */}
               {sheet === "pago" && (
                 <>
+                  {orderSummary}
                   <div className="flex flex-col gap-2">
                     {[
                       { id: "bold", title: "Bold Sandbox (Prueba)", desc: "Tarjeta, PSE o Nequi · Conectado a /api/payments/bold/simulate" },
@@ -1928,8 +1958,8 @@ export function BuyerRoomPage() {
                           const updatedVariants = mainItem.variants.map((v) =>
                             v.size === selectedSize ? { ...v, stock: Math.max(0, v.stock - qty) } : v
                           );
-                          updateProduct(mainItem.id, { variants: updatedVariants });
-                          if (addedCap) {
+                          if (includeMain) updateProduct(mainItem.id, { variants: updatedVariants });
+                          if (includeMain && addedCap) {
                             const capVariants = capItem.variants.map((v) => ({
                               ...v,
                               stock: Math.max(0, v.stock - 1),
@@ -1941,8 +1971,18 @@ export function BuyerRoomPage() {
                         try {
                           const existing = JSON.parse(localStorage.getItem("mi_tienda_orders_v1") || "[]");
                           const orderItems = [
-                            { sku: mainItem.sku, name: mainItem.name, size: selectedSize, color: selectedColor, priceCOP: mainItem.priceCOP * qty },
-                            ...(addedCap ? [{ sku: capItem.sku, name: capItem.name, size: capItem.variants?.[0]?.size ?? "Única", priceCOP: bumpPrice }] : []),
+                            ...(includeMain
+                              ? [{ sku: mainItem.sku, name: mainItem.name, size: selectedSize, color: selectedColor, priceCOP: mainItem.priceCOP * qty }]
+                              : []),
+                            ...(includeMain && addedCap
+                              ? [{ sku: capItem.sku, name: capItem.name, size: capItem.variants?.[0]?.size ?? "Única", priceCOP: bumpPrice }]
+                              : []),
+                            ...extraCartItems.map((it) => ({
+                              sku: it.key,
+                              name: it.qty > 1 ? `${it.name} ×${it.qty}` : it.name,
+                              size: "Única",
+                              priceCOP: it.priceCOP * it.qty,
+                            })),
                           ];
                           const statusMap = {
                             approved: { payment: "Aprobado", pickup: "Por entregar" },
@@ -2054,16 +2094,14 @@ export function BuyerRoomPage() {
                       </span>
                     </div>
                     <div className="border-t border-[#E3E3E3] pt-1.5 flex flex-col gap-1">
-                      <div className="flex justify-between">
-                        <span>{mainItem.name} · {selectedColor} / {selectedSize} (×{qty})</span>
-                        <span className="font-medium">{formatCOP(mainItem.priceCOP * qty)}</span>
-                      </div>
-                      {addedCap && (
-                        <div className="flex justify-between">
-                          <span>{capItem.name} (×1)</span>
-                          <span className="font-medium">{formatCOP(capItem.priceCOP)}</span>
+                      {cartLines.map((line) => (
+                        <div key={line.key} className="flex justify-between gap-2">
+                          <span>
+                            {line.name} (×{line.qty})
+                          </span>
+                          <span className="font-medium shrink-0">{formatCOP(line.priceCOP)}</span>
                         </div>
-                      )}
+                      ))}
                       {bundleSavings > 0 && (
                         <div className="flex justify-between text-[#565656]">
                           <span>Descuento Bundle</span>
@@ -2085,7 +2123,7 @@ export function BuyerRoomPage() {
                   </div>
 
                   {/* Oferta posterior a compra (opcional, compra separada) */}
-                  {payOutcome === "approved" && postRule?.active === true && !addedCap && (
+                  {payOutcome === "approved" && postRule?.active === true && includeMain && !addedCap && (
                     <div className="w-full text-left p-3 rounded-[10px] border border-[#141414] bg-white flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-[12px] font-semibold">{postRule.name || "Oferta posterior a compra"}</p>
@@ -2097,7 +2135,6 @@ export function BuyerRoomPage() {
                         type="button"
                         onClick={() => {
                           setAddedCap(true);
-                          setCartCount(1);
                           setSheet("pago");
                         }}
                         className="min-h-[36px] px-3 text-white text-[12px] font-medium shrink-0"
@@ -2121,7 +2158,7 @@ export function BuyerRoomPage() {
                     <button
                       type="button"
                       onClick={() => {
-                        const shareText = `¡Acabo de comprar ${mainItem.name} en ${storeInfo.name}! Mira el live aquí:`;
+                        const shareText = `¡Acabo de comprar ${includeMain ? mainItem.name : extraCartItems[0]?.name ?? "mis productos"} en ${storeInfo.name}! Mira el live aquí:`;
                         if (navigator.share) {
                           navigator.share({ title: storeInfo.name, text: shareText, url: liveUrl }).catch(() => {
                             navigator.clipboard?.writeText(liveUrl);

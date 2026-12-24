@@ -1,5 +1,14 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
 
+## 2026-12-24 — Packs (Bundle) personalizables y carrito coherente
+- **`/ofertas`:** al crear o editar un pack se pueden fijar el nombre que ve el comprador, el `%` de descuento, el **precio tachado** (por defecto la suma de los productos, con botón para volver a ella), la etiqueta del banner (el porcentaje se agrega solo), el texto del botón y su color, y los productos incluidos. El precio final se calcula con el tachado y el porcentaje. Incluye vista previa del banner. Un pack con menos de 2 productos se rechaza con mensaje.
+- **Sala pública:** cada pack activo de `/ofertas` genera su banner en el carrusel (antes era un único pack fijo de 3 productos con `-15%`). El pack por defecto conserva sus valores: `Pack completo (3 productos)`, `$178.245` y `$209.700`. Apagar el interruptor de un pack lo quita de la sala.
+- **Carrito:** el pack se compra a su precio real, sin sumar por error la camiseta ni la gorra. El `+` y los botones del pack ya no duplican productos. El contador del carrito se calcula con lo que realmente hay. Con el carrito vacío aparece un aviso y `Continuar` queda desactivado.
+- **Pasos siguientes:** los pasos 2 y 3 muestran `Tu pedido`; la confirmación y `/pedidos` guardan todos los renglones. La lista de productos tiene un botón `Ver carrito (N)` para avanzar.
+- **Código:** nuevo `app/src/data/offers.ts` (tipos, carga y cálculo de precios compartidos) y `PackBannerPreview`. El bundle viejo `Premium + Gorra` guardado en el navegador se migra solo al pack por defecto.
+- **Pruebas:** 28 verificaciones en un navegador real (Edge sin ventana) sobre crear, editar, apagar y comprar packs, y sobre el `+`. `pnpm run build` sin errores.
+- **Atajos locales:** `scripts/iniciar-liveshopping.ps1` y `scripts/detener-liveshopping.ps1` encienden o apagan base de datos, API y panel.
+
 ## 2026-12-23 — Módulo 2 del backend: autenticación, usuarios y permisos
 - **Sesiones:** `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`. Cookie `HttpOnly` + `SameSite=Lax` (`Secure` y prefijo `__Host-` con HTTPS). En `sessions` solo se guarda el HMAC-SHA256 del token (firmado con `AUTH_SECRET`), nunca el token.
 - **Contraseñas:** `scrypt` de Node (N=65536, r=8, p=1, sal única), mínimo 10 y máximo 128 caracteres. Mismo mensaje y tiempo de respuesta si el correo no existe.
