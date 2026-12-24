@@ -9,6 +9,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-liveshopping}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
       POSTGRES_DB: ${POSTGRES_DB:-liveshopping}
+    networks:
+      - liveshopping-net
     ports:
       # Solo accesible desde este equipo.
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
@@ -21,7 +23,8 @@ services:
       retries: 10
 
   # Aplicación completa (API + panel) en una imagen. Se construye desde app/Dockerfile.
-  # Abre http://localhost:3001 cuando el contenedor esté "healthy".
+  # URL fija: http://localhost:47915 (puerto propio de este proyecto). Dentro de la red liveshopping-net
+  # otros contenedores la usan como http://liveshopping-kiro-app:3001. Abre la URL cuando esté "healthy".
   app:
     build: ./app
     image: liveshopping-kiro-app:latest
@@ -32,13 +35,19 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-liveshopping}:${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}@db:5432/${POSTGRES_DB:-liveshopping}
-      APP_URL: http://localhost:3001
+      APP_URL: http://localhost:47915
       AUTH_SECRET: ${AUTH_SECRET:?Define AUTH_SECRET en .env (32 caracteres o más)}
       AI_KEYS_SECRET: ${AI_KEYS_SECRET:-}
       DEMO_MODE: "true"
+    networks:
+      - liveshopping-net
     ports:
-      # Solo accesible desde este equipo.
-      - "127.0.0.1:3001:3001"
+      # Solo accesible desde este equipo, en un puerto propio del proyecto.
+      - "127.0.0.1:47915:3001"
+
+networks:
+  liveshopping-net:
+    name: liveshopping-net
 
 volumes:
   liveshopping_kiro_pgdata:

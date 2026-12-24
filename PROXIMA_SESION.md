@@ -87,7 +87,7 @@ Estado: funciona con plantillas y con conexiones a proveedores. Falta probar con
 - No escribir secretos en `.env`.
 
 ## Docker (actualizado 2026-12-24)
-1. Para usar la aplicación sin abrir terminales: en Docker Desktop, proyecto `liveshopping-kiro`, pulsar Start en `liveshopping-kiro-app` y abrir `http://localhost:3001`. Si no existe, ejecutar `docker compose up -d app`.
+1. Para usar la aplicación sin abrir terminales: en Docker Desktop, proyecto `liveshopping-kiro`, pulsar Start en `liveshopping-kiro-app` y abrir `http://localhost:47915`. Si no existe, ejecutar `docker compose up -d app`.
 2. Si el dueño cambia código, reconstruir con `docker compose build app` y luego `docker compose up -d --force-recreate app`.
 3. Pendiente de ofrecer: acceso desde otros equipos o desde internet (requiere un host con dominio y HTTPS; ahí `APP_URL` pasa a ser ese dominio).
 4. Pendiente de decisión: el enlace único para cargar (ver sección de Agentes IA).

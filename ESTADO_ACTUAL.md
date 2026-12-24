@@ -1,7 +1,7 @@
 # ESTADO_ACTUAL.md — Auditoría del Estado Actual
 
 - **Fecha de corte:** 2026-12-24
-- **Último hito:** Imagen Docker de la aplicación (API y panel desde http://localhost:3001) con `docker compose up -d app`. Ver `AGENTS.md` (apartado Docker).
+- **Último hito:** Imagen Docker de la aplicación (API y panel desde http://localhost:47915) con `docker compose up -d app`. Ver `AGENTS.md` (apartado Docker).
 - **Repositorio de trabajo:** `https://github.com/kmilo1978/LiveShopping-Kiro` (rama `main`). El repositorio original `kmilo1978/liveshopping` es solo referencia y no se modifica.
 - **Directorio de la app:** `C:\Users\Usuario\Documents\LiveShopping-Kiro\app`
 - **Estado del build (`tsc -b && vite build`):** Aprobado (0 errores, bundle JS ~557 kB / gzip 151 kB).
@@ -122,7 +122,7 @@ En `docs/` siguen disponibles: `OBJETIVO.md`, `DECISIONES.md`, `DISENO_FINAL.md`
 **Pendiente de decisión:** el dueño pidió "un enlace único para cargar". Falta saber qué se carga, quién lo carga y qué pasa después (ver `PROXIMA_SESION.md`).
 
 ## Imagen Docker (2026-12-24)
-- **Estado:** funciona. El contenedor `liveshopping-kiro-app` aparece en Docker Desktop, queda `healthy`, migra la base, asegura la tienda demo y sirve el panel y la API en `http://localhost:3001`.
+- **Estado:** funciona. El contenedor `liveshopping-kiro-app` aparece en Docker Desktop, queda `healthy`, migra la base, asegura la tienda demo y sirve el panel y la API en `http://localhost:47915`.
 - **Verificado:** API (`/api/health` = ok), panel en `/inicio` y `/agentes`, sala pública, login con sesión y recarga de rutas. Rutas que intentan salir de la carpeta: 404.
 - **Pruebas:** `pnpm test` = 153 pasando (incluye 9 del panel estático). `pnpm run build` sin errores.
 - **Pendiente:** definir `AUTH_SECRET` y `AI_KEYS_SECRET` en el `.env` del dueño (compose no arranca sin `AUTH_SECRET`). Probar desde otro equipo; hoy solo funciona en este.

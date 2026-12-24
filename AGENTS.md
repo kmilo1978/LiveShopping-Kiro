@@ -55,12 +55,13 @@ Esta sección es la fuente de verdad para cualquier agente que la retome. Lee ta
 - Antes de cerrar cualquier cambio en esta sección: `pnpm test` (153 pruebas, incluye `server/ai/*.test.mjs`) y `pnpm run build` en `app/`.
 
 ## Imagen Docker de la aplicación (2026-12-24)
-- **Qué es:** `app/Dockerfile` compila el panel y arma una imagen que ejecuta API y panel desde un solo puerto (`http://localhost:3001`). Servicio `app` en `docker-compose.yml`. Contenedor `liveshopping-kiro-app`, imagen `liveshopping-kiro-app:latest`, dentro del proyecto `liveshopping-kiro` de Docker Desktop.
+- **Qué es:** `app/Dockerfile` compila el panel y arma una imagen que ejecuta API y panel desde un solo puerto (`http://localhost:47915`). Servicio `app` en `docker-compose.yml`. Contenedor `liveshopping-kiro-app`, imagen `liveshopping-kiro-app:latest`, dentro del proyecto `liveshopping-kiro` de Docker Desktop.
 - **Cómo arrancarla:** `docker compose up -d app` desde la raíz del repositorio (levanta la base de datos si hace falta). Para reconstruir tras cambios: `docker compose build app`. Detener: `docker compose stop app`.
 - **Requisitos en `.env`:** `POSTGRES_PASSWORD`, `AUTH_SECRET` (32 caracteres o más) y, para guardar claves de IA, `AI_KEYS_SECRET`. Compose los lee al arrancar; **nunca se hornean en la imagen**.
 - **Reglas:**
   - La imagen no lleva `.env`, `node_modules` ni pruebas (`app/.dockerignore`). No añadir secretos al Dockerfile ni a `environment:` con valores escritos a mano.
-  - No ejecutar `pnpm api` local mientras el contenedor usa el puerto 3001.
+  - La URL fija de la imagen es http://localhost:47915 (puerto propio). Si cambia el puerto en docker-compose.yml, cambia también `APP_URL` en el mismo cambio: el servidor rechaza las peticiones de escritura cuyo origen no coincida.
+  - Otros sistemas en Docker se conectan a la red fija `liveshopping-net` con el nombre estable del servicio: http://liveshopping-kiro-app:3001.
   - El arranque aplica migraciones pendientes y la tienda demo (`DEMO_MODE=true`). Los datos viven en el volumen `liveshopping_kiro_pgdata`.
   - `SERVE_STATIC=true` solo lo activa la imagen; en desarrollo el panel sigue en `pnpm dev` (puerto 5180).
 - **Pruebas:** `server/static.test.mjs` (9 pruebas: rutas del panel, archivos, 404 de activos y protección contra `../`). Verificado con la imagen: API, panel, sala pública, login con cookie `__Host-ls_session` y recarga de rutas.

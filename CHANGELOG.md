@@ -2,7 +2,7 @@
 
 ## 2026-12-24 — Imagen Docker de la aplicación
 - **Qué:** `app/Dockerfile` (dos etapas, pnpm fijado a 10.33.2) y `app/.dockerignore`. El servidor sirve el panel compilado desde el mismo puerto (`server/static.mjs`, activo con `SERVE_STATIC=true`). Servicio `app` en `docker-compose.yml`.
-- **Arranque:** `docker compose up -d app` → `http://localhost:3001`. Migraciones y tienda demo se aplican al arrancar.
+- **Arranque:** `docker compose up -d app` → `http://localhost:47915`. Migraciones y tienda demo se aplican al arrancar.
 - **Seguridad:** los secretos llegan por compose desde el `.env`; la imagen no los contiene. El contenedor escucha solo en 127.0.0.1.
 - **Corregido:** `DATABASE_SSL` (y `DEMO_MODE`, `SERVE_STATIC`) usaban como valor por defecto el texto `"false"`, que es verdadero: si la variable no estaba definida, la aplicación pedía SSL. Ahora el valor por defecto se convierte como el resto.
 - **Pruebas:** 9 nuevas (panel estático, incluida la protección contra `../`). `pnpm test` = 153 pasando. Imagen verificada: API, panel, sala, login y recarga de rutas.
