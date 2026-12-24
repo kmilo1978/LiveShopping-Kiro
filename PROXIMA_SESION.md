@@ -1,5 +1,22 @@
 # PROXIMA_SESION.md — Instrucciones Exactas para Retomar
 
+## Retomar aquí (actualizado 2026-12-24)
+
+Lee primero `RESUMEN_PARA_AGENTE.md`. Después sigue esta lista en orden.
+
+1. **Merge del Pull Request `feat/modulo-3-medios`** (lo aprueba el dueño).
+2. **Sala del comprador:** mostrar logo y portada desde la configuración pública (`branding.logoUrl`, `branding.coverUrl`).
+3. **Configuración:** al entrar, cargar las URLs guardadas en el servidor (hoy solo usa datos del navegador). "Quitar" debe borrar la URL en el servidor.
+4. **Catálogo (Módulo 4 completo):** migración nueva para colores (hasta 6 por producto) y cantidad por color y talla (máximo 60 combinaciones). Ver `ESPECIFICACION_CATALOGO_MEDIOS.md`, sección 5.
+5. **Fotos y videos del producto:** subir a Supabase con las mismas reglas de medios. Videos: MP4 o WebM, 30 s producto, 2 min transmisión, 50 MB al subir, 20 MB guardado. FFmpeg para comprimir videos.
+6. **Pop-up de medidas** en la foto de color y en el banner de pack, cuando existan esos campos.
+7. **Exportar la ficha de Lety** solo cuando todos los datos obligatorios estén completos.
+8. **Lety con Composio (Módulo 7):** falta decidir la aplicación de destino.
+9. **Dueño:** cambiar la contraseña de Supabase y revisar la de la base; revocar la clave de Composio que se escribió en el chat.
+
+**Antes de cualquier cambio:** `pnpm test` y `pnpm run build` dentro de `app/`. No subir `.env`. Cada cambio en su rama y Pull Request; nada directo a `main`.
+
+
 ## 1. Lectura inicial obligatoria
 1. `AGENTS.md`
 2. `ESTADO_ACTUAL.md`

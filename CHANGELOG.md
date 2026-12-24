@@ -1,4 +1,26 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
+
+## 2026-12-24 — Módulo 3 (parte 1): logo, favicon y portada
+- **Qué:** Configuración → Tienda tiene tres campos de subida (logo, favicon y portada). Cada uno tiene el botón "Medidas" con el pop-up de medidas, formatos y pesos.
+- **Servidor:** `POST /api/store/media/:kind` (solo admin o dueño; `kind` = `logo`, `favicon` o `cover`). Revisa el formato real del archivo por sus primeros bytes (PNG, JPEG o WebP), no la extensión. Rechaza SVG y archivos dañados.
+- **Conversión:** con `sharp`. Logo y portada se guardan en WebP (512 px y 1600 px máximo). El favicon se guarda en PNG de 512 px. Si la imagen sigue pesando más del máximo después de bajar la calidad, se rechaza con un mensaje para reducirla.
+- **Almacenamiento:** Supabase local (bucket `liveshopping`, público). La URL se guarda en `store_settings.branding_json` (`logoUrl`, `faviconUrl`, `coverUrl`) y se expone en la configuración pública.
+- **Configuración:** `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SUPABASE_BUCKET` y `SUPABASE_PUBLIC_URL`. Sin ellas, la subida responde 503 con mensaje claro. La clave de servicio va solo en el `.env` local.
+- **Docker:** el servicio `app` entra a la red `supabase_default` (solo la aplicación; la base de datos no).
+- **Pruebas:** 202 pasando (20 nuevas de medios). Probado en navegador: subida de logo grande (sale en WebP), favicon (PNG), portada (WebP) y rechazo de un SVG disfrazado de PNG.
+- **Pendiente:** la sala del comprador todavía no muestra logo ni portada; la pantalla no vuelve a cargar las URLs guardadas al entrar; "Quitar" solo borra en pantalla.
+
+## 2026-12-24 — Pop-up de medidas en campos de imagen
+- **Qué:** botón "Medidas" con pop-up (medida, formatos, mínimo, peso guardado, peso al subir y duración). Las reglas están en un solo archivo (`app/src/data/mediaSpecs.ts`).
+- **Dónde:** foto principal y fotos extra del producto, y banner de transmisión.
+- **Cambio:** el banner de transmisión acepta PNG, JPG y WebP.
+
+## 2026-12-24 — Red de Supabase para la aplicación
+- **Qué:** `docker-compose.yml` conecta el servicio `app` a la red `supabase_default`. La base de datos no entra a esa red.
+
+## 2026-12-24 — Documentación de catálogo y Lety
+- **Qué:** `ESPECIFICACION_CATALOGO_MEDIOS.md` (colores hasta 6, tallas hasta 10 por color, cantidad por color y talla, máximo 60 combinaciones, videos de 30 s y 2 min, 50 MB al subir y 20 MB guardado) y `LETY_EXPORTACION.md` (ficha del agente de ventas con campos `[PENDIENTE]`).
+
 ## 2026-12-25 — Módulo 4: productos en base de datos
 - **Qué:** productos, variantes (tallas con stock), galería y reservas de inventario viven en PostgreSQL (migración 0004_products, reversible). Antes vivían en el navegador (localStorage).
 - **API:** GET/POST /api/products, GET/PUT/DELETE /api/products/:id, POST /api/products/:id/duplicate, GET /api/products/export-csv, POST /api/products/import-csv, y lectura pública sin costo en /api/public/stores/:slug/products.

@@ -1,5 +1,31 @@
 # ESTADO_ACTUAL.md — Auditoría del Estado Actual
 
+## Estado al cierre de la sesión (2026-12-24)
+
+**Repositorio**
+- `main` (GitHub): Módulos 1 a 4, Docker con URL fija, red de Supabase, pop-up de medidas, documentos de Lety.
+- `feat/modulo-3-medios`: logo, favicon y portada (backend, pantalla de Configuración y conversión con sharp). Pendiente de Pull Request y merge.
+
+**Aplicación**
+- Panel y API en `http://localhost:47915`, con `/api/health` en `ok`.
+- Base de datos PostgreSQL sana. Migraciones hasta `0004_products`.
+- Almacenamiento: Supabase local, bucket `liveshopping` público, con subida verificada.
+
+**Módulos**
+- Módulo 1 (base de datos), Módulo 2 (sesiones y roles): cerrados.
+- Módulo 3 (tienda): logo, favicon y portada subidos y convertidos. Pendiente: sala del comprador con logo y portada, y carga de URLs guardadas al entrar a Configuración.
+- Módulo 4 (productos): base de datos, API, CSV y sala pública sin costo. Pendiente: colores, tallas por color, fotos y videos del catálogo (requiere migración nueva).
+
+**Pruebas**
+- `pnpm test`: 202 pasando.
+- `pnpm run build`: correcto.
+
+**Secretos (no están en el repositorio)**
+- `.env` del proyecto: `POSTGRES_PASSWORD`, `DATABASE_URL`, `AUTH_SECRET`, `SUPABASE_SERVICE_KEY`.
+- `Projects\supabase\.env`: claves de Supabase local (`JWT_SECRET`, `ANON_KEY`, `SERVICE_ROLE_KEY`).
+- Contraseñas que el dueño escribió en el chat y que deben cambiarse: cuenta de Supabase y contraseña de la base.
+
+
 - **Fecha de corte:** 2026-12-24
 - **Último hito:** Imagen Docker de la aplicación (API y panel desde http://localhost:47915) con `docker compose up -d app`. Ver `AGENTS.md` (apartado Docker).
 - **Repositorio de trabajo:** `https://github.com/kmilo1978/LiveShopping-Kiro` (rama `main`). El repositorio original `kmilo1978/liveshopping` es solo referencia y no se modifica.
