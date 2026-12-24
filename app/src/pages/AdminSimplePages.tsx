@@ -7,6 +7,7 @@ import { DateRangePicker } from "../components/DateRangePicker";
 import { Switch } from "../components/Switch";
 import { CtaUrlField } from "../components/CtaUrlField";
 import { promoQrTarget } from "../components/PromoQrPopup";
+import { MediaSpecsButton } from "../components/MediaSpecsButton";
 import { parseCtaUrl } from "../data/links";
 import {
   PAYMENT_METHODS,
@@ -423,7 +424,7 @@ export function ProductsPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-[13px] font-semibold text-[#141414] tabular-nums">
-                  Agregar carrusel ({gallery.length}/5)
+                  Agregar carrusel ({gallery.length}/5) <MediaSpecsButton spec="productGallery" />
                 </p>
                 <p className="text-[12px] text-[#565656]">
                   Sube hasta 5 imágenes o agrega productos del catálogo para el carrusel automático.
@@ -514,7 +515,10 @@ export function ProductsPage() {
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className="text-[13px] font-medium text-[#565656]">URL de foto</label>
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-[13px] font-medium text-[#565656]">URL de foto</label>
+              <MediaSpecsButton spec="productPhoto" />
+            </div>
             <input value={image} onChange={(e) => setImage(e.target.value)} placeholder="/images/product-basic.png" className="min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
           </div>
           <div className="flex flex-col gap-1">
@@ -1841,12 +1845,15 @@ export function SettingsPage() {
           ) : (
             <>
               <div className="flex flex-col gap-1">
-                <label className="text-[12px] font-medium text-[#565656]">Imagen del banner (PNG recomendado)</label>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-[12px] font-medium text-[#565656]">Imagen del banner</label>
+                  <MediaSpecsButton spec="liveBanner" />
+                </div>
                 <label className="inline-flex items-center justify-center min-h-[40px] px-3 rounded-[8px] border border-[#141414] bg-[#F6F6F6] text-[13px] font-medium cursor-pointer hover:bg-[#EBEBEB]">
-                  {bannerImage ? "Cambiar imagen PNG" : "Subir banner PNG"}
+                  {bannerImage ? "Cambiar imagen" : "Subir imagen del banner"}
                   <input
                     type="file"
-                    accept="image/png"
+                    accept="image/png,image/jpeg,image/webp"
                     className="hidden"
                     onChange={(e) => {
                       const f = e.target.files?.[0];
