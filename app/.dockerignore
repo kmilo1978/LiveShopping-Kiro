@@ -1,0 +1,14 @@
+# Nada de esto entra en la imagen.
+node_modules
+dist
+.env
+.env.*
+!.env.example
+*.log
+tsconfig.tsbuildinfo
+.git
+.vscode
+.idea
+coverage
+tests
+**/*.test.mjs

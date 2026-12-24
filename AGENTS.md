@@ -52,4 +52,16 @@ Esta sección es la fuente de verdad para cualquier agente que la retome. Lee ta
 - **Los agentes de desarrollo no escriben secretos en `.env`.** Si falta `AI_KEYS_SECRET`, se le pide al dueño que lo agregue él mismo. Así lo decidió el dueño al bloquear esa acción.
 - **Pantallas de agentes:** cada pestaña dice para qué sirve, qué obtiene el usuario y qué datos le faltan, con un enlace a la pantalla donde se completan. Una pantalla vacía sin explicación no se acepta.
 - **Variables de entorno de IA:** solo `AI_KEYS_SECRET` (obligatoria para guardar claves). Las claves de proveedores se pegan en Agentes IA → Conexiones, no en `.env`. Las líneas `OPENAI_API_KEY` y `AI_DEFAULT_MODEL` de `.env.example` son restos de una plantilla anterior y no las usa el servidor.
-- Antes de cerrar cualquier cambio en esta sección: `pnpm test` (144 pruebas, incluye `server/ai/*.test.mjs`) y `pnpm run build` en `app/`.
+- Antes de cerrar cualquier cambio en esta sección: `pnpm test` (153 pruebas, incluye `server/ai/*.test.mjs`) y `pnpm run build` en `app/`.
+
+## Imagen Docker de la aplicación (2026-12-24)
+- **Qué es:** `app/Dockerfile` compila el panel y arma una imagen que ejecuta API y panel desde un solo puerto (`http://localhost:3001`). Servicio `app` en `docker-compose.yml`. Contenedor `liveshopping-kiro-app`, imagen `liveshopping-kiro-app:latest`, dentro del proyecto `liveshopping-kiro` de Docker Desktop.
+- **Cómo arrancarla:** `docker compose up -d app` desde la raíz del repositorio (levanta la base de datos si hace falta). Para reconstruir tras cambios: `docker compose build app`. Detener: `docker compose stop app`.
+- **Requisitos en `.env`:** `POSTGRES_PASSWORD`, `AUTH_SECRET` (32 caracteres o más) y, para guardar claves de IA, `AI_KEYS_SECRET`. Compose los lee al arrancar; **nunca se hornean en la imagen**.
+- **Reglas:**
+  - La imagen no lleva `.env`, `node_modules` ni pruebas (`app/.dockerignore`). No añadir secretos al Dockerfile ni a `environment:` con valores escritos a mano.
+  - No ejecutar `pnpm api` local mientras el contenedor usa el puerto 3001.
+  - El arranque aplica migraciones pendientes y la tienda demo (`DEMO_MODE=true`). Los datos viven en el volumen `liveshopping_kiro_pgdata`.
+  - `SERVE_STATIC=true` solo lo activa la imagen; en desarrollo el panel sigue en `pnpm dev` (puerto 5180).
+- **Pruebas:** `server/static.test.mjs` (9 pruebas: rutas del panel, archivos, 404 de activos y protección contra `../`). Verificado con la imagen: API, panel, sala pública, login con cookie `__Host-ls_session` y recarga de rutas.
+- **Corregido en la misma entrega:** la configuración trataba como verdadero el valor por defecto `"false"` de `DATABASE_SSL` cuando la variable no estaba definida; ahora se convierte bien (`app/server/config.mjs`). Antes el contenedor no podía conectarse a la base de datos.

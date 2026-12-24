@@ -206,6 +206,7 @@ Objetivo: convertir **cada funcionalidad visible en el frontend** en una funció
 - **Criterios de aceptación:** webhook firmado verificado; MCP responde `list_products`, `list_broadcasts`, `list_orders` respetando scopes.
 
 ### Módulo 20 — Seguridad, pruebas y despliegue
+**Avance (2026-12-24):** imagen Docker de la aplicación (`app/Dockerfile`, servicio `app` en compose) que sirve API y panel en un puerto. Falta: despliegue en un host con HTTPS y dominio, y pruebas de carga.
 - **Objetivo:** endurecer el sistema para producción (HTTPS, CORS, CSP, backups, tests E2E y monitoreo).
 - **Pruebas:** unitarias de totales/cupones, integración de API/pagos, E2E móvil 360/390 px, concurrencia de stock.
 - **Criterios de aceptación:** recorrido demo completo sin fallos críticos, checklist de lanzamiento aprobado y documentación actualizada.

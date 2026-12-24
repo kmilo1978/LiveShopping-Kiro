@@ -1,7 +1,7 @@
 # ESTADO_ACTUAL.md — Auditoría del Estado Actual
 
 - **Fecha de corte:** 2026-12-24
-- **Último hito:** Pantalla de Agentes IA explicada y con estado real (commit `0f4a0f6`), sobre las conexiones a proveedores de IA con clave cifrada (`f32f318`). Ver `AGENTS.md` §5 y el apartado "Agentes IA".
+- **Último hito:** Imagen Docker de la aplicación (API y panel desde http://localhost:3001) con `docker compose up -d app`. Ver `AGENTS.md` (apartado Docker).
 - **Repositorio de trabajo:** `https://github.com/kmilo1978/LiveShopping-Kiro` (rama `main`). El repositorio original `kmilo1978/liveshopping` es solo referencia y no se modifica.
 - **Directorio de la app:** `C:\Users\Usuario\Documents\LiveShopping-Kiro\app`
 - **Estado del build (`tsc -b && vite build`):** Aprobado (0 errores, bundle JS ~557 kB / gzip 151 kB).
@@ -92,7 +92,7 @@ En `docs/` siguen disponibles: `OBJETIVO.md`, `DECISIONES.md`, `DISENO_FINAL.md`
 3. "Usar este proveedor" → `POST .../activate` (solo uno activo por tienda, en transacción).
 4. Políticas y agente de ventas → `POST /api/ai/generate`: si hay proveedor activo, lo mejora; si no, plantilla con aviso. Informes y teleprompter siempre son plantilla.
 
-**Estado de las pruebas (2026-12-24):** `pnpm test` = 144 pruebas (incluye 58 de IA: 39 de conexiones contra base de datos real y 19 de plantillas). Navegador: la pestaña Conexiones se verificó sin `AI_KEYS_SECRET` (aviso y bloqueo). El guardado completo se verificó en la prueba de base de datos, con su propio secreto.
+**Estado de las pruebas (2026-12-24):** `pnpm test` = 153 pruebas (incluye 58 de IA: 39 de conexiones contra base de datos real y 19 de plantillas). Navegador: la pestaña Conexiones se verificó sin `AI_KEYS_SECRET` (aviso y bloqueo). El guardado completo se verificó en la prueba de base de datos, con su propio secreto.
 
 **Pendiente en esta sección**
 - Configurar `AI_KEYS_SECRET` en el `.env` local del dueño (sin él no se puede guardar ninguna clave).
@@ -113,10 +113,16 @@ En `docs/` siguen disponibles: `OBJETIVO.md`, `DECISIONES.md`, `DISENO_FINAL.md`
 
 **Datos de la tienda demo:** el servidor tenía valores de una prueba de Configuración ("Migrada SAS", WhatsApp 3001112222, envío de 12000). Se restablecieron con la función de restablecer demo. Si tu navegador todavía los muestra, recarga la página.
 
-**Pruebas:** `pnpm test` = 144 pasando (58 de IA: 39 de conexiones contra base de datos real y 19 de plantillas). Navegador: 11 comprobaciones de la pantalla pasando, sin `AI_KEYS_SECRET` configurado.
+**Pruebas:** `pnpm test` = 153 pasando (58 de IA: 39 de conexiones contra base de datos real y 19 de plantillas). Navegador: 11 comprobaciones de la pantalla pasando, sin `AI_KEYS_SECRET` configurado.
 
 **Bloqueado por configuración:** guardar cualquier clave requiere `AI_KEYS_SECRET` en el `.env` del dueño. Sin él, el botón Guardar queda desactivado y la pantalla lo explica.
 
 **Aún sin probar:** claves reales de los seis proveedores. Los nombres de modelo por defecto y el endpoint de Meta son sugerencias sin verificar.
 
 **Pendiente de decisión:** el dueño pidió "un enlace único para cargar". Falta saber qué se carga, quién lo carga y qué pasa después (ver `PROXIMA_SESION.md`).
+
+## Imagen Docker (2026-12-24)
+- **Estado:** funciona. El contenedor `liveshopping-kiro-app` aparece en Docker Desktop, queda `healthy`, migra la base, asegura la tienda demo y sirve el panel y la API en `http://localhost:3001`.
+- **Verificado:** API (`/api/health` = ok), panel en `/inicio` y `/agentes`, sala pública, login con sesión y recarga de rutas. Rutas que intentan salir de la carpeta: 404.
+- **Pruebas:** `pnpm test` = 153 pasando (incluye 9 del panel estático). `pnpm run build` sin errores.
+- **Pendiente:** definir `AUTH_SECRET` y `AI_KEYS_SECRET` en el `.env` del dueño (compose no arranca sin `AUTH_SECRET`). Probar desde otro equipo; hoy solo funciona en este.

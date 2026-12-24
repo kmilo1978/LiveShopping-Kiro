@@ -9,20 +9,23 @@ if (existsSync(envPath)) {
   process.loadEnvFile(envPath);
 }
 
-const boolean = z.enum(["true", "false"]).transform((v) => v === "true");
+// El default también pasa por la conversión: "false" como texto sería verdadero en JavaScript.
+const boolean = (def) => z.enum(["true", "false"]).default(def).transform((v) => v === "true");
 
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   APP_URL: z.string().url().default("http://localhost:5180"),
   API_PORT: z.coerce.number().int().min(1).max(65535).default(3001),
-  DEMO_MODE: boolean.default("true"),
+  DEMO_MODE: boolean("true"),
+  // Sirve el panel compilado (carpeta dist) desde la misma API. Lo activa la imagen de Docker.
+  SERVE_STATIC: boolean("false"),
   // Opcional a propósito: sin base de datos el prototipo sigue funcionando y /api/health avisa con 503.
   DATABASE_URL: z
     .string()
     .url()
     .refine((v) => /^postgres(ql)?:\/\//.test(v), "DATABASE_URL debe empezar con postgresql://")
     .optional(),
-  DATABASE_SSL: boolean.default("false"),
+  DATABASE_SSL: boolean("false"),
   // Sin AUTH_SECRET el login queda desactivado y las rutas protegidas responden 503 (falla cerrado).
   AUTH_SECRET: z
     .string()
@@ -32,7 +35,8 @@ const schema = z.object({
   SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(720).default(24),
   // Destino al que deben apuntar (CNAME) los dominios propios de las tiendas. Sin él, verificar dominios responde 503.
   // Cifra las claves de IA que pegan las tiendas (AES-256-GCM). Obligatoria para conectar proveedores. Mínimo 32 caracteres.
-  AI_KEYS_SECRET: z.string().min(32, "AI_KEYS_SECRET debe tener al menos 32 caracteres").optional(),
+  // Un valor vacío (Docker lo pasa así cuando no está definido) equivale a no configurado.
+  AI_KEYS_SECRET: z.string().min(32, "AI_KEYS_SECRET debe tener al menos 32 caracteres").optional().or(z.literal("").transform(() => undefined)),
   CNAME_TARGET: z
     .string()
     .trim()
@@ -53,6 +57,7 @@ export const config = Object.freeze({
   appUrl: parsed.data.APP_URL,
   apiPort: parsed.data.API_PORT,
   demoMode: parsed.data.DEMO_MODE,
+  serveStatic: parsed.data.SERVE_STATIC,
   databaseUrl: parsed.data.DATABASE_URL,
   databaseSsl: parsed.data.DATABASE_SSL,
   authSecret: parsed.data.AUTH_SECRET,

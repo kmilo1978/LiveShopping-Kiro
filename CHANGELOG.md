@@ -1,5 +1,12 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
 
+## 2026-12-24 — Imagen Docker de la aplicación
+- **Qué:** `app/Dockerfile` (dos etapas, pnpm fijado a 10.33.2) y `app/.dockerignore`. El servidor sirve el panel compilado desde el mismo puerto (`server/static.mjs`, activo con `SERVE_STATIC=true`). Servicio `app` en `docker-compose.yml`.
+- **Arranque:** `docker compose up -d app` → `http://localhost:3001`. Migraciones y tienda demo se aplican al arrancar.
+- **Seguridad:** los secretos llegan por compose desde el `.env`; la imagen no los contiene. El contenedor escucha solo en 127.0.0.1.
+- **Corregido:** `DATABASE_SSL` (y `DEMO_MODE`, `SERVE_STATIC`) usaban como valor por defecto el texto `"false"`, que es verdadero: si la variable no estaba definida, la aplicación pedía SSL. Ahora el valor por defecto se convierte como el resto.
+- **Pruebas:** 9 nuevas (panel estático, incluida la protección contra `../`). `pnpm test` = 153 pasando. Imagen verificada: API, panel, sala, login y recarga de rutas.
+
 ## 2026-12-24 — Conexiones a proveedores de IA (OpenRouter, NVIDIA, ChatGPT, Claude, Gemini, Meta)
 - **Pegar la clave en la pantalla:** Agentes IA → Conexiones. Cada proveedor tiene campo de clave oculto, modelo, "Probar conexión", "Usar este proveedor" y "Quitar".
 - **Seguridad:** la clave se cifra en el servidor (AES-256-GCM, `AI_KEYS_SECRET` de 32 caracteres o más en el `.env`), se guarda en `store_ai_providers` (migración `0003_ai_providers`, reversible) y nunca vuelve a mostrarse; solo los últimos 4 caracteres. Los endpoints de cada proveedor son fijos y https.

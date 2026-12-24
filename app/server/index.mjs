@@ -7,7 +7,12 @@ import dns from "node:dns/promises";
 import { createAuth } from "./auth/index.mjs";
 import { createStoreApi } from "./store/index.mjs";
 import { createAiApi } from "./ai/index.mjs";
+import { createStaticHandler } from "./static.mjs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 const PORT = config.apiPort;
+// Panel compilado (solo si SERVE_STATIC=true). La carpeta dist está junto a server/.
+const staticHandler = config.serveStatic ? createStaticHandler(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "dist")) : null;
 // Autenticación: sesiones con cookie HttpOnly y roles por tienda (Módulo 2).
 const auth = createAuth({
   pool: getPool,
@@ -260,6 +265,7 @@ const server = http.createServer(async (req, res) => {
     });
   }
 
+  if (staticHandler && (await staticHandler(req, res, url))) return;
   return sendJson(res, 404, { code: "NOT_FOUND", message: "Ruta no encontrada" });
 });
 

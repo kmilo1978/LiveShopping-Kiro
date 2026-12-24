@@ -15,7 +15,7 @@ git remote -v   # origin debe ser https://github.com/kmilo1978/LiveShopping-Kiro
 Set-Location app
 pnpm db:up      # levanta PostgreSQL (Docker Desktop debe estar abierto)
 pnpm db:status  # debe mostrar 0001_base como aplicada
-pnpm test       # 144 pruebas (base de datos, autenticación, configuración, analítica e IA)
+pnpm test       # 153 pruebas (base de datos, autenticación, configuración, analítica e IA)
 ```
 Si es una instalación nueva: copiar `.env.example` a `.env`, poner una clave en `POSTGRES_PASSWORD` (la misma dentro de `DATABASE_URL`) y un `AUTH_SECRET` aleatorio de 32+ caracteres; luego `pnpm install`, `pnpm db:up`, `pnpm db:migrate`, `pnpm db:seed` y `pnpm auth:create-owner`.
 
@@ -66,7 +66,7 @@ Estado: funciona con plantillas y con conexiones a proveedores. Falta probar con
 **Antes de empezar**
 1. El dueño confirma que `.env` tiene `AI_KEYS_SECRET` con 32 caracteres o más. Sin él, "Guardar" queda desactivado (es lo esperado). El agente no lo escribe.
 2. `cd app && pnpm db:status` debe mostrar `0003_ai_providers` aplicada. Si no: `pnpm db:migrate`.
-3. `pnpm test` debe dar 144 pasando. `pnpm run build` sin errores.
+3. `pnpm test` debe dar 153 pasando. `pnpm run build` sin errores.
 4. Recargar el navegador (Ctrl+F5) si la pantalla de Agentes no muestra la pestaña Conexiones.
 
 **Pendiente de decisión con el dueño (primero)**
@@ -85,3 +85,9 @@ Estado: funciona con plantillas y con conexiones a proveedores. Falta probar con
 - No aceptar URLs de proveedor escritas por el usuario.
 - No enviar datos personales de compradores a ningún modelo.
 - No escribir secretos en `.env`.
+
+## Docker (actualizado 2026-12-24)
+1. Para usar la aplicación sin abrir terminales: en Docker Desktop, proyecto `liveshopping-kiro`, pulsar Start en `liveshopping-kiro-app` y abrir `http://localhost:3001`. Si no existe, ejecutar `docker compose up -d app`.
+2. Si el dueño cambia código, reconstruir con `docker compose build app` y luego `docker compose up -d --force-recreate app`.
+3. Pendiente de ofrecer: acceso desde otros equipos o desde internet (requiere un host con dominio y HTTPS; ahí `APP_URL` pasa a ser ese dominio).
+4. Pendiente de decisión: el enlace único para cargar (ver sección de Agentes IA).
