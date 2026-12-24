@@ -1,5 +1,9 @@
 import { useState } from "react";
-import { Copy, Sparkles, Check } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Copy, Sparkles, Check, Circle } from "lucide-react";
+import { loadPayments, PAYMENT_METHODS, shippingFromPrefs } from "../data/settings";
+import { loadOffers, isPackOffer } from "../data/offers";
+import { formatCOP } from "../data/store";
 import type { Product } from "../data/store";
 import { loadPolicies, savePolicies, POLICY_TITLES } from "../data/settings";
 import { policyInput, publishedPolicySummary, reportSnapshot, salesInput, storeFacts } from "../data/agentData";
@@ -173,6 +177,90 @@ export function PolicyAssistant({ storeName, products }: { storeName: string; pr
   );
 }
 
+// -------------------------------------------------------- estado de los datos
+/** Qué datos de la tienda ya están listos para que el agente los use, y dónde se completa cada uno. */
+function SalesReadiness({ products }: { products: Product[] }) {
+  const payments = loadPayments();
+  const enabledPayments = PAYMENT_METHODS.filter((m) => payments.enabled[m.id]).length;
+  const prefs = (() => {
+    try {
+      return JSON.parse(localStorage.getItem("mi_tienda_live_prefs_v1") || "{}") as Record<string, unknown>;
+    } catch {
+      return {};
+    }
+  })();
+  const shipping = shippingFromPrefs(prefs);
+  const extra = (() => {
+    try {
+      return JSON.parse(localStorage.getItem("mi_tienda_extra_settings_v1") || "{}") as Record<string, string>;
+    } catch {
+      return {} as Record<string, string>;
+    }
+  })();
+  const packs = loadOffers().filter((o) => o.active && isPackOffer(o)).length;
+  const policies = loadPolicies();
+  const items = [
+    { ok: products.length > 0, label: `Productos cargados: ${products.length}`, todo: "Agrega productos con sus tallas y unidades", to: "/productos" },
+    { ok: extra.whatsapp?.trim().length > 0, label: "WhatsApp de la tienda", todo: "Escríbelo en el campo WhatsApp (el agente lo da cuando no sabe algo)", to: "/configuracion?tab=general" },
+    { ok: shipping.baseCOP > 0 || shipping.coverage.trim().length > 0 || shipping.eta.trim().length > 0, label: "Envíos configurados", todo: "Define costo, cobertura o tiempo de entrega", to: "/configuracion?tab=envios" },
+    { ok: enabledPayments > 0, label: `Medios de pago activos: ${enabledPayments}`, todo: "Activa al menos un medio de pago", to: "/configuracion?tab=pagos" },
+    { ok: packs > 0, label: `Packs activos: ${packs}`, todo: "Opcional: crea un pack para responder a 'está caro'", to: "/ofertas" },
+    { ok: Boolean((policies["Política de cambios y devoluciones"] ?? "").trim()), label: "Política de cambios publicada", todo: "Genérala en Configuración → Políticas", to: "/configuracion?tab=politicas" },
+  ];
+  const ready = items.filter((i) => i.ok).length;
+  return (
+    <div className="flex flex-col gap-2 p-3 rounded-[10px] border border-[#E3E3E3] bg-[#F6F6F6]">
+      <p className="text-[13px] font-semibold text-[#141414]">Datos que usará el agente · {ready} de {items.length} listos</p>
+      <ul className="flex flex-col gap-1.5">
+        {items.map((i) => (
+          <li key={i.label} className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
+            <span className="flex items-center gap-2 text-[#141414]">
+              {i.ok ? <Check className="w-4 h-4" aria-label="Listo" /> : <Circle className="w-4 h-4 text-[#565656]" aria-label="Pendiente" />}
+              {i.label}
+              {!i.ok && <span className="text-[12px] text-[#565656]">· {i.todo}</span>}
+            </span>
+            {!i.ok && (
+              <Link to={i.to} className="text-[12px] font-medium underline text-[#141414]">Completar</Link>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Cifras del periodo antes de pedir el análisis, para saber si hay suficientes datos. */
+function ReportPreview({ period, products, broadcasts }: { period: Period; products: Product[]; broadcasts: Array<{ id: string; title: string; status: string }> }) {
+  const s = reportSnapshot(period, products, broadcasts);
+  const tiles = [
+    { label: "Ventas aprobadas", value: formatCOP(s.salesCOP) },
+    { label: "Pedidos aprobados", value: String(s.orders) },
+    { label: "Espectadores", value: String(s.viewers) },
+    { label: "Conversión", value: s.conversionPct === null ? "—" : `${s.conversionPct}%` },
+    { label: "Carritos abandonados", value: String(s.abandonedCount) },
+    { label: "Agotados", value: String(s.outOfStock.length) },
+  ];
+  const enough = s.viewers > 0 || s.orders > 0;
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-[13px] font-semibold text-[#141414]">Cifras de {PERIOD_LABEL[period].toLowerCase()}</p>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        {tiles.map((t) => (
+          <div key={t.label} className="p-3 rounded-[10px] border border-[#E3E3E3] bg-white">
+            <p className="text-[11.5px] text-[#565656]">{t.label}</p>
+            <p className="text-[16px] font-semibold tabular-nums text-[#141414]">{t.value}</p>
+          </div>
+        ))}
+      </div>
+      {!enough && (
+        <p className="text-[12.5px] text-[#565656]">
+          Aún no hay visitas ni pedidos en este periodo, así que el análisis solo podrá decir que falta tráfico. Cambia el periodo o espera a tu próxima transmisión.
+        </p>
+      )}
+    </div>
+  );
+}
+
 // -------------------------------------------------------------- agente de ventas
 /** Teleprompter: texto grande, en líneas cortas, para leer en cámara. */
 function Teleprompter({ lines }: { lines: string[] }) {
@@ -235,11 +323,19 @@ export function SalesAgentPanel({ storeName, products, liveTitle }: { storeName:
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-3">
-        <p className="text-[12.5px] text-[#565656]">
-          Usa el catálogo, los packs, los envíos y los pagos que ya configuraste. Con eso arma el prompt del agente de Lety y el guion del live. El agente solo habla de compra y de estos temas: productos, precios, tallas, envíos, pagos y políticas.
-        </p>
-        <label className="flex flex-col gap-1 text-[12px] font-medium text-[#565656] max-w-[220px]">
-          Días para cambios (de la política)
+        <div className="flex flex-col gap-2">
+          <p className="text-[13px] font-semibold text-[#141414]">Qué obtienes al generar</p>
+          <ul className="list-disc pl-5 text-[13px] text-[#141414] flex flex-col gap-1">
+            <li><strong>Prompt del agente:</strong> el texto para pegar en la configuración del agente de Lety. Incluye lo que puede responder y lo que no.</li>
+            <li><strong>Respuestas a objeciones:</strong> 12 frases para "está caro", "lo pienso", "¿me queda la talla?" y similares, con tus precios y envíos reales.</li>
+            <li><strong>Guion del live:</strong> apertura, presentación de cada producto, packs y cierre.</li>
+            <li><strong>Versión para leer en cámara:</strong> el mismo guion en líneas cortas.</li>
+          </ul>
+          <p className="text-[12px] text-[#565656]">El agente solo responde sobre la compra: productos, precios, tallas, envíos, pagos y políticas. Cualquier otro tema lo remite a WhatsApp.</p>
+        </div>
+        <SalesReadiness products={products} />
+        <label className="flex flex-col gap-1 text-[12px] font-medium text-[#565656] max-w-[280px]">
+          Días para cambios (se escribe en la frase de cambios que cita el agente)
           <input type="number" min="0" max="60" value={returnDays} onChange={(e) => setReturnDays(e.target.value)} className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px] text-[#141414] tabular-nums" />
         </label>
         <div>
@@ -323,6 +419,13 @@ export function ReportAnalysisPanel({ products, broadcasts }: { products: Produc
           {busy ? "Analizando…" : "Analizar informe"}
         </button>
       </div>
+      <div className="flex flex-col gap-2">
+        <p className="text-[13px] font-semibold text-[#141414]">Qué revisa</p>
+        <p className="text-[12.5px] text-[#565656]">
+          Ventas, pedidos, espectadores, conversión, carritos abandonados, productos agotados, métodos de pago y fuentes de visita. Con eso te dice qué está funcionando, qué frena la compra y qué cambiar en el próximo live.
+        </p>
+      </div>
+      <ReportPreview period={period} products={products} broadcasts={broadcasts} />
       <p className="text-[12px] text-[#565656]">Se envían solo cifras y nombres de producto. No se envían datos de compradores.</p>
       {error && <p role="alert" className="text-[12.5px] text-[#141414] font-medium">{error}</p>}
       {result && (
