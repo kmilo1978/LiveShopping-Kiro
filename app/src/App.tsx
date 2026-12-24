@@ -5,6 +5,7 @@ import { BroadcastControlPage } from "./pages/BroadcastControlPage";
 import { NewBroadcastPage } from "./pages/NewBroadcastPage";
 import { ProductsPage, OrdersPage, SettingsPage } from "./pages/AdminSimplePages";
 import { HomePage } from "./pages/DashboardPage";
+import { AgentesPage } from "./pages/AgentesPage";
 import { OffersPage } from "./pages/OffersPage";
 import { BuyerRoomPage } from "./pages/BuyerRoomPage";
 import { BuyerRoomGate } from "./components/BuyerRoomGate";
@@ -26,6 +27,7 @@ export default function App() {
         <Route path="/transmisiones/:id" element={<BroadcastControlPage />} />
         <Route path="/productos" element={<ProductsPage />} />
         <Route path="/ofertas" element={<OffersPage />} />
+          <Route path="/agentes" element={<AgentesPage />} />
         <Route path="/pedidos" element={<OrdersPage />} />
         <Route path="/configuracion" element={<SettingsPage />} />
         <Route path="/onboarding" element={<OnboardingPage />} />

@@ -23,6 +23,7 @@ import { isValidClarity, isValidGa4, isValidMeta, isValidTiktok } from "../data/
 import QRCode from "qrcode";
 import { SAMPLE_ORDERS, getIsoOffset, loadAllOrders, type DemoOrder } from "../data/orders";
 import { ABANDON_AFTER_MIN, LOW_STOCK_UNITS, abandonedCarts } from "../data/analytics";
+import { PolicyAssistant } from "../components/AgentAssistants";
 import { loadEvents } from "../data/events";
 import { useAuth } from "../data/AuthContext";
 import {
@@ -1155,7 +1156,7 @@ interface BannerConfig {
 }
 
 export function SettingsPage() {
-  const { storeInfo, updateStoreInfo, addProduct, coupons, setCoupon, removeCoupon, resetDefaults } = useStore();
+  const { storeInfo, updateStoreInfo, addProduct, products, coupons, setCoupon, removeCoupon, resetDefaults } = useStore();
   const [importStatus, setImportStatus] = useState("");
   const [newCode, setNewCode] = useState("");
   const [newPct, setNewPct] = useState("10");
@@ -2626,6 +2627,7 @@ export function SettingsPage() {
       {/* Políticas comerciales */}
       <div className={settingsTab === "politicas" ? "bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4" : "hidden"}>
         <h2 className="text-[16px] font-semibold">Políticas comerciales</h2>
+        <PolicyAssistant storeName={storeInfo.name} products={products} />
         {POLICY_TITLES.map((pol, idx) => (
           <div key={pol} className="flex flex-col gap-1">
             <label htmlFor={`policy-${idx}`} className="text-[12px] font-medium text-[#565656]">{pol}</label>

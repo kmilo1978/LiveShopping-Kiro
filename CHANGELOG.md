@@ -1,5 +1,14 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
 
+## 2026-12-24 — Agentes IA: políticas, agente de ventas para Lety, análisis de informes y teleprompter
+- **Asistente de políticas** (Configuración → Políticas): genera los 7 textos con los datos reales de la tienda (nombre, NIT, envíos, pagos) y las decisiones del dueño (ciudad, días de cambio, garantía). Cada borrador se puede editar, copiar o usar; "Usar" guarda el texto en Políticas y se sincroniza con el servidor. Cada texto avisa que debe revisarse con un asesor legal.
+- **Agente de ventas para Lety** (`/agentes`): arma el prompt del agente con alcance limitado a la venta (productos, precios, tallas, envíos, pagos, políticas y proceso de compra), lista de temas prohibidos, reglas anti-invención (no inventa stock, precio ni descuentos; solo habla de escasez si el inventario controlado lo respalda; no pide datos de tarjeta), biblioteca de 12 objeciones con respuestas basadas en los datos reales, y el guion del live.
+- **Teleprompter:** el guion se parte en líneas de máximo 12 palabras con pausa después de cada pregunta. Hay controles de tamaño de letra y se puede optimizar un guion propio pegándolo.
+- **Revisar informes:** analiza las cifras del periodo (Hoy, 7 días, 30 días) y devuelve hallazgos con evidencia y una acción, más ideas para el próximo live. Solo recibe números y nombres de producto, nunca datos de compradores.
+- **Modelo de IA (opcional):** el servidor usa `AI_API_KEY` y `AI_MODEL` solo si están en su `.env`. Con ellos, las políticas y el prompt de ventas se mejoran con el modelo; si el modelo falla, se muestra la plantilla con un aviso. Sin ellos, todo funciona con plantillas. La clave nunca llega al navegador.
+- **Pendiente:** no hay integración directa con Lety. El prompt se pega en la configuración del agente de Lety a mano; si Lety ofrece API, va en el Módulo 7.
+- **Pruebas:** 25 pruebas de plantillas y endpoint (incluido el camino del modelo con un servicio simulado) y 25 comprobaciones en navegador real. `pnpm test` tiene 111 pruebas y `pnpm run build` pasa sin errores.
+
 ## 2026-12-24 — Inventario por talla en el formulario de producto
 - **Antes:** al guardar, cada talla se creaba con 10 unidades fijas y al editar se perdían las cantidades reales.
 - **Ahora:** el formulario de producto tiene la sección **Inventario** con las unidades de cada talla, el total, avisos de "Agotada" (0) y "Stock bajo" (1 a 3). Las tallas nuevas empiezan con 10 y se pueden cambiar. Al editar se cargan las unidades actuales.

@@ -6,6 +6,7 @@ import { checkDatabase, getPool } from "./db/pool.mjs";
 import dns from "node:dns/promises";
 import { createAuth } from "./auth/index.mjs";
 import { createStoreApi } from "./store/index.mjs";
+import { createAiApi } from "./ai/index.mjs";
 const PORT = config.apiPort;
 // Autenticación: sesiones con cookie HttpOnly y roles por tienda (Módulo 2).
 const auth = createAuth({
@@ -15,6 +16,9 @@ const auth = createAuth({
   secureCookies: config.secureCookies,
   appOrigin: new URL(config.appUrl).origin,
 });
+
+// Agentes IA: políticas, guion de ventas, análisis de informes y teleprompter.
+const aiApi = createAiApi({ auth, pool: getPool, apiKey: config.aiApiKey, model: config.aiModel });
 
 // Configuración de la tienda en base de datos (Módulo 3).
 const storeApi = createStoreApi({
@@ -124,6 +128,7 @@ const server = http.createServer(async (req, res) => {
   if (await auth.handle(req, res, url)) return;
   // Configuración de la tienda: /api/store/* y /api/public/stores/*
   if (await storeApi.handle(req, res, url)) return;
+  if (await aiApi.handle(req, res, url)) return;
   // Snapshot público de la sala
   if (req.method === "GET" && path === "/api/watch/coleccion-esenciales") {
     return sendJson(res, 200, {

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NavLink, Outlet, Link, useLocation } from "react-router-dom";
-import { Home, Video, Tag, Percent, Receipt, Settings, Menu, X, ExternalLink, HelpCircle, LogOut } from "lucide-react";
+import { Home, Video, Tag, Percent, Receipt, Settings, Menu, X, ExternalLink, HelpCircle, LogOut, Sparkles } from "lucide-react";
 import { STORE_INFO } from "../data/store";
 import { useStore } from "../data/StoreContext";
 import { UI_TEXT, useAppLang } from "../data/i18n";
@@ -12,6 +12,7 @@ const NAV_ITEMS = [
   { to: "/productos", key: "navProducts" as const, icon: Tag },
   { to: "/ofertas", key: "navOffers" as const, icon: Percent },
   { to: "/pedidos", key: "navOrders" as const, icon: Receipt },
+  { to: "/agentes", key: "navAgents" as const, icon: Sparkles },
 ];
 
 export function AdminLayout() {
