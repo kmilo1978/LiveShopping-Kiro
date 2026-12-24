@@ -1,4 +1,14 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
+## 2026-12-25 — Módulo 4: productos en base de datos
+- **Qué:** productos, variantes (tallas con stock), galería y reservas de inventario viven en PostgreSQL (migración 0004_products, reversible). Antes vivían en el navegador (localStorage).
+- **API:** GET/POST /api/products, GET/PUT/DELETE /api/products/:id, POST /api/products/:id/duplicate, GET /api/products/export-csv, POST /api/products/import-csv, y lectura pública sin costo en /api/public/stores/:slug/products.
+- **Reglas:** SKU único por tienda (sin distinguir mayúsculas). Precio y stock nunca negativos. El costo solo lo ve admin o dueño. Galería máxima de 5 imágenes. Máximo 30 tallas por producto. El stock nunca baja de cero, ni con compras simultáneas sobre la última unidad.
+- **CSV:** columnas sku,nombre,categoria,precio,stock,tallas (tallas como S:4|M:9, tienen prioridad sobre stock). Cada fila se valida por separado: las buenas se importan y las malas se reportan con su línea. Exportar y reimportar no duplica nada.
+- **Permisos:** lectura para cualquier miembro; escritura solo para admin y dueño.
+- **Pantallas:** Productos y Configuración → Avanzada usan la API. Al entrar sin sesión, la sala pública carga los productos sin costo ni borradores.
+- **Demo:** el seed agrega 3 productos de ejemplo (Camiseta Básica, Camiseta Premium, Gorra Negra).
+- **Pendiente:** subida de fotos (Módulo 3, sin almacenamiento configurado), reserva de stock durante la compra (Módulo 11) y migración de productos guardados antes en el navegador.
+- **Pruebas:** pnpm test = 182 pasando (29 nuevas de productos). pnpm run build correcto. Comprobado en navegador: crear, duplicar, quitar, importar CSV con una fila mala y sala pública sin costo (17 de 17).
 
 ## 2026-12-24 — Imagen Docker de la aplicación
 - **Qué:** `app/Dockerfile` (dos etapas, pnpm fijado a 10.33.2) y `app/.dockerignore`. El servidor sirve el panel compilado desde el mismo puerto (`server/static.mjs`, activo con `SERVE_STATIC=true`). Servicio `app` en `docker-compose.yml`.

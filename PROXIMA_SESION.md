@@ -55,7 +55,7 @@ Según `PLAN_MAESTRO_BACKEND.md`:
 
 ## Pendiente tras Inicio y Módulo 3 (2026-12-24)
 1. **Cerrar el Módulo 3:** `POST /api/store/assets` (logo, favicon, portada) con almacenamiento (`STORAGE_*` o carpeta local en desarrollo) y guardar nombre y logo de la tienda en `branding_json`.
-2. **Módulo 4 (productos, variantes e inventario):** el Inicio ya calcula inventario y margen; falta que los productos vivan en la base de datos (hoy `localStorage`).
+2. **Módulo 4 (productos):** completado. Pendiente de otros módulos: fotos (Módulo 3) y reserva de stock al comprar (Módulo 11).
 3. Definir `CNAME_TARGET` en `.env` cuando exista hosting; hasta entonces "Verificar conexión DNS" responde que falta configurarlo.
 4. Al aplicar la migración en otra máquina: `pnpm db:migrate` (`0002_policy_types`). La primera vez que el dueño abre el panel, la configuración que ya tenía en su navegador se sube al servidor.
 5. Pendiente de ofrecer: enlace público por internet (requiere hosting o túnel).

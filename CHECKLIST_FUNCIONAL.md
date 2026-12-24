@@ -35,6 +35,12 @@ Leyenda: `[x]` Completo en frontend demo · `[~]` Parcial · `[ ]` Pendiente de 
 - [ ] Persistencia real de mensajes, moderación y eventos programados
 
 ## Productos y Ofertas
+- [x] Productos se guardan en la base de datos (crear, editar, duplicar, quitar)
+- [x] Tallas con stock; stock nunca negativo
+- [x] Importar y exportar CSV con errores por fila
+- [x] Costo visible solo para admin y dueño
+- [ ] Fotos de producto (depende de Módulo 3, storage)
+- [ ] Reserva de stock al comprar (Módulo 11)
 - [x] CRUD local, variantes, duplicar producto y `Agregar carrusel (X/5)`
 - [x] Ofertas con selector de tipo, duplicar, switches y vista previa en carrito
 - [x] Packs (Bundle) personalizables: nombre, `%`, precio tachado, etiqueta y botón (texto y color); el banner de la sala y el carrito usan esos datos

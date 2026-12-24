@@ -38,7 +38,9 @@ import { UI_TEXT, setAppLangEvent, useAppLang, type AppLang } from "../data/i18n
 const CATEGORIES: Array<NonNullable<Product["category"]>> = ["Hombre", "Mujer", "Niño", "Niña", "Unisex"];
 
 export function ProductsPage() {
-  const { products, addProduct, updateProduct, removeProduct } = useStore();
+  const { products, addProduct, updateProduct, removeProduct, duplicateProduct, importProductsCsv } = useStore();
+  const [formError, setFormError] = useState("");
+  const [csvErrors, setCsvErrors] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [csvFeedback, setCsvFeedback] = useState("");
 
@@ -97,8 +99,9 @@ export function ProductsPage() {
     setColorInput("");
   }
 
-  function handleSave(e: FormEvent) {
+  async function handleSave(e: FormEvent) {
     e.preventDefault();
+    setFormError("");
     const cleanName = name.trim();
     if (!cleanName) return;
     const priceCOP = Math.max(0, Number(price) || 0);
@@ -112,40 +115,26 @@ export function ProductsPage() {
     const parsedInterval = Math.max(1, Math.min(30, Number(carouselIntervalSec) || 3));
     const linkCheck = parseCtaUrl(ctaUrl);
     if (!linkCheck.ok) return;
-    if (editingId) {
-      updateProduct(editingId, {
-        name: cleanName,
-        sku: sku.trim() || "SKU-" + Math.floor(Math.random() * 900 + 100),
-        category,
-        colors,
-        colorImages,
-        gallery,
-        carouselIntervalSec: parsedInterval,
-        ctaUrl: linkCheck.value,
-        priceCOP,
-        description: description.trim() || "Prenda personalizada.",
-        image: image.trim() || "/images/product-basic.png",
-        variants,
-        trackInventory: track,
-      });
-    } else {
-      addProduct({
-        name: cleanName,
-        sku: sku.trim() || "SKU-" + Math.floor(Math.random() * 900 + 100),
-        category,
-        colors,
-        colorImages,
-        gallery,
-        carouselIntervalSec: parsedInterval,
-        ctaUrl: linkCheck.value,
-        priceCOP,
-        description: description.trim() || "Prenda personalizada.",
-        image: image.trim() || "/images/product-basic.png",
-        variants,
-        trackInventory: track,
-        cueStartSec: products.length * 30,
-        cueEndSec: (products.length + 1) * 30,
-      });
+    const payload = {
+      name: cleanName,
+      sku: sku.trim() || "SKU-" + Math.floor(Math.random() * 900 + 100),
+      category,
+      colors,
+      colorImages,
+      gallery,
+      carouselIntervalSec: parsedInterval,
+      ctaUrl: linkCheck.value,
+      priceCOP,
+      description: description.trim() || "Prenda personalizada.",
+      image: image.trim() || "/images/product-basic.png",
+      variants,
+    };
+    const r = editingId
+      ? await updateProduct(editingId, payload)
+      : await addProduct({ ...payload, productType: "Físico", status: "Activo", trackInventory: true, cueStartSec: products.length * 30, cueEndSec: (products.length + 1) * 30 });
+    if (!r.ok) {
+      setFormError(r.message);
+      return;
     }
     resetForm();
     setShowForm(false);
@@ -234,32 +223,16 @@ export function ProductsPage() {
               const f = e.target.files?.[0];
               if (!f) return;
               const r = new FileReader();
-              r.onload = () => {
-                const lines = String(r.result || "")
-                  .split(/\r?\n/)
-                  .map((l) => l.trim())
-                  .filter(Boolean);
-                let count = 0;
-                lines.forEach((line, idx) => {
-                  if (idx === 0 && line.toLowerCase().includes("sku")) return;
-                  const [skuRaw, nameRaw, catRaw, priceRaw, stockRaw] = line.split(",").map((c) => c.trim().replace(/^"|"$/g, ""));
-                  if (!nameRaw) return;
-                  const parsedStock = stockRaw !== undefined && stockRaw !== "" ? Number(stockRaw) : 0;
-                  const stock = Number.isNaN(parsedStock) ? 0 : Math.max(0, Math.round(parsedStock));
-                  addProduct({
-                    sku: skuRaw || `CSV-${idx + 1}`,
-                    name: nameRaw,
-                    category: (["Hombre", "Mujer", "Niño", "Niña", "Unisex"].includes(catRaw) ? catRaw : "Unisex") as NonNullable<Product["category"]>,
-                    priceCOP: Math.max(0, Number(priceRaw) || 0),
-                    description: "Importado desde CSV.",
-                    image: "/images/product-basic.png",
-                    variants: [{ size: "Única", stock }],
-                    cueStartSec: 0,
-                    cueEndSec: 30,
-                  });
-                  count += 1;
-                });
-                setCsvFeedback(`Se importaron ${count} producto(s) preservando stock 0.`);
+              r.onload = async () => {
+                const result = await importProductsCsv(String(r.result || ""));
+                if (!result.ok) {
+                  setCsvFeedback(result.message);
+                  setCsvErrors([]);
+                  return;
+                }
+                const { summary, results } = result.data;
+                setCsvFeedback(`Filas: ${summary.total} · creados: ${summary.created} · actualizados: ${summary.updated} · con error: ${summary.errors}`);
+                setCsvErrors(results.filter((x) => x.status === "error").map((x) => `Línea ${x.line}${x.sku ? ` (${x.sku})` : ""}: ${x.message}`));
               };
               r.readAsText(f);
             }}
@@ -268,6 +241,11 @@ export function ProductsPage() {
         </div>
       </div>
       {csvFeedback && <p className="text-[12px] font-medium text-[#141414]">{csvFeedback}</p>}
+      {csvErrors.length > 0 && (
+        <ul className="text-[12px] text-[#565656] flex flex-col gap-0.5 max-h-[140px] overflow-y-auto" aria-label="Filas con error">
+          {csvErrors.map((e) => <li key={e}>{e}</li>)}
+        </ul>
+      )}
 
       {showForm && (
         <form onSubmit={handleSave} className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 grid sm:grid-cols-2 gap-4">
@@ -548,7 +526,8 @@ export function ProductsPage() {
             <button type="button" onClick={() => setShowForm(false)} className="min-h-[42px] px-4 rounded-[8px] border border-[#E3E3E3] text-[14px] font-medium">
               Cancelar
             </button>
-            <button type="submit" className="min-h-[42px] px-5 rounded-[8px] bg-[#141414] text-white text-[14px] font-medium">
+            {formError && <p role="alert" className="text-[12.5px] font-medium text-[#141414] w-full">{formError}</p>}
+          <button type="submit" className="min-h-[42px] px-5 rounded-[8px] bg-[#141414] text-white text-[14px] font-medium">
               {editingId ? "Guardar cambios" : "Crear producto"}
             </button>
           </div>
@@ -597,28 +576,10 @@ export function ProductsPage() {
                 <span className="font-semibold">{formatCOP(p.priceCOP)}</span>
                 <button
                   type="button"
-                  onClick={() =>
-                    addProduct({
-                      sku: `${p.sku}-COPIA`,
-                      name: `${p.name} (Copia)`,
-                      category: p.category ?? "Unisex",
-                      productType: p.productType ?? "Físico",
-                      status: "Borrador",
-                      description: p.description,
-                      priceCOP: p.priceCOP,
-                      compareAtPriceCOP: p.compareAtPriceCOP,
-                      costCOP: p.costCOP,
-                      image: p.image,
-                      colors: p.colors,
-                      colorImages: p.colorImages,
-                      gallery: p.gallery,
-                      carouselIntervalSec: p.carouselIntervalSec,
-                      variants: p.variants.map((v) => ({ ...v })),
-                      trackInventory: p.trackInventory,
-                      cueStartSec: p.cueStartSec,
-                      cueEndSec: p.cueEndSec,
-                    })
-                  }
+                  onClick={async () => {
+                    const r = await duplicateProduct(p.id);
+                    if (!r.ok) window.alert(r.message);
+                  }}
                   aria-label={`Duplicar ${p.name}`}
                   title="Duplicar producto"
                   className="w-[38px] h-[38px] rounded-[8px] border border-[#E3E3E3] inline-flex items-center justify-center hover:bg-[#EBEBEB]"
@@ -635,7 +596,10 @@ export function ProductsPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => removeProduct(p.id)}
+                  onClick={async () => {
+                    const r = await removeProduct(p.id);
+                    if (!r.ok) window.alert(r.message);
+                  }}
                   aria-label={`Quitar ${p.name}`}
                   className="w-[38px] h-[38px] rounded-[8px] border border-[#E3E3E3] inline-flex items-center justify-center hover:bg-[#EBEBEB]"
                 >
@@ -1156,7 +1120,7 @@ interface BannerConfig {
 }
 
 export function SettingsPage() {
-  const { storeInfo, updateStoreInfo, addProduct, products, coupons, setCoupon, removeCoupon, resetDefaults } = useStore();
+  const { storeInfo, updateStoreInfo, addProduct, products, coupons, setCoupon, removeCoupon, resetDefaults, importProductsCsv } = useStore();
   const [importStatus, setImportStatus] = useState("");
   const [newCode, setNewCode] = useState("");
   const [newPct, setNewPct] = useState("10");
@@ -2763,32 +2727,14 @@ export function SettingsPage() {
                 const f = e.target.files?.[0];
                 if (!f) return;
                 const reader = new FileReader();
-                reader.onload = () => {
-                  const lines = String(reader.result || "")
-                    .split(/\r?\n/)
-                    .map((l) => l.trim())
-                    .filter(Boolean);
-                  let count = 0;
-                  lines.forEach((line, idx) => {
-                    if (idx === 0 && line.toLowerCase().includes("sku")) return;
-                    const [sku, name, cat, priceRaw, stockRaw] = line.split(",").map((c) => c.trim());
-                    if (!name) return;
-                    const stockParsed = stockRaw !== undefined && stockRaw !== "" ? Number(stockRaw) : 0;
-                    const stock = Number.isNaN(stockParsed) ? 0 : Math.max(0, Math.round(stockParsed));
-                    addProduct({
-                      sku: sku || `CSV-${idx + 1}`,
-                      name,
-                      category: (["Hombre", "Mujer", "Niño", "Niña", "Unisex"].includes(cat) ? cat : "Unisex") as NonNullable<Product["category"]>,
-                      priceCOP: Math.max(0, Number(priceRaw) || 0),
-                      description: "Importado desde base de datos CSV.",
-                      image: "/images/product-basic.png",
-                      variants: [{ size: "Única", stock }],
-                      cueStartSec: 0,
-                      cueEndSec: 30,
-                    });
-                    count += 1;
-                  });
-                  setImportStatus(`Se importaron ${count} producto(s) con su stock.`);
+                reader.onload = async () => {
+                  const result = await importProductsCsv(String(reader.result || ""));
+                  if (!result.ok) {
+                    setImportStatus(result.message);
+                  } else {
+                    const { summary } = result.data;
+                    setImportStatus(`Filas: ${summary.total} · creados: ${summary.created} · actualizados: ${summary.updated} · con error: ${summary.errors}. Las filas con error no se importaron.`);
+                  }
                 };
                 reader.readAsText(f);
               }}
