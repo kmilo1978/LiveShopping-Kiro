@@ -49,4 +49,7 @@ Esta sección es la fuente de verdad para cualquier agente que la retome. Lee ta
 - Los agentes **nunca** envían datos de compradores (nombres, teléfonos, correos) al modelo. Solo productos, precios, envíos, pagos, políticas y cifras agregadas.
 - Cada acción de IA queda en `audit_logs` (`ai.provider_saved`, `ai.provider_tested`, `ai.provider_activated`, `ai.provider_removed`, `ai.generate`) **sin** la clave ni el texto de la clave.
 - Si un proveedor falla, el agente vuelve a la plantilla y lo dice. Nunca se inventa una respuesta.
-- Antes de cerrar cualquier cambio en esta sección: `pnpm test` (incluye `server/ai/*.test.mjs`) y `pnpm run build` en `app/`.
+- **Los agentes de desarrollo no escriben secretos en `.env`.** Si falta `AI_KEYS_SECRET`, se le pide al dueño que lo agregue él mismo. Así lo decidió el dueño al bloquear esa acción.
+- **Pantallas de agentes:** cada pestaña dice para qué sirve, qué obtiene el usuario y qué datos le faltan, con un enlace a la pantalla donde se completan. Una pantalla vacía sin explicación no se acepta.
+- **Variables de entorno de IA:** solo `AI_KEYS_SECRET` (obligatoria para guardar claves). Las claves de proveedores se pegan en Agentes IA → Conexiones, no en `.env`. Las líneas `OPENAI_API_KEY` y `AI_DEFAULT_MODEL` de `.env.example` son restos de una plantilla anterior y no las usa el servidor.
+- Antes de cerrar cualquier cambio en esta sección: `pnpm test` (144 pruebas, incluye `server/ai/*.test.mjs`) y `pnpm run build` en `app/`.

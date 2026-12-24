@@ -60,22 +60,28 @@ Según `PLAN_MAESTRO_BACKEND.md`:
 4. Al aplicar la migración en otra máquina: `pnpm db:migrate` (`0002_policy_types`). La primera vez que el dueño abre el panel, la configuración que ya tenía en su navegador se sube al servidor.
 5. Pendiente de ofrecer: enlace público por internet (requiere hosting o túnel).
 
-## Continuar la sección Agentes IA (2026-12-24)
-Estado: funcionando con plantillas y con conexión de proveedores. Falta probar con claves reales.
+## Continuar la sección Agentes IA (actualizado 2026-12-24)
+Estado: funciona con plantillas y con conexiones a proveedores. Falta probar con claves reales. Detalle en `ESTADO_ACTUAL.md` ("Estado de la sección Agentes IA") y reglas en `AGENTS.md` §5.
 
 **Antes de empezar**
-1. Confirmar que `.env` tiene `AI_KEYS_SECRET` con 32 caracteres o más. Sin él: "Guardar" queda bloqueado (esto es correcto).
+1. El dueño confirma que `.env` tiene `AI_KEYS_SECRET` con 32 caracteres o más. Sin él, "Guardar" queda desactivado (es lo esperado). El agente no lo escribe.
 2. `cd app && pnpm db:status` debe mostrar `0003_ai_providers` aplicada. Si no: `pnpm db:migrate`.
-3. `pnpm test` debe dar 144 pasando.
+3. `pnpm test` debe dar 144 pasando. `pnpm run build` sin errores.
+4. Recargar el navegador (Ctrl+F5) si la pantalla de Agentes no muestra la pestaña Conexiones.
 
-**Siguientes pasos, en orden**
-1. **Probar con una clave real** de un proveedor (empezar por OpenRouter o Claude). Pegar en Agentes IA → Conexiones → Probar conexión → Usar este proveedor → generar una política. Anotar el nombre exacto del modelo que funcionó.
-2. **Verificar los nombres de modelo por defecto** en `app/server/ai/providers.mjs` (`defaultModel`) y el endpoint de Meta (`baseUrl`). Corregir solo con la documentación oficial del proveedor.
-3. **Cuota y costo por tienda:** contar llamadas en `audit_logs` (`ai.generate`) y limitar por día. Añadir prueba.
-4. **Chat con compradores (Módulo 7):** reutilizar `callProvider` y el alcance de `salesAgentPackage`; nunca enviar datos personales al modelo; responder solo temas de compra.
-5. **Lety:** si ofrece API o webhook, conectarlo en el Módulo 7/19. Hasta entonces el prompt se copia a mano.
+**Pendiente de decisión con el dueño (primero)**
+- **"Enlace único para cargar":** falta saber qué se carga (catálogo, fotos, comprobantes u otro), quién lo carga (dueño, proveedor o comprador) y qué pasa después. No se empieza sin esa respuesta.
+
+**Siguientes pasos de la sección, en orden**
+1. **Probar con una clave real** (empezar por OpenRouter o Claude): Conexiones → Probar conexión → Usar este proveedor → generar una política. Anotar el nombre exacto del modelo que funcionó.
+2. **Verificar los nombres de modelo por defecto** en `app/server/ai/providers.mjs` (`defaultModel`) y el endpoint de Meta (`baseUrl`), con la documentación oficial de cada proveedor.
+3. **Cuota y costo por tienda:** contar `ai.generate` en `audit_logs` y limitar por día. Agregar prueba.
+4. **Chat con compradores (Módulo 7):** reutilizar `callProvider` y el alcance de `salesAgentPackage`. Nunca enviar nombres, teléfonos ni correos al modelo. Responder solo sobre la compra.
+5. **Lety:** si ofrece API o webhook, conectarlo en Módulo 7/19. Hasta entonces el prompt se pega a mano.
+6. **Limpieza:** quitar de `.env.example` las líneas `OPENAI_API_KEY` y `AI_DEFAULT_MODEL` (no las usa el servidor). Confirmar con el dueño antes.
 
 **No hacer**
 - No guardar claves en `localStorage`, cookies ni en el repositorio.
 - No aceptar URLs de proveedor escritas por el usuario.
-- No enviar nombres, teléfonos ni correos de compradores a ningún modelo.
+- No enviar datos personales de compradores a ningún modelo.
+- No escribir secretos en `.env`.

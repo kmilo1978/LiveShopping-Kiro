@@ -1,7 +1,7 @@
 # ESTADO_ACTUAL.md — Auditoría del Estado Actual
 
 - **Fecha de corte:** 2026-12-24
-- **Último hito:** Agentes IA con conexiones a proveedores (OpenRouter, NVIDIA, ChatGPT, Claude, Gemini, Meta) y claves cifradas en el servidor. Ver `AGENTS.md` §5 y el apartado "Agentes IA".
+- **Último hito:** Pantalla de Agentes IA explicada y con estado real (commit `0f4a0f6`), sobre las conexiones a proveedores de IA con clave cifrada (`f32f318`). Ver `AGENTS.md` §5 y el apartado "Agentes IA".
 - **Repositorio de trabajo:** `https://github.com/kmilo1978/LiveShopping-Kiro` (rama `main`). El repositorio original `kmilo1978/liveshopping` es solo referencia y no se modifica.
 - **Directorio de la app:** `C:\Users\Usuario\Documents\LiveShopping-Kiro\app`
 - **Estado del build (`tsc -b && vite build`):** Aprobado (0 errores, bundle JS ~557 kB / gzip 151 kB).
@@ -100,3 +100,23 @@ En `docs/` siguen disponibles: `OBJETIVO.md`, `DECISIONES.md`, `DISENO_FINAL.md`
 - Chat en vivo con el comprador (Módulo 7); hoy el agente genera el prompt, no conversa.
 - Integración directa con Lety si ofrece API (Módulo 7/19). Hoy el prompt se pega a mano.
 - Límite de uso y costo por tienda (no existe todavía).
+
+## Estado de la sección Agentes IA (actualizado 2026-12-24)
+**Commits de la sección:** `95ad617` (agentes de políticas, ventas e informes), `37596c0` y `f32f318` (conexiones a proveedores, migración `0003`), `0f4a0f6` (pantalla explicada).
+
+**Pantalla `/agentes`**
+- Estado arriba: muestra el proveedor activo y el modelo, o avisa que no hay ninguno y ofrece conectarlo. Si la consulta falla, lo dice.
+- **Conexiones:** pegar clave, modelo, probar, usar, quitar. La clave no vuelve a mostrarse.
+- **Agente de ventas:** qué obtienes, una lista de datos listos y pendientes (productos, WhatsApp, envíos, pagos, packs, política de cambios) con enlace a cada pantalla.
+- **Revisar informes:** qué revisa, cifras del periodo antes de analizar y aviso si no hay visitas ni pedidos.
+- Políticas: asistente dentro de Configuración → Políticas.
+
+**Datos de la tienda demo:** el servidor tenía valores de una prueba de Configuración ("Migrada SAS", WhatsApp 3001112222, envío de 12000). Se restablecieron con la función de restablecer demo. Si tu navegador todavía los muestra, recarga la página.
+
+**Pruebas:** `pnpm test` = 144 pasando (58 de IA: 39 de conexiones contra base de datos real y 19 de plantillas). Navegador: 11 comprobaciones de la pantalla pasando, sin `AI_KEYS_SECRET` configurado.
+
+**Bloqueado por configuración:** guardar cualquier clave requiere `AI_KEYS_SECRET` en el `.env` del dueño. Sin él, el botón Guardar queda desactivado y la pantalla lo explica.
+
+**Aún sin probar:** claves reales de los seis proveedores. Los nombres de modelo por defecto y el endpoint de Meta son sugerencias sin verificar.
+
+**Pendiente de decisión:** el dueño pidió "un enlace único para cargar". Falta saber qué se carga, quién lo carga y qué pasa después (ver `PROXIMA_SESION.md`).

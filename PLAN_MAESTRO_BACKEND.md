@@ -77,15 +77,15 @@ Objetivo: convertir **cada funcionalidad visible en el frontend** en una funció
 - **Criterios de aceptación:** recargar sala mantiene el minuto correcto y los eventos se disparan una sola vez.
 
 ### Módulo 7 — Chat, comentarios y agentes IA
-**Avance (2026-12-24):** agentes de políticas, de ventas (prompt, objeciones, guion y teleprompter) e informes ya existen con plantillas. Conexiones a OpenRouter, NVIDIA, ChatGPT, Claude, Gemini y Meta con clave cifrada en el servidor (migración 0003). Falta: chat en vivo con compradores, cuota por tienda y pruebas con claves reales. Ver `AGENTS.md` §5 y `ESTADO_ACTUAL.md` ("Agentes IA").
+**Avance (2026-12-24):** agentes de políticas, de ventas (prompt, objeciones, guion y teleprompter) e informes funcionan, con plantilla o con el proveedor activo. Conexiones a seis proveedores con clave cifrada (migración `0003_ai_providers`) y pantalla explicada (`0f4a0f6`). Falta: chat en vivo con compradores (este módulo), cuota por tienda y pruebas con claves reales. Ver `AGENTS.md` §5 y `ESTADO_ACTUAL.md` ("Estado de la sección Agentes IA").
 - **Objetivo:** chat en vivo persistente, moderación y agente IA configurable (OpenRouter / OpenAI / otro).
 - **Frontend existente:** chat público, simulación de escritura IA, respuestas frecuentes, pestañas `Chat/IA/Teleprompter` en sala de control.
 - **Simulado → real:** mensajes reales en BD, moderación (ocultar/fijar/bloquear), IA con contexto de productos y límites.
 - **Tablas:** `messages`, `faq_entries`, `ai_configs`, `ai_usage_logs`.
 - **Endpoints:** `GET/POST /api/public/broadcasts/:slug/messages`, `PATCH /api/messages/:id/moderate`, `POST /api/ai/reply`, `POST /api/ai/test`.
 - **Dependencias:** Módulos 3, 5 y 6.
-- **Env:** `OPENROUTER_API_KEY`, `OPENAI_API_KEY`, `AI_DEFAULT_MODEL`.
-- **Integraciones:** OpenRouter / OpenAI.
+- **Env:** solo `AI_KEYS_SECRET` (cifra las claves). Las claves de proveedores no van en `.env`: se pegan en Agentes IA → Conexiones y se guardan cifradas en `store_ai_providers`. Ver `AGENTS.md` §5.
+- **Integraciones (estado 2026-12-24):** conexiones a OpenRouter, NVIDIA, ChatGPT (OpenAI), Claude (Anthropic), Gemini (Google) y Meta (Llama API) hechas con clave cifrada; agentes de políticas, ventas e informes usan el proveedor activo. Pendiente: chat en vivo con compradores, cuota por tienda y pruebas con claves reales.
 - **Validaciones:** filtro de palabras prohibidas, límite de tokens por tienda/hora; si la IA falla, no bloquea la compra.
 - **Criterios de aceptación:** enviar mensaje, ver respuesta IA contextual y moderar desde sala de control.
 
