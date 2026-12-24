@@ -5,6 +5,11 @@ import { Check, ChevronLeft, ChevronRight, ExternalLink, RotateCcw, Share2, Uplo
 import { useStore } from "../data/StoreContext";
 import { formatCOP } from "../data/store";
 import { Switch } from "../components/Switch";
+import { useAuth } from "../data/AuthContext";
+import { GuideChecklist } from "../components/GuideChecklist";
+import { loadOffers } from "../data/offers";
+import { loadPayments } from "../data/settings";
+import { eventDateLabel, patchCardStyle, patchExtraSettings, patchLivePrefs, setOffersActive, setPaymentsEnabled } from "../data/guideSync";
 
 const STORAGE_KEY = "mi_tienda_onboarding_v1";
 
@@ -50,6 +55,8 @@ interface OnboardingState {
   eventDate: string;
   eventType: "directa" | "programada" | "pregrabada";
   eventPublic: boolean;
+  /** Transmisión real (de Transmisiones) que la guía va editando. */
+  eventBroadcastId?: string;
   // Paso 4
   selectedProductIds: string[];
   customProductName?: string;
@@ -105,22 +112,122 @@ const DEFAULT_STATE: OnboardingState = {
   testOrderDone: false,
 };
 
+function readJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = JSON.parse(localStorage.getItem(key) || "null");
+    return raw ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/** Texto negro o blanco según el fondo, para que el botón siempre se lea. */
+function contrastText(hex: string): string {
+  const clean = hex.replace("#", "").trim();
+  const full = clean.length === 3 ? clean.split("").map((c) => c + c).join("") : clean;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return "#FFFFFF";
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6 ? "#141414" : "#FFFFFF";
+}
+
+/** Valores REALES de la tienda: la guía siempre arranca mostrando lo que ya está configurado en el panel. */
+function realSnapshot(
+  storeInfo: { name: string; logo?: string },
+  broadcasts: Array<{ id: string; title: string; slug: string }>,
+  products: Array<{ id: string }>,
+  saved: Partial<OnboardingState>,
+): Partial<OnboardingState> {
+  const prefs = readJson<Record<string, unknown>>("mi_tienda_live_prefs_v1", {});
+  const extra = readJson<Record<string, string>>("mi_tienda_extra_settings_v1", {});
+  const card = readJson<Record<string, string>>("mi_tienda_product_card_style_v1", {});
+  const payments = loadPayments();
+  const upsell = loadOffers().find((o) => o.id === "upsell");
+  const live = broadcasts.find((b) => b.id === saved.eventBroadcastId) ?? broadcasts[0];
+  const eventIds = Array.isArray(prefs.eventProductIds) ? (prefs.eventProductIds as string[]) : [];
+  return {
+    businessName: storeInfo.name || DEFAULT_STATE.businessName,
+    logo: storeInfo.logo || DEFAULT_STATE.logo,
+    whatsapp: extra.whatsapp ?? "",
+    instagram: extra.instagram ?? "",
+    payCard: Boolean(payments.enabled.tarjeta),
+    payPse: Boolean(payments.enabled.pse),
+    payCod: Boolean(payments.enabled.contraentrega),
+    shippingHome: prefs.allowHomeDelivery !== false,
+    shippingPickup: prefs.allowStorePickup !== false,
+    primaryColor: String(prefs.ctaColor ?? card.ctaBg ?? DEFAULT_STATE.primaryColor),
+    cardBgColor: card.bgColor ?? "#FFFFFF",
+    ctaLabel: card.ctaLabel ?? "Comprar",
+    couponEnabled: prefs.live10Enabled !== false,
+    upsellEnabled: upsell ? upsell.active : true,
+    bannersEnabled: prefs.showBanners !== false,
+    chatEnabled: prefs.showComments !== false,
+    autoMessages: prefs.autoMessages !== false,
+    selectedProductIds: eventIds.length ? eventIds : products.slice(0, 3).map((p) => p.id),
+    eventName: live?.title ?? DEFAULT_STATE.eventName,
+    eventSlug: live?.slug ?? DEFAULT_STATE.eventSlug,
+    eventBroadcastId: live?.id,
+  };
+}
+
+/** Pedidos reales guardados por la sala pública (compras de prueba). */
+function readOrderStats() {
+  const orders = readJson<Array<{ paymentStatus?: string; totalCOP?: number }>>("mi_tienda_orders_v1", []);
+  const list = Array.isArray(orders) ? orders : [];
+  const approved = list.filter((o) => o.paymentStatus === "Aprobado");
+  const revenue = approved.reduce((sum, o) => sum + (Number(o.totalCOP) || 0), 0);
+  return {
+    approved: approved.length,
+    pending: list.filter((o) => o.paymentStatus === "Pendiente").length,
+    revenue,
+    avg: approved.length ? Math.round(revenue / approved.length) : 0,
+  };
+}
+
+/** Indica en qué parte del panel se cambia lo que se acaba de explicar. */
+function WhereBox({ links }: { links: Array<{ to: string; label: string }> }) {
+  return (
+    <div className="rounded-[10px] border border-[#E3E3E3] bg-[#F6F6F6] p-3 flex flex-col gap-2">
+      <p className="text-[12px] font-semibold text-[#141414]">Dónde se cambia esto en el panel</p>
+      <div className="flex flex-wrap gap-2">
+        {links.map((l) => (
+          <Link key={l.to + l.label} to={l.to} className="min-h-[34px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[12px] font-medium inline-flex items-center hover:bg-[#EBEBEB]">
+            {l.label}
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function OnboardingPage() {
-  const { products } = useStore();
+  const { products, broadcasts, storeInfo, updateStoreInfo, updateBroadcast } = useStore();
+  const { user, membership } = useAuth();
   const navigate = useNavigate();
   const [data, setData] = useState<OnboardingState>(() => {
+    let saved: Partial<OnboardingState> = {};
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? { ...DEFAULT_STATE, ...JSON.parse(raw) } : DEFAULT_STATE;
-    } catch {
-      return DEFAULT_STATE;
-    }
+      if (raw) saved = JSON.parse(raw);
+    } catch { /* ignore */ }
+    return { ...DEFAULT_STATE, ...saved, ...realSnapshot(storeInfo, broadcasts, products, saved) };
   });
   const [errorMsg, setErrorMsg] = useState("");
   const [notice, setNotice] = useState("");
   const [qrImg, setQrImg] = useState("");
   const [simLikes, setSimLikes] = useState(142);
   const [simLiked, setSimLiked] = useState(false);
+  const [orderStats, setOrderStats] = useState(readOrderStats);
+  useEffect(() => {
+    const refresh = () => setOrderStats(readOrderStats());
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -138,15 +245,54 @@ export function OnboardingPage() {
     return () => { active = false; };
   }, [publicUrl]);
 
+  /** Lo que se cambia en la guía se guarda en la configuración real de la tienda. */
+  function syncToReal(patch: Partial<OnboardingState>) {
+    if (typeof patch.businessName === "string" && patch.businessName.trim()) updateStoreInfo({ name: patch.businessName.trim() });
+    if (typeof patch.logo === "string" && patch.logo) updateStoreInfo({ logo: patch.logo });
+    if (typeof patch.whatsapp === "string") patchExtraSettings({ whatsapp: patch.whatsapp });
+    if (typeof patch.instagram === "string") patchExtraSettings({ instagram: patch.instagram });
+    if (patch.payCard !== undefined) setPaymentsEnabled(["tarjeta"], patch.payCard);
+    if (patch.payPse !== undefined) setPaymentsEnabled(["pse", "transferencia"], patch.payPse);
+    if (patch.payCod !== undefined) setPaymentsEnabled(["contraentrega"], patch.payCod);
+    if (patch.shippingHome !== undefined) patchLivePrefs({ allowHomeDelivery: patch.shippingHome });
+    if (patch.shippingPickup !== undefined) patchLivePrefs({ allowStorePickup: patch.shippingPickup });
+    if (patch.primaryColor) {
+      patchLivePrefs({ ctaColor: patch.primaryColor });
+      patchCardStyle({ ctaBg: patch.primaryColor, ctaTextColor: contrastText(patch.primaryColor) });
+    }
+    if (patch.cardBgColor) patchCardStyle({ bgColor: patch.cardBgColor });
+    if (typeof patch.ctaLabel === "string") patchCardStyle({ ctaLabel: patch.ctaLabel });
+    if (patch.couponEnabled !== undefined) patchLivePrefs({ live10Enabled: patch.couponEnabled });
+    if (patch.upsellEnabled !== undefined) setOffersActive(["upsell", "bump"], patch.upsellEnabled);
+    if (patch.bannersEnabled !== undefined) patchLivePrefs({ showBanners: patch.bannersEnabled });
+    if (patch.chatEnabled !== undefined) patchLivePrefs({ showComments: patch.chatEnabled });
+    if (patch.autoMessages !== undefined) patchLivePrefs({ autoMessages: patch.autoMessages });
+    if (patch.selectedProductIds) patchLivePrefs({ eventProductIds: patch.selectedProductIds });
+  }
+
+  /** Al terminar los pasos 3 y 5 se actualiza la transmisión real (nombre, enlace, tipo y fecha). */
+  function syncEvent(next: OnboardingState): Partial<OnboardingState> {
+    const target = broadcasts.find((b) => b.id === next.eventBroadcastId) ?? broadcasts[0];
+    if (!target) return {};
+    const dateLabel = eventDateLabel(next.eventDate);
+    updateBroadcast(target.id, {
+      title: next.eventName.trim() || target.title,
+      slug: next.eventSlug.trim() || target.slug,
+      mode: next.videoSource === "camara" || next.eventType === "directa" ? "Directo" : "Pregrabada",
+      ...(dateLabel ? { dateLabel } : {}),
+      ...(next.eventType === "programada" ? { status: "Programada" as const } : {}),
+    });
+    return { eventBroadcastId: target.id };
+  }
+
   function update(patch: Partial<OnboardingState>) {
     setErrorMsg("");
     setData((prev) => ({ ...prev, ...patch }));
+    syncToReal(patch);
   }
 
   function validateStep(step: number): string {
     if (step === 1 && data.mode === "real") {
-      if (!data.fullName.trim()) return "Ingresa tu nombre y apellido.";
-      if (!data.email.trim()) return "Ingresa tu correo electrónico.";
       if (!data.whatsapp.trim()) return "Ingresa tu WhatsApp comercial.";
       if (!data.businessName.trim()) return "Ingresa el nombre del negocio.";
     }
@@ -165,8 +311,8 @@ export function OnboardingPage() {
         return "Selecciona al menos un producto o sube tu propia prenda para continuar.";
       }
     }
-    if (step === 6 && !data.testOrderDone) {
-      return "Pulsa «Simular compra de prueba» para verificar el flujo antes de finalizar.";
+    if (step === 6 && orderStats.approved === 0) {
+      return "Haz una compra de prueba aprobada en la sala (botón «Hacer una compra de prueba») y vuelve aquí.";
     }
     return "";
   }
@@ -178,8 +324,9 @@ export function OnboardingPage() {
       return;
     }
     const completed = Array.from(new Set([...data.completedSteps, data.currentStep]));
+    const eventPatch = data.currentStep === 3 || data.currentStep === 5 ? syncEvent(data) : {};
     const next = Math.min(7, data.currentStep + 1);
-    update({ completedSteps: completed, currentStep: next, finished: next === 7 ? true : data.finished });
+    update({ completedSteps: completed, currentStep: next, finished: next === 7 ? true : data.finished, ...eventPatch });
   }
 
   function goBack() {
@@ -189,11 +336,12 @@ export function OnboardingPage() {
 
   function resetWizard() {
     try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
-    setData(DEFAULT_STATE);
+    setData({ ...DEFAULT_STATE, ...realSnapshot(storeInfo, broadcasts, products, {}) });
     setNotice("Recorrido reiniciado.");
   }
 
   const pct = Math.round((data.completedSteps.length / 7) * 100);
+  const controlId = data.eventBroadcastId ?? broadcasts[0]?.id ?? "coleccion-esenciales";
   const featuredProduct =
     products.find((p) => data.selectedProductIds.includes(p.id)) ?? products[0];
 
@@ -285,32 +433,32 @@ export function OnboardingPage() {
             <div>
               <h2 className="text-[18px] font-semibold">1. Registro</h2>
               <p className="text-[13px] text-[#565656]">
-                {data.mode === "demo"
-                  ? "En modo demo puedes continuar sin registro obligatorio."
-                  : "En configuración real estos datos crearán tu cuenta cuando se conecte el backend."}
+                {user ? "Ya iniciaste sesión: esta es tu cuenta de dueño." : "Inicia sesión para administrar tu tienda."} Completa el nombre y el WhatsApp del negocio.
               </p>
             </div>
+            {user && (
+              <div className="rounded-[10px] border border-[#E3E3E3] bg-[#F6F6F6] p-3 text-[13px] flex flex-col gap-0.5">
+                <p>
+                  <span className="text-[#565656]">Cuenta:</span> <strong>{user.fullName}</strong> · {user.email}
+                </p>
+                <p>
+                  <span className="text-[#565656]">Rol:</span> {membership?.role ?? "sin tienda"} <span className="text-[#565656]">en</span>{" "}
+                  {membership?.storeName ?? "ninguna tienda"}
+                  {membership?.isDemo ? " (tienda demo)" : ""}
+                </p>
+              </div>
+            )}
             <div className="grid sm:grid-cols-2 gap-3">
-              <input value={data.fullName} onChange={(e) => update({ fullName: e.target.value })} placeholder="Nombre y apellido" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13.5px]" />
-              <input type="email" value={data.email} onChange={(e) => update({ email: e.target.value })} placeholder="Correo electrónico" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13.5px]" />
-              <input value={data.whatsapp} onChange={(e) => update({ whatsapp: e.target.value })} placeholder="WhatsApp comercial" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13.5px]" />
-              <input value={data.businessName} onChange={(e) => update({ businessName: e.target.value })} placeholder="Nombre del negocio" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13.5px]" />
-              <select value={data.category} onChange={(e) => update({ category: e.target.value })} className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13.5px]">
-                <option>Moda y accesorios</option>
-                <option>Belleza y cuidado</option>
-                <option>Tecnología</option>
-                <option>Hogar y decoración</option>
-                <option>Otros</option>
-              </select>
-              <div className="grid grid-cols-2 gap-2">
-                <input value={data.country} onChange={(e) => update({ country: e.target.value })} placeholder="País" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13.5px]" />
-                <select value={data.currency} onChange={(e) => update({ currency: e.target.value })} className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13.5px]">
-                  <option value="COP">COP</option>
-                  <option value="USD">USD</option>
-                  <option value="MXN">MXN</option>
-                </select>
+              <div className="flex flex-col gap-1">
+                <label htmlFor="guide-business" className="text-[12px] font-medium text-[#565656]">Nombre del negocio</label>
+                <input id="guide-business" value={data.businessName} onChange={(e) => update({ businessName: e.target.value })} placeholder="Ej. Essentials Store" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13.5px]" />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label htmlFor="guide-whatsapp" className="text-[12px] font-medium text-[#565656]">WhatsApp comercial</label>
+                <input id="guide-whatsapp" value={data.whatsapp} onChange={(e) => update({ whatsapp: e.target.value })} placeholder="+57 300 000 0000" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13.5px]" />
               </div>
             </div>
+            <WhereBox links={[{ to: "/configuracion?tab=general", label: "Configuración → General" }]} />
           </>
         )}
 
@@ -374,6 +522,7 @@ export function OnboardingPage() {
                 </span>
               </div>
             </div>
+            <WhereBox links={[{ to: "/configuracion?tab=general", label: "Configuración → General" }, { to: "/configuracion?tab=pagos", label: "Configuración → Pagos" }, { to: "/configuracion?tab=envios", label: "Configuración → Envíos" }, { to: "/configuracion?tab=politicas", label: "Configuración → Políticas" }]} />
           </>
         )}
 
@@ -394,16 +543,13 @@ export function OnboardingPage() {
                 </select>
                 <input type="datetime-local" value={data.eventDate} onChange={(e) => update({ eventDate: e.target.value })} className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13.5px]" />
                 <textarea rows={2} value={data.eventDesc} onChange={(e) => update({ eventDesc: e.target.value })} placeholder="Descripción del evento" className="sm:col-span-2 p-3 rounded-[8px] border border-[#E3E3E3] text-[13.5px]" />
-                <div className="sm:col-span-2 flex items-center justify-between gap-2 p-2.5 rounded-[8px] bg-[#F6F6F6] text-[13px]">
-                  <span>Acceso público con enlace</span>
-                  <Switch checked={data.eventPublic} onChange={(v) => update({ eventPublic: v })} />
-                </div>
               </div>
               <div className="rounded-[12px] border border-[#E3E3E3] bg-[#F6F6F6] p-3 flex flex-col items-center gap-2">
                 {qrImg && <img src={qrImg} alt="QR del evento" className="w-28 h-28 rounded-[8px] bg-white p-1" />}
                 <p className="text-[11px] text-[#565656] text-center break-all">{publicUrl}</p>
               </div>
             </div>
+            <WhereBox links={[{ to: "/transmisiones/nueva", label: "Transmisiones → Nueva transmisión" }, { to: "/transmisiones", label: "Transmisiones" }]} />
           </>
         )}
 
@@ -527,6 +673,7 @@ export function OnboardingPage() {
                 <ExternalLink className="w-4 h-4" /> Ver experiencia del comprador
               </Link>
             </div>
+            <WhereBox links={[{ to: `/transmisiones/${controlId}`, label: "Sala de control" }, { to: "/configuracion?tab=banners", label: "Configuración → Banners" }, { to: "/configuracion?tab=live", label: "Configuración → En vivo" }]} />
           </>
         )}
 
@@ -534,14 +681,14 @@ export function OnboardingPage() {
           <>
             <div>
               <h2 className="text-[18px] font-semibold">6. Monitoreo</h2>
-              <p className="text-[13px] text-[#565656]">Supervisa la transmisión, destaca productos y revisa métricas en demo.</p>
+              <p className="text-[13px] text-[#565656]">Haz una compra de prueba en la sala y comprueba aquí y en Pedidos cómo queda registrada.</p>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {[
-                { k: "Espectadores demo", v: "148" },
-                { k: "Pedidos aprobados", v: data.testOrderDone ? "1" : "0" },
-                { k: "Ingresos demo", v: data.testOrderDone ? "$69.900" : "$0" },
-                { k: "Ticket promedio", v: data.testOrderDone ? "$69.900" : "$0" },
+                { k: "Pedidos aprobados", v: String(orderStats.approved) },
+                { k: "Pedidos pendientes", v: String(orderStats.pending) },
+                { k: "Ingresos aprobados", v: formatCOP(orderStats.revenue) },
+                { k: "Ticket promedio", v: formatCOP(orderStats.avg) },
               ].map((m) => (
                 <div key={m.k} className="rounded-[10px] border border-[#E3E3E3] bg-[#F6F6F6] p-3">
                   <p className="text-[11.5px] text-[#565656]">{m.k}</p>
@@ -549,18 +696,22 @@ export function OnboardingPage() {
                 </div>
               ))}
             </div>
+            <p className="text-[12px] text-[#565656]">Datos reales de las compras de prueba hechas en la sala. Se actualizan al volver a esta pantalla.</p>
             <div className="flex flex-wrap gap-2">
+              <Link to={`/v/${data.eventSlug || "coleccion-esenciales"}?carrito=1`} className="min-h-[38px] px-4 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium inline-flex items-center gap-1.5">
+                Hacer una compra de prueba <ExternalLink className="w-4 h-4" />
+              </Link>
               <button
                 type="button"
                 onClick={() => {
-                  update({ testOrderDone: true });
-                  setNotice("Compra de prueba registrada (simulada en demo).");
+                  setOrderStats(readOrderStats());
+                  setNotice("Datos de pedidos actualizados.");
                 }}
-                className="min-h-[38px] px-4 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium"
+                className="min-h-[38px] px-3.5 rounded-[8px] border border-[#E3E3E3] text-[13px] font-medium hover:bg-[#EBEBEB]"
               >
-                Simular compra de prueba
+                Actualizar datos
               </button>
-              <Link to="/transmisiones/coleccion-esenciales/control" className="min-h-[38px] px-3.5 rounded-[8px] border border-[#E3E3E3] text-[13px] font-medium inline-flex items-center hover:bg-[#EBEBEB]">
+              <Link to={`/transmisiones/${controlId}`} className="min-h-[38px] px-3.5 rounded-[8px] border border-[#E3E3E3] text-[13px] font-medium inline-flex items-center hover:bg-[#EBEBEB]">
                 Abrir Sala de control
               </Link>
               <Link to="/pedidos" className="min-h-[38px] px-3.5 rounded-[8px] border border-[#E3E3E3] text-[13px] font-medium inline-flex items-center hover:bg-[#EBEBEB]">
@@ -573,24 +724,10 @@ export function OnboardingPage() {
         {data.currentStep === 7 && (
           <>
             <div>
-              <h2 className="text-[18px] font-semibold">7. Finalizado · Todo listo para vender</h2>
-              <p className="text-[13px] text-[#565656]">Resumen de tu configuración ({data.mode === "demo" ? "Modo demo guiado" : "Configuración real"}).</p>
+              <h2 className="text-[18px] font-semibold">7. Finalizado · Revisión de tu tienda</h2>
+              <p className="text-[13px] text-[#565656]">Lo que tu tienda tiene configurado hoy ({data.mode === "demo" ? "modo demo guiado" : "configuración real"}).</p>
             </div>
-            <div className="grid sm:grid-cols-2 gap-2 text-[13px]">
-              {[
-                `Tienda configurada: ${data.businessName}`,
-                `Evento creado: ${data.eventName}`,
-                `Productos asociados: ${data.selectedProductIds.length}`,
-                `Transmisión preparada: ${data.videoSource === "camara" ? "Directo" : "Pregrabado"}`,
-                `Pagos: ${data.payCard || data.payPse ? "Activos en demo" : "Pendiente activar"}`,
-                `Estrategias: ${data.couponEnabled ? "LIVE10 " : ""}${data.upsellEnabled ? "+ Upsells" : ""}`.trim(),
-              ].map((line) => (
-                <div key={line} className="flex items-center gap-2 p-2.5 rounded-[8px] bg-[#F6F6F6] border border-[#E3E3E3]">
-                  <Check className="w-4 h-4 shrink-0 text-[#141414]" />
-                  <span>{line}</span>
-                </div>
-              ))}
-            </div>
+            <GuideChecklist />
             <div className="flex flex-wrap gap-2 pt-2">
               <Link to={`/v/${data.eventSlug || "coleccion-esenciales"}`} className="min-h-[40px] px-4 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium inline-flex items-center gap-1.5">
                 Publicar evento <ExternalLink className="w-4 h-4" />

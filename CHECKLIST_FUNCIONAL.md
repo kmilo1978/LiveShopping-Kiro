@@ -67,3 +67,15 @@ Leyenda: `[x]` Completo en frontend demo · `[~]` Parcial · `[ ]` Pendiente de 
 - [ ] Video Commerce Landing (Módulo 10)
 - [ ] Integraciones externas, webhooks firmados y MCP (Módulo 19)
 - [ ] Pruebas E2E, seguridad y despliegue (Módulo 20)
+
+## Auditoría de conectividad (2026-12-24)
+- [x] CTA con URL validada: promo `Ver >`, banners, packs, productos y Promo QR
+- [x] Promo QR visible en la sala pública (minuto, duración, posición, cierre)
+- [x] Configuración → Pagos: métodos e instrucciones; flujo de compra Bold / WhatsApp / Lety
+- [x] Configuración → Envíos: costo base y envío gratis suman al total del comprador
+- [x] Configuración → Políticas: modal y enlaces en la sala del comprador
+- [x] Configuración → Tracking: GA4 / Meta / TikTok / Clarity con ID validado y eventos `add_to_cart` y `begin_checkout`
+- [x] Guía de inicio con datos reales, guardado en la configuración y lista de verificación final
+- [ ] Credenciales de pago reales y webhooks (Módulo 13)
+- [ ] Integraciones IA / MCP / Shopify / MercadoLibre / Composio (Módulos 7 y 19)
+- [ ] Persistir Configuración en base de datos (Módulo 3)

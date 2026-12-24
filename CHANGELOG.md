@@ -1,5 +1,14 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
 
+## 2026-12-24 — Auditoría de conectividad: ningún control decorativo
+- **Revisión:** se auditó cada campo y botón (análisis estático + recorrido en navegador real). Resultado completo en `AUDITORIA_CONECTIVIDAD.md`.
+- **CTA con enlace:** además de la promo y los banners, ahora el **pack** y el **producto** aceptan URL `https://`, y el **Promo QR** se muestra en la sala pública (minuto, duración, posición y cierre configurables; el QR lleva a una URL validada).
+- **Configuración ahora conectada:** Pagos (métodos e instrucciones), flujo de compra (Bold / WhatsApp / Lety), Envíos (se suman al total), Políticas (el comprador las lee en un modal), Tracking (GA4, Meta, TikTok y Clarity solo cargan con un ID válido; no se envían compras de demostración) y los interruptores de En vivo (comentarios, banners, mensajes automáticos, cupón LIVE10, productos del evento).
+- **Bloqueado a propósito:** credenciales de pago y la pestaña Integraciones. No se guardan claves en el navegador; los campos quedan desactivados con el módulo que los habilitará (13, 7 y 19).
+- **Guía de inicio:** parte de la configuración real, guarda lo que se edita, copia los datos del evento a la transmisión, muestra cuenta, rol y pedidos reales, corrige el enlace del control (`/transmisiones/<id>`) y añade una lista de verificación final. Cada pestaña de Configuración se abre con `?tab=`.
+- **Sala de control:** el campo del QR se valida y aparece el último pedido de prueba.
+- **Pruebas:** 42 de 43 comprobaciones en navegador real (la restante es un defecto de la prueba; el comportamiento se verificó aparte), 48 pruebas de backend y `pnpm run build` sin errores.
+
 ## 2026-12-24 — Enlaces (URL) en los botones de la promo en vivo y de los banners
 - **Promo en vivo (`Ver >`):** en `Configuración → En vivo` se puede definir el texto del botón y su enlace. Con `https://...` (o un dominio sin `https://`, que se completa solo) abre en otra pestaña; con `#carrito` abre el carrito; vacío mantiene el comportamiento anterior (elección de talla).
 - **Banners (`Ver oferta`):** el enlace ya se pedía al crear el banner; ahora se valida y además se puede **editar el texto y el enlace del botón de un banner ya creado** (`Editar botón`) sin borrarlo. La lista muestra a dónde lleva cada banner.

@@ -23,6 +23,8 @@ export interface OfferRule {
   ctaLabel?: string;
   /** Color de fondo del botón del pack. Si falta, usa el estilo de tarjeta de la tienda. */
   ctaColor?: string;
+  /** Enlace https opcional: el botón del banner abre ese enlace en vez de agregar el pack al carrito. */
+  ctaUrl?: string;
   active: boolean;
 }
 

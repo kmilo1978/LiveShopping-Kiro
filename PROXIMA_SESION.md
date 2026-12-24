@@ -46,3 +46,9 @@ Según `PLAN_MAESTRO_BACKEND.md`:
 - El prototipo `app/server/index.mjs` sigue sirviendo el resto del API y SSE; se reemplaza módulo a módulo. Las rutas de administración nuevas deben pasar por `auth.requireRole(req, res, "<rol>")`.
 - Antes de cada commit: `pnpm run build` y `pnpm test` dentro de `app/`. No subir `.env` ni `app/tsconfig.tsbuildinfo`.
 - En scripts de PowerShell 5.1 evitar letras con acento dentro del propio comando (se dañan); usar `[regex]::Unescape` o editar con las herramientas de archivos.
+
+## Pendiente tras la auditoría de conectividad (2026-12-24)
+1. **Módulo 3:** guardar Configuración, productos y transmisiones en la base de datos; pantalla de equipo (`/api/members`) y cambio de contraseña.
+2. Al añadir o cambiar cualquier función visible: actualizar la Guía de inicio (`/onboarding`) con los nombres reales de la interfaz y mantener sus CTA con campo de URL.
+3. Los controles bloqueados (credenciales de pago, Integraciones) se activan en los Módulos 13, 7 y 19: quitar el aviso y el `disabled` solo cuando exista el backend.
+4. Pendiente de ofrecer: enlace público a internet (requiere hosting o túnel).

@@ -16,6 +16,8 @@ export interface Product {
   colorImages?: Record<string, string>;
   gallery?: string[];
   carouselIntervalSec?: number;
+  /** Enlace https opcional: el botón del banner de este producto abre ese enlace en vez de pedir talla y color. */
+  ctaUrl?: string;
   description: string;
   priceCOP: number;
   image: string;

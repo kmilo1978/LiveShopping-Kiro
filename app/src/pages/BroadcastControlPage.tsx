@@ -4,6 +4,8 @@ import { ArrowLeft, ExternalLink, Upload, Play, Pause, ChevronRight, ChevronLeft
 import { PRODUCTS, formatCOP } from "../data/store";
 import { Switch } from "../components/Switch";
 import QRCode from "qrcode";
+import { CtaUrlField } from "../components/CtaUrlField";
+import { promoQrTarget } from "../components/PromoQrPopup";
 
 const DEFAULT_SCRIPT = `00:00 · ¡Bienvenidos a Colección Esenciales! Hoy arrancamos con la Camiseta Básica blanca ($69.900).
 00:30 · Pasamos a la Camiseta Premium negra ($99.900), recuerden que la talla XL está agotada.
@@ -74,10 +76,19 @@ export function BroadcastControlPage() {
   }
 
   const promoProduct = PRODUCTS.find((p) => p.id === promoQr.productId) ?? PRODUCTS[0];
+  // Último pedido guardado por la sala pública (compras de prueba)
+  const latestOrder = (() => {
+    try {
+      const list = JSON.parse(localStorage.getItem("mi_tienda_orders_v1") || "[]");
+      return Array.isArray(list) && list[0] ? (list[0] as { reference?: string; totalCOP?: number; paymentStatus?: string }) : null;
+    } catch {
+      return null;
+    }
+  })();
   const [promoQrImg, setPromoQrImg] = useState("");
 
   useEffect(() => {
-    const target = (promoQr.url || "").trim() || "https://mitienda.live";
+    const target = promoQrTarget(promoQr.url, "https://mitienda.live");
     const dark = promoQr.qrColor || "#141414";
     let active = true;
     QRCode.toDataURL(target, { width: 240, margin: 1, color: { dark, light: "#FFFFFF" } })
@@ -437,8 +448,10 @@ export function BroadcastControlPage() {
           </div>
 
           <div className="bg-white border border-[#E3E3E3] rounded-[12px] px-4 py-3 flex items-center justify-between gap-2 text-[12.5px]">
-            <span className="text-[#565656]">Pedidos recientes (demo):</span>
-            <span className="font-semibold text-[#141414] tabular-nums">#1042 · $139.800 (Aprobado)</span>
+            <span className="text-[#565656]">Último pedido de prueba:</span>
+            <span className="font-semibold text-[#141414] tabular-nums">
+              {latestOrder ? `${latestOrder.reference ?? "Pedido"} · ${formatCOP(Number(latestOrder.totalCOP) || 0)} (${latestOrder.paymentStatus ?? "Pendiente"})` : "Aún no hay pedidos"}
+            </span>
           </div>
         </div>
 
@@ -634,11 +647,14 @@ export function BroadcastControlPage() {
                       <option key={p.id} value={p.id}>{p.name} ({formatCOP(p.priceCOP)})</option>
                     ))}
                   </select>
-                  <input
-                    value={promoQr.url}
-                    onChange={(e) => updatePromoQr({ url: e.target.value })}
-                    placeholder="Enlace del QR (https://...)"
-                    className="min-h-[34px] px-2.5 rounded-[8px] border border-[#E3E3E3] text-[12px]"
+                  <CtaUrlField
+                    size="sm"
+                    id="control-promo-qr-url"
+                    label="Enlace del QR (https://...)"
+                    value={promoQr.url ?? ""}
+                    onChange={(raw) => updatePromoQr({ url: raw })}
+                    placeholder="https://..."
+                    helper="Vacío: lleva a la sala."
                   />
                   <div className="grid grid-cols-3 gap-1.5 text-[11px]">
                     <label className="flex flex-col gap-1">

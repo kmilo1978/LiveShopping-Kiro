@@ -1,12 +1,25 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Plus, Trash2, Pencil, RotateCcw, X, Copy, Upload } from "lucide-react";
 import { formatCOP, type Product } from "../data/store";
 import { useStore } from "../data/StoreContext";
 import { DateRangePicker } from "../components/DateRangePicker";
 import { Switch } from "../components/Switch";
 import { CtaUrlField } from "../components/CtaUrlField";
+import { promoQrTarget } from "../components/PromoQrPopup";
 import { parseCtaUrl } from "../data/links";
+import {
+  PAYMENT_METHODS,
+  POLICY_TITLES,
+  loadLetyUrl,
+  loadPayments,
+  loadPolicies,
+  saveLetyUrl,
+  savePayments,
+  savePolicies,
+  type PaymentsConfig,
+} from "../data/settings";
+import { isValidClarity, isValidGa4, isValidMeta, isValidTiktok } from "../data/tracking";
 import QRCode from "qrcode";
 import { UI_TEXT, setAppLangEvent, useAppLang, type AppLang } from "../data/i18n";
 
@@ -380,6 +393,7 @@ export function ProductsPage() {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
+  const [ctaUrl, setCtaUrl] = useState("");
   const [sku, setSku] = useState("");
   const [category, setCategory] = useState<NonNullable<Product["category"]>>("Unisex");
   const [price, setPrice] = useState("79900");
@@ -396,6 +410,7 @@ export function ProductsPage() {
   function resetForm() {
     setEditingId(null);
     setName("");
+    setCtaUrl("");
     setSku("");
     setCategory("Unisex");
     setPrice("79900");
@@ -432,6 +447,8 @@ export function ProductsPage() {
     const variants = (sizes.length ? sizes : ["Única"]).map((sz) => ({ size: sz, stock: 10 }));
 
     const parsedInterval = Math.max(1, Math.min(30, Number(carouselIntervalSec) || 3));
+    const linkCheck = parseCtaUrl(ctaUrl);
+    if (!linkCheck.ok) return;
     if (editingId) {
       updateProduct(editingId, {
         name: cleanName,
@@ -441,6 +458,7 @@ export function ProductsPage() {
         colorImages,
         gallery,
         carouselIntervalSec: parsedInterval,
+        ctaUrl: linkCheck.value,
         priceCOP,
         description: description.trim() || "Prenda personalizada.",
         image: image.trim() || "/images/product-basic.png",
@@ -455,6 +473,7 @@ export function ProductsPage() {
         colorImages,
         gallery,
         carouselIntervalSec: parsedInterval,
+        ctaUrl: linkCheck.value,
         priceCOP,
         description: description.trim() || "Prenda personalizada.",
         image: image.trim() || "/images/product-basic.png",
@@ -470,6 +489,7 @@ export function ProductsPage() {
   function startEdit(p: Product) {
     setEditingId(p.id);
     setName(p.name);
+    setCtaUrl(p.ctaUrl ?? "");
     setSku(p.sku);
     setCategory(p.category ?? "Unisex");
     setPrice(String(p.priceCOP));
@@ -688,6 +708,16 @@ export function ProductsPage() {
                 </span>
               ))}
             </div>
+          </div>
+
+          <div className="sm:col-span-2">
+            <CtaUrlField
+              id="product-cta-url"
+              label="Enlace del botón del banner (opcional, https://...)"
+              value={ctaUrl}
+              onChange={setCtaUrl}
+              helper="Vacío: el botón abre la elección de talla y color. Con enlace: lo abre en otra pestaña."
+            />
           </div>
 
           {/* Galería / Carrusel de este producto (hasta 5 imágenes o productos) */}
@@ -1518,7 +1548,7 @@ export function SettingsPage() {
   }
   const [promoQrPreview, setPromoQrPreview] = useState("");
   useEffect(() => {
-    const target = (promoQrCfg.url || "").trim() || "https://mitienda.live";
+    const target = promoQrTarget(promoQrCfg.url, "https://mitienda.live");
     const dark = promoQrCfg.qrColor || "#141414";
     let active = true;
     QRCode.toDataURL(target, { width: 180, margin: 1, color: { dark, light: "#FFFFFF" } })
@@ -1526,18 +1556,6 @@ export function SettingsPage() {
       .catch(() => { if (active) setPromoQrPreview(""); });
     return () => { active = false; };
   }, [promoQrCfg.url, promoQrCfg.qrColor]);
-  const [commentsEnabled, setCommentsEnabled] = useState(() => {
-    try {
-      const saved = localStorage.getItem("mi_tienda_comments_enabled_v1");
-      return saved === null ? true : saved === "true";
-    } catch {
-      return true;
-    }
-  });
-  function toggleCommentsEnabled(next: boolean) {
-    setCommentsEnabled(next);
-    try { localStorage.setItem("mi_tienda_comments_enabled_v1", String(next)); } catch { /* ignore */ }
-  }
   const [cardStyle, setCardStyle] = useState<{
     bgColor: string;
     textColor: string;
@@ -1569,6 +1587,11 @@ export function SettingsPage() {
   function selectCheckoutFlow(next: "bold" | "whatsapp" | "lety") {
     setCheckoutFlow(next);
     try { localStorage.setItem("mi_tienda_checkout_flow_v1", next); } catch { /* ignore */ }
+  }
+  const [letyUrl, setLetyUrl] = useState<string>(loadLetyUrl);
+  function updateLetyUrl(raw: string) {
+    setLetyUrl(raw);
+    saveLetyUrl(raw);
   }
 
   // Tracking, UTM, Píxeles y Mapa de calor
@@ -1623,7 +1646,10 @@ export function SettingsPage() {
 
   function handleAddBanner(e: FormEvent) {
     e.preventDefault();
-    if (!bannerTitle.trim() && !bannerImage) return;
+    if (!bannerTitle.trim() && !bannerImage) {
+      setBannerFormError(bannerKind === "image" ? "Sube la imagen PNG del banner." : "Escribe el texto del banner.");
+      return;
+    }
     const link = parseCtaUrl(bannerCtaUrl);
     if (!link.ok) {
       setBannerFormError(link.message);
@@ -1716,7 +1742,12 @@ export function SettingsPage() {
     });
   }
 
-  const [settingsTab, setSettingsTab] = useState<"general" | "live" | "banners" | "pagos" | "envios" | "dominio" | "politicas" | "tracking" | "integraciones" | "avanzada">("general");
+  const [searchParams] = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const [settingsTab, setSettingsTab] = useState<"general" | "live" | "banners" | "pagos" | "envios" | "dominio" | "politicas" | "tracking" | "integraciones" | "avanzada">(() => {
+    const valid = ["general", "live", "banners", "pagos", "envios", "dominio", "politicas", "tracking", "integraciones", "avanzada"];
+    return (valid.includes(tabParam ?? "") ? tabParam : "general") as "general" | "live" | "banners" | "pagos" | "envios" | "dominio" | "politicas" | "tracking" | "integraciones" | "avanzada";
+  });
   const lang = useAppLang();
   const ui = UI_TEXT[lang];
   const [dnsStatus, setDnsStatus] = useState<"idle" | "checking" | "demo">("idle");
@@ -1733,18 +1764,24 @@ export function SettingsPage() {
     { id: "avanzada", label: ui.tabs.avanzada },
   ] as const;
 
-  const [paymentMode, setPaymentMode] = useState<"demo" | "prod">("demo");
   const [openMethod, setOpenMethod] = useState<string | null>(null);
-  const [enabledMethods, setEnabledMethods] = useState<Record<string, boolean>>({
-    tarjeta: true,
-    pse: true,
-    transferencia: true,
-    llave: true,
-    nequi: true,
-    daviplata: false,
-    addi: true,
-    contraentrega: false,
-  });
+  const [payments, setPayments] = useState<PaymentsConfig>(loadPayments);
+  const enabledPaymentCount = PAYMENT_METHODS.filter((m) => payments.enabled[m.id]).length;
+  function updatePayments(patch: Partial<PaymentsConfig>) {
+    setPayments((prev) => {
+      const next = { ...prev, ...patch };
+      savePayments(next);
+      return next;
+    });
+  }
+  const [policies, setPolicies] = useState<Record<string, string>>(loadPolicies);
+  function updatePolicy(title: string, text: string) {
+    setPolicies((prev) => {
+      const next = { ...prev, [title]: text };
+      savePolicies(next);
+      return next;
+    });
+  }
 
   function handleAddCoupon(e: FormEvent) {
     e.preventDefault();
@@ -1916,7 +1953,7 @@ export function SettingsPage() {
             <h3 className="text-[13.5px] font-semibold">Comentarios en la sala pública</h3>
             <p className="text-[12px] text-[#565656]">Activa o desactiva el chat de comentarios para los compradores durante la transmisión.</p>
           </div>
-          <Switch checked={commentsEnabled} onChange={toggleCommentsEnabled} label="Activar comentarios" />
+          <Switch checked={livePrefs.showComments ?? true} onChange={(v) => updatePref({ showComments: v })} label="Activar comentarios" />
         </div>
         <div className="grid sm:grid-cols-2 gap-4">
           <div className="flex flex-col gap-1">
@@ -1949,11 +1986,6 @@ export function SettingsPage() {
           />
         </div>
         <div className="flex flex-col gap-3.5 pt-1">
-          <Switch
-            label="Mostrar comentarios tipo TikTok al entrar"
-            checked={livePrefs.showComments}
-            onChange={(v) => updatePref({ showComments: v })}
-          />
           <Switch
             label="Mostrar contador de reserva en el carrito"
             checked={livePrefs.showReserveTimer}
@@ -2035,16 +2067,17 @@ export function SettingsPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-[10px] border border-[#E3E3E3]" style={{ backgroundColor: livePrefs.bgColor ?? "#F6F6F6", fontFamily: livePrefs.fontFamily ?? "Inter" }}>
             <div className="flex items-center gap-3">
               <span className="text-[13px] font-semibold" style={{ color: livePrefs.primaryColor ?? "#141414" }}>Vista previa</span>
-              <button
-                type="button"
-                className="px-4 py-2 text-[13px] font-semibold text-white"
+              <span
+                aria-hidden="true"
+                className="inline-block px-4 py-2 text-[13px] font-semibold"
                 style={{
                   backgroundColor: livePrefs.ctaColor ?? "#141414",
+                  color: "#FFFFFF",
                   borderRadius: livePrefs.buttonStyle === "pill" ? "9999px" : livePrefs.buttonStyle === "square" ? "2px" : "8px",
                 }}
               >
                 {livePrefs.buyButtonText || "Comprar ahora"}
-              </button>
+              </span>
             </div>
             <button
               type="button"
@@ -2358,15 +2391,14 @@ export function SettingsPage() {
           </div>
           <div className="grid sm:grid-cols-[1fr_auto] gap-3 items-center p-3 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6]">
             <div className="flex flex-col gap-2">
-              <div className="flex flex-col gap-1">
-                <label className="text-[12px] font-medium text-[#565656]">Enlace del código QR</label>
-                <input
-                  value={promoQrCfg.url ?? ""}
-                  onChange={(e) => updatePromoQrCfg({ url: e.target.value })}
-                  placeholder="https://mitienda.live/v/coleccion-esenciales"
-                  className="min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]"
-                />
-              </div>
+              <CtaUrlField
+                id="promo-qr-url"
+                label="Enlace del código QR (https://...)"
+                value={promoQrCfg.url ?? ""}
+                onChange={(raw) => updatePromoQrCfg({ url: raw })}
+                placeholder="https://mitienda.live/v/coleccion-esenciales"
+                helper="Lo abre el comprador al tocar el QR en la sala. Vacío: lleva a la sala."
+              />
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   value={promoQrCfg.qrLabel ?? "ESCANEA"}
@@ -2633,19 +2665,20 @@ export function SettingsPage() {
         <div className="flex flex-col gap-2.5 pb-4 border-b border-[#E3E3E3]">
           <div>
             <h2 className="text-[16px] font-semibold">Flujo de cierre de pedido</h2>
-            <p className="text-[13px] text-[#565656]">Elige cómo quieres cerrar y atender cada compra al finalizar el checkout.</p>
+            <p className="text-[13px] text-[#565656]">Elige cómo se cierra cada compra. El comprador lo ve en el paso 3 del checkout.</p>
           </div>
           <div className="grid sm:grid-cols-3 gap-2.5">
             {([
-              { id: "bold", title: "Integración con Bold", desc: "Pago en línea (Sandbox / Producción) con tarjeta, PSE o Nequi." },
-              { id: "whatsapp", title: "Resumen por WhatsApp", desc: "Envía el resumen del pedido con productos y total a tu WhatsApp." },
-              { id: "lety", title: "Conectar con Lety.ai", desc: "Deriva el pedido al agente IA de Lety para cierre y seguimiento." },
+              { id: "bold", title: "Integración con Bold", desc: "Pago en línea (Sandbox) con los métodos que actives abajo." },
+              { id: "whatsapp", title: "Resumen por WhatsApp", desc: "Abre WhatsApp con el resumen del pedido, productos y total, para cerrar la venta ahí." },
+              { id: "lety", title: "Conectar con Lety.ai", desc: "Lleva al comprador al asistente de Lety para cierre y seguimiento." },
             ] as const).map((opt) => {
               const active = checkoutFlow === opt.id;
               return (
                 <button
                   key={opt.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => selectCheckoutFlow(opt.id)}
                   className={`p-3 rounded-[10px] border text-left transition-colors ${
                     active
@@ -2659,57 +2692,83 @@ export function SettingsPage() {
               );
             })}
           </div>
+          {checkoutFlow === "whatsapp" && (
+            <p className="text-[12.5px] text-[#565656]">
+              Usa el número de WhatsApp de <strong className="text-[#141414]">Configuración → General</strong>
+              {extraSettings.whatsapp ? `: ${extraSettings.whatsapp}.` : ". Aún no lo has escrito."}
+            </p>
+          )}
+          {checkoutFlow === "lety" && (
+            <CtaUrlField
+              id="lety-url"
+              label="Enlace del asistente de Lety.ai (https://...)"
+              value={letyUrl}
+              onChange={updateLetyUrl}
+              placeholder="https://lety.ai/tu-asistente"
+              helper="El comprador lo abre desde el paso 3, con la referencia del pedido al final."
+            />
+          )}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-[16px] font-semibold">Métodos de pago</h2>
-            <p className="text-[13px] text-[#565656]">Activa cada método y despliégalo para ingresar sus credenciales.</p>
+            <p className="text-[13px] text-[#565656]">
+              Activa los métodos que verá el comprador en el paso 3 y, si quieres, escribe una instrucción para cada uno.
+              {checkoutFlow !== "bold" ? " Con el flujo de cierre elegido arriba, el comprador no elige método en línea." : ""}
+            </p>
           </div>
-          <div className="inline-flex p-1 rounded-[8px] bg-[#EBEBEB] text-[12px]">
-            <button type="button" onClick={() => setPaymentMode("demo")} className={`px-3 py-1 rounded-[6px] font-medium ${paymentMode === "demo" ? "bg-white text-[#141414]" : "text-[#565656]"}`}>Demo</button>
-            <button type="button" onClick={() => setPaymentMode("prod")} className={`px-3 py-1 rounded-[6px] font-medium ${paymentMode === "prod" ? "bg-white text-[#141414]" : "text-[#565656]"}`}>Producción</button>
-          </div>
+          <span className="px-2.5 py-1 rounded-full bg-[#EBEBEB] text-[11px] font-medium text-[#565656]">Modo demo · los cobros reales llegan con el Módulo 13</span>
         </div>
         <div className="divide-y divide-[#E3E3E3] border border-[#E3E3E3] rounded-[10px]">
-          {[
-            { id: "tarjeta", label: "Tarjetas débito y crédito" },
-            { id: "pse", label: "PSE" },
-            { id: "transferencia", label: "Transferencia bancaria" },
-            { id: "llave", label: "Llaves de pago / Bre-B" },
-            { id: "nequi", label: "Nequi" },
-            { id: "daviplata", label: "Daviplata" },
-            { id: "addi", label: "Addi" },
-            { id: "contraentrega", label: "Contraentrega" },
-          ].map((m) => (
+          {PAYMENT_METHODS.map((m) => (
             <div key={m.id} className="p-3.5 flex flex-col gap-3">
               <div className="flex items-center justify-between gap-3">
                 <label className="inline-flex items-center gap-2.5 cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={Boolean(enabledMethods[m.id])}
-                    onChange={() => setEnabledMethods((prev) => ({ ...prev, [m.id]: !prev[m.id] }))}
+                    checked={Boolean(payments.enabled[m.id])}
+                    onChange={(e) => updatePayments({ enabled: { ...payments.enabled, [m.id]: e.target.checked } })}
                     className="w-4 h-4 accent-[#141414]"
                   />
                   <span className="text-[14px] font-medium">{m.label}</span>
                 </label>
                 <button
                   type="button"
+                  aria-expanded={openMethod === m.id}
                   onClick={() => setOpenMethod(openMethod === m.id ? null : m.id)}
                   className="text-[12px] font-medium underline text-[#565656] hover:text-[#141414]"
                 >
-                  {openMethod === m.id ? "Ocultar credenciales" : "Credenciales"}
+                  {openMethod === m.id ? "Ocultar detalles" : "Detalles"}
                 </button>
               </div>
               {openMethod === m.id && (
-                <div className="grid sm:grid-cols-2 gap-2.5 pt-2 border-t border-[#E3E3E3]">
-                  <input type="password" placeholder="API Key / Llave pública" className="min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
-                  <input type="password" placeholder="Secret / Token privado" className="min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
-                  <input placeholder="Instrucciones para el comprador (opcional)" className="sm:col-span-2 min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
+                <div className="flex flex-col gap-2.5 pt-2 border-t border-[#E3E3E3]">
+                  <div className="flex flex-col gap-1">
+                    <label htmlFor={`pay-${m.id}-note`} className="text-[12px] font-medium text-[#565656]">
+                      Instrucciones para el comprador (opcional)
+                    </label>
+                    <input
+                      id={`pay-${m.id}-note`}
+                      value={payments.instructions[m.id] ?? ""}
+                      maxLength={200}
+                      onChange={(e) => updatePayments({ instructions: { ...payments.instructions, [m.id]: e.target.value } })}
+                      placeholder="Ej. Envía el comprobante por WhatsApp"
+                      className="min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]"
+                    />
+                  </div>
+                  <p className="text-[12px] text-[#565656]">
+                    Las claves de este método se guardarán cifradas en el servidor (Módulo 13). Por seguridad no se escriben ni se guardan en este navegador.
+                  </p>
                 </div>
               )}
             </div>
           ))}
         </div>
+        {checkoutFlow === "bold" && enabledPaymentCount === 0 && (
+          <p role="alert" className="rounded-[8px] border border-[#141414] bg-[#F6F6F6] px-3 py-2 text-[12.5px] text-[#141414]">
+            No hay métodos activos: el comprador solo verá Bold Sandbox (prueba). Activa al menos uno.
+          </p>
+        )}
       </div>
 
       {/* Envíos y entregas */}
@@ -2735,18 +2794,44 @@ export function SettingsPage() {
             Recogida en tienda
           </label>
           <label className="flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" className="w-4 h-4 accent-[#141414]" />
-            Entrega de productos digitales
+            <input
+              type="checkbox"
+              checked={livePrefs.digitalDelivery ?? false}
+              onChange={(e) => updatePref({ digitalDelivery: e.target.checked })}
+              className="w-4 h-4 accent-[#141414]"
+            />
+            Entrega de productos digitales (por correo)
           </label>
         </div>
         <div className="grid sm:grid-cols-2 gap-3">
-          <input placeholder="Cobertura (ej. Toda Colombia)" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
-          <input type="number" placeholder="Tarifa base envío (COP)" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px] tabular-nums" />
-          <input type="number" placeholder="Envío gratis desde (COP)" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px] tabular-nums" />
-          <input placeholder="Tiempo estimado (ej. 2 a 4 días hábiles)" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
-          <input placeholder="Horarios de recogida (ej. Lun–Sáb 9 a.m.–6 p.m.)" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
-          <input placeholder="Transportadoras (ej. Coordinadora, Servientrega)" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
+          <div className="flex flex-col gap-1">
+            <label htmlFor="ship-coverage" className="text-[12px] font-medium text-[#565656]">Cobertura</label>
+            <input id="ship-coverage" value={livePrefs.shippingCoverage ?? ""} onChange={(e) => updatePref({ shippingCoverage: e.target.value })} placeholder="Ej. Toda Colombia" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="ship-base" className="text-[12px] font-medium text-[#565656]">Tarifa base de envío (COP)</label>
+            <input id="ship-base" type="number" min="0" value={livePrefs.shippingBaseCOP ?? ""} onChange={(e) => updatePref({ shippingBaseCOP: e.target.value === "" ? "" : Math.max(0, Number(e.target.value) || 0) })} placeholder="Ej. 12000" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px] tabular-nums" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="ship-free" className="text-[12px] font-medium text-[#565656]">Envío gratis desde (COP)</label>
+            <input id="ship-free" type="number" min="0" value={livePrefs.freeShippingFromCOP ?? ""} onChange={(e) => updatePref({ freeShippingFromCOP: e.target.value === "" ? "" : Math.max(0, Number(e.target.value) || 0) })} placeholder="Ej. 150000 (vacío: nunca es gratis)" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px] tabular-nums" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="ship-eta" className="text-[12px] font-medium text-[#565656]">Tiempo estimado</label>
+            <input id="ship-eta" value={livePrefs.shippingEta ?? ""} onChange={(e) => updatePref({ shippingEta: e.target.value })} placeholder="Ej. 2 a 4 días hábiles" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="ship-pickup" className="text-[12px] font-medium text-[#565656]">Horarios de recogida</label>
+            <input id="ship-pickup" value={livePrefs.pickupHours ?? ""} onChange={(e) => updatePref({ pickupHours: e.target.value })} placeholder="Ej. Lun–Sáb 9 a.m.–6 p.m." className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="ship-carriers" className="text-[12px] font-medium text-[#565656]">Transportadoras</label>
+            <input id="ship-carriers" value={livePrefs.shippingCarriers ?? ""} onChange={(e) => updatePref({ shippingCarriers: e.target.value })} placeholder="Ej. Coordinadora, Servientrega" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[13px]" />
+          </div>
         </div>
+        <p className="text-[12px] text-[#565656]">
+          El comprador ve la cobertura, el tiempo estimado y los horarios en el paso 2. La tarifa se suma al total solo con envío a domicilio; recoger en tienda es gratis.
+        </p>
       </div>
 
       {/* Dominio y subdominio personalizado */}
@@ -2856,44 +2941,62 @@ export function SettingsPage() {
       {/* Políticas comerciales */}
       <div className={settingsTab === "politicas" ? "bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4" : "hidden"}>
         <h2 className="text-[16px] font-semibold">Políticas comerciales</h2>
-        {[
-          "Términos y condiciones",
-          "Política de privacidad",
-          "Tratamiento de datos personales",
-          "Política de cambios y devoluciones",
-          "Política de envíos",
-          "Política de garantías",
-          "Preguntas frecuentes (FAQ)",
-        ].map((pol) => (
+        {POLICY_TITLES.map((pol, idx) => (
           <div key={pol} className="flex flex-col gap-1">
-            <label className="text-[12px] font-medium text-[#565656]">{pol}</label>
-            <textarea rows={2} placeholder={`Escribe o pega tu ${pol.toLowerCase()}...`} className="w-full p-2.5 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6] text-[13px]" />
+            <label htmlFor={`policy-${idx}`} className="text-[12px] font-medium text-[#565656]">{pol}</label>
+            <textarea
+              id={`policy-${idx}`}
+              rows={3}
+              value={policies[pol] ?? ""}
+              onChange={(e) => updatePolicy(pol, e.target.value)}
+              placeholder={`Escribe o pega tu ${pol.toLowerCase()}...`}
+              className="w-full p-2.5 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6] text-[13px]"
+            />
           </div>
         ))}
+        <p className="text-[12px] text-[#565656]">
+          Los textos que escribas aquí los ve el comprador en la sala (botón <strong className="text-[#141414]">Políticas</strong> y enlaces del carrito). Si dejas uno vacío, no se muestra.
+        </p>
       </div>
 
       {/* Píxeles, Mapa de calor, UTM, QR y Enlaces */}
       <div className={settingsTab === "tracking" ? "bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4" : "hidden"}>
         <div>
           <h2 className="text-[16px] font-semibold">Analítica, Píxeles y Mapa de calor</h2>
-          <p className="text-[13px] text-[#565656]">Mide cada visita, clic y compra dentro de tu sala de en vivo.</p>
+          <p className="text-[13px] text-[#565656]">Los píxeles con un ID válido se cargan en la sala pública y registran la visita, agregar al carrito e iniciar el pago. Las compras de la demo no se envían, para no contaminar tus métricas reales.</p>
         </div>
         <div className="grid sm:grid-cols-2 gap-3">
           <div className="flex flex-col gap-1">
             <label className="text-[12px] font-medium text-[#565656]">Meta Pixel ID (Facebook / Instagram)</label>
             <input value={tracking.metaPixelId} onChange={(e) => updateTracking({ metaPixelId: e.target.value })} placeholder="Ej. 123456789012345" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
+            {tracking.metaPixelId && !isValidMeta(tracking.metaPixelId) && (
+              <p role="alert" className="text-[11.5px] font-medium text-[#141414]">Formato no válido. Ejemplo: 123456789012345</p>
+            )}
+            {tracking.metaPixelId && isValidMeta(tracking.metaPixelId) && <p className="text-[11.5px] text-[#565656]">ID válido: se cargará en la sala pública.</p>}
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-[12px] font-medium text-[#565656]">TikTok Pixel ID</label>
             <input value={tracking.tiktokPixelId} onChange={(e) => updateTracking({ tiktokPixelId: e.target.value })} placeholder="Ej. CXXXXXXXXXXXX" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
+            {tracking.tiktokPixelId && !isValidTiktok(tracking.tiktokPixelId) && (
+              <p role="alert" className="text-[11.5px] font-medium text-[#141414]">Formato no válido. Ejemplo: CABC12DEF3GH4IJK</p>
+            )}
+            {tracking.tiktokPixelId && isValidTiktok(tracking.tiktokPixelId) && <p className="text-[11.5px] text-[#565656]">ID válido: se cargará en la sala pública.</p>}
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-[12px] font-medium text-[#565656]">Google Analytics 4 (Measurement ID)</label>
             <input value={tracking.ga4Id} onChange={(e) => updateTracking({ ga4Id: e.target.value })} placeholder="Ej. G-XXXXXXXXXX" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
+            {tracking.ga4Id && !isValidGa4(tracking.ga4Id) && (
+              <p role="alert" className="text-[11.5px] font-medium text-[#141414]">Formato no válido. Ejemplo: G-ABC123XYZ9</p>
+            )}
+            {tracking.ga4Id && isValidGa4(tracking.ga4Id) && <p className="text-[11.5px] text-[#565656]">ID válido: se cargará en la sala pública.</p>}
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-[12px] font-medium text-[#565656]">Mapa de calor (Microsoft Clarity / Hotjar ID)</label>
             <input value={tracking.clarityId} onChange={(e) => updateTracking({ clarityId: e.target.value })} placeholder="Ej. k9abc12345" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
+            {tracking.clarityId && !isValidClarity(tracking.clarityId) && (
+              <p role="alert" className="text-[11.5px] font-medium text-[#141414]">Formato no válido. Ejemplo: k9abc12345</p>
+            )}
+            {tracking.clarityId && isValidClarity(tracking.clarityId) && <p className="text-[11.5px] text-[#565656]">ID válido: se cargará en la sala pública.</p>}
           </div>
         </div>
       </div>
@@ -3013,13 +3116,13 @@ export function SettingsPage() {
         <div>
           <h2 className="text-[16px] font-semibold">Integraciones · IA, Lety.ai y MCP</h2>
           <p className="text-[13px] text-[#565656]">
-            Configuración lista para conectar cuando activemos el backend. Las claves se muestran ocultas por defecto.
+            Estos campos están bloqueados hasta conectar el backend (Módulos 7 y 19). Las claves nunca se guardan en el navegador: irán cifradas en el servidor.
           </p>
         </div>
         <div className="grid sm:grid-cols-2 gap-3">
           <div className="flex flex-col gap-1">
             <label className="text-[12px] font-medium text-[#565656]">Modelo / proveedor de IA</label>
-            <select
+            <select disabled
               defaultValue="local"
               className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[14px]"
             >
@@ -3034,6 +3137,7 @@ export function SettingsPage() {
           <div className="flex flex-col gap-1">
             <label className="text-[12px] font-medium text-[#565656]">API Key del proveedor</label>
             <input
+              disabled
               type="password"
               placeholder="••••••••••••••••"
               className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]"
@@ -3042,6 +3146,7 @@ export function SettingsPage() {
           <div className="flex flex-col gap-1">
             <label className="text-[12px] font-medium text-[#565656]">Endpoint Lety.ai (opcional)</label>
             <input
+              disabled
               type="url"
               placeholder="https://api.lety.ai/v1"
               className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]"
@@ -3068,12 +3173,12 @@ export function SettingsPage() {
                 <p className="text-[14px] font-semibold text-[#141414]">Shopify</p>
                 <span className="px-2 py-0.5 rounded-full bg-white border border-[#E3E3E3] text-[11px] font-medium">Pendiente backend</span>
               </div>
-              <input placeholder="tutienda.myshopify.com" className="min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]" />
-              <input type="password" placeholder="Admin API Access Token" className="min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]" />
+              <input disabled placeholder="tutienda.myshopify.com" className="min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]" />
+              <input disabled type="password" placeholder="Admin API Access Token" className="min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]" />
               <div className="flex flex-col gap-1.5 text-[12px] text-[#565656]">
-                <label className="inline-flex items-center gap-2"><input type="checkbox" defaultChecked className="w-3.5 h-3.5 accent-[#141414]" /> Sincronizar productos</label>
-                <label className="inline-flex items-center gap-2"><input type="checkbox" defaultChecked className="w-3.5 h-3.5 accent-[#141414]" /> Descontar inventario</label>
-                <label className="inline-flex items-center gap-2"><input type="checkbox" className="w-3.5 h-3.5 accent-[#141414]" /> Enviar pedidos a Shopify</label>
+                <label className="inline-flex items-center gap-2"><input disabled type="checkbox" defaultChecked className="w-3.5 h-3.5 accent-[#141414]" /> Sincronizar productos</label>
+                <label className="inline-flex items-center gap-2"><input disabled type="checkbox" defaultChecked className="w-3.5 h-3.5 accent-[#141414]" /> Descontar inventario</label>
+                <label className="inline-flex items-center gap-2"><input disabled type="checkbox" className="w-3.5 h-3.5 accent-[#141414]" /> Enviar pedidos a Shopify</label>
               </div>
             </div>
             <div className="p-3.5 rounded-[10px] border border-[#E3E3E3] bg-[#F6F6F6] flex flex-col gap-2.5">
@@ -3081,12 +3186,12 @@ export function SettingsPage() {
                 <p className="text-[14px] font-semibold text-[#141414]">MercadoLibre</p>
                 <span className="px-2 py-0.5 rounded-full bg-white border border-[#E3E3E3] text-[11px] font-medium">Pendiente backend</span>
               </div>
-              <input placeholder="Seller ID / App ID" className="min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]" />
-              <input type="password" placeholder="Access Token / Secret" className="min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]" />
+              <input disabled placeholder="Seller ID / App ID" className="min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]" />
+              <input disabled type="password" placeholder="Access Token / Secret" className="min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]" />
               <div className="flex flex-col gap-1.5 text-[12px] text-[#565656]">
-                <label className="inline-flex items-center gap-2"><input type="checkbox" defaultChecked className="w-3.5 h-3.5 accent-[#141414]" /> Importar publicaciones</label>
-                <label className="inline-flex items-center gap-2"><input type="checkbox" defaultChecked className="w-3.5 h-3.5 accent-[#141414]" /> Sincronizar stock en tiempo real</label>
-                <label className="inline-flex items-center gap-2"><input type="checkbox" className="w-3.5 h-3.5 accent-[#141414]" /> Traer pedidos aprobados</label>
+                <label className="inline-flex items-center gap-2"><input disabled type="checkbox" defaultChecked className="w-3.5 h-3.5 accent-[#141414]" /> Importar publicaciones</label>
+                <label className="inline-flex items-center gap-2"><input disabled type="checkbox" defaultChecked className="w-3.5 h-3.5 accent-[#141414]" /> Sincronizar stock en tiempo real</label>
+                <label className="inline-flex items-center gap-2"><input disabled type="checkbox" className="w-3.5 h-3.5 accent-[#141414]" /> Traer pedidos aprobados</label>
               </div>
             </div>
           </div>
@@ -3104,18 +3209,18 @@ export function SettingsPage() {
           <div className="p-4 rounded-[10px] border border-[#E3E3E3] bg-[#F6F6F6] grid sm:grid-cols-2 gap-3">
             <div className="flex flex-col gap-1">
               <label className="text-[12px] font-medium text-[#565656]">Composio API Key</label>
-              <input type="password" placeholder="cmp_... (se guardará en backend)" className="min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]" />
+              <input disabled type="password" placeholder="cmp_... (se guardará en backend)" className="min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]" />
             </div>
             <div className="flex flex-col gap-1">
               <label className="text-[12px] font-medium text-[#565656]">Entity ID / Workspace</label>
-              <input placeholder="ej. mi-tienda-live" className="min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]" />
+              <input disabled placeholder="ej. mi-tienda-live" className="min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px]" />
             </div>
             <div className="sm:col-span-2 flex flex-wrap gap-x-4 gap-y-1.5 text-[12px] text-[#565656] pt-1">
-              <label className="inline-flex items-center gap-1.5"><input type="checkbox" defaultChecked className="w-3.5 h-3.5 accent-[#141414]" /> Google Sheets</label>
-              <label className="inline-flex items-center gap-1.5"><input type="checkbox" defaultChecked className="w-3.5 h-3.5 accent-[#141414]" /> Gmail</label>
-              <label className="inline-flex items-center gap-1.5"><input type="checkbox" className="w-3.5 h-3.5 accent-[#141414]" /> Notion</label>
-              <label className="inline-flex items-center gap-1.5"><input type="checkbox" className="w-3.5 h-3.5 accent-[#141414]" /> Slack</label>
-              <label className="inline-flex items-center gap-1.5"><input type="checkbox" className="w-3.5 h-3.5 accent-[#141414]" /> HubSpot / CRM</label>
+              <label className="inline-flex items-center gap-1.5"><input disabled type="checkbox" defaultChecked className="w-3.5 h-3.5 accent-[#141414]" /> Google Sheets</label>
+              <label className="inline-flex items-center gap-1.5"><input disabled type="checkbox" defaultChecked className="w-3.5 h-3.5 accent-[#141414]" /> Gmail</label>
+              <label className="inline-flex items-center gap-1.5"><input disabled type="checkbox" className="w-3.5 h-3.5 accent-[#141414]" /> Notion</label>
+              <label className="inline-flex items-center gap-1.5"><input disabled type="checkbox" className="w-3.5 h-3.5 accent-[#141414]" /> Slack</label>
+              <label className="inline-flex items-center gap-1.5"><input disabled type="checkbox" className="w-3.5 h-3.5 accent-[#141414]" /> HubSpot / CRM</label>
             </div>
           </div>
         </div>

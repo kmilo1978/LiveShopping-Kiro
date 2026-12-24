@@ -9,10 +9,12 @@ interface CtaUrlFieldProps {
   id?: string;
   helper?: string;
   placeholder?: string;
+  /** `sm` para paneles angostos como la sala de control. */
+  size?: "md" | "sm";
 }
 
 /** Campo para el enlace de un botón (CTA). Valida mientras se escribe y avisa a dónde llevará. */
-export function CtaUrlField({ label, value, onChange, id, helper, placeholder = "https://... o #carrito" }: CtaUrlFieldProps) {
+export function CtaUrlField({ label, value, onChange, id, helper, placeholder = "https://... o #carrito", size = "md" }: CtaUrlFieldProps) {
   const autoId = useId();
   const fieldId = id ?? autoId;
   const messageId = `${fieldId}-msg`;
@@ -28,7 +30,7 @@ export function CtaUrlField({ label, value, onChange, id, helper, placeholder = 
 
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={fieldId} className="text-[12px] font-medium text-[#565656]">
+      <label htmlFor={fieldId} className={`font-medium text-[#565656] ${size === "sm" ? "text-[11px]" : "text-[12px]"}`}>
         {label}
       </label>
       <input
@@ -42,7 +44,7 @@ export function CtaUrlField({ label, value, onChange, id, helper, placeholder = 
         placeholder={placeholder}
         aria-invalid={error ? true : undefined}
         aria-describedby={note ? messageId : undefined}
-        className={`min-h-[40px] px-3 rounded-[8px] border bg-white text-[14px] text-[#141414] ${error ? "border-[#141414]" : "border-[#E3E3E3]"}`}
+        className={`rounded-[8px] border bg-white text-[#141414] ${size === "sm" ? "min-h-[34px] px-2.5 text-[12px]" : "min-h-[40px] px-3 text-[14px]"} ${error ? "border-[#141414]" : "border-[#E3E3E3]"}`}
       />
       {note && (
         <p id={messageId} role={error ? "alert" : undefined} className={`text-[11.5px] break-all ${error ? "font-medium text-[#141414]" : "text-[#565656]"}`}>

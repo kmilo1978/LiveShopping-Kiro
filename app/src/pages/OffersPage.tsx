@@ -4,6 +4,8 @@ import { useStore } from "../data/StoreContext";
 import { formatCOP, type Product } from "../data/store";
 import { Switch } from "../components/Switch";
 import { PackBannerPreview } from "../components/PackBannerPreview";
+import { CtaUrlField } from "../components/CtaUrlField";
+import { parseCtaUrl } from "../data/links";
 import {
   DEFAULT_BADGE_LABEL,
   DEFAULT_PACK_CTA,
@@ -26,6 +28,7 @@ interface PackFieldsValue {
   compareAtCOP: number;
   ctaLabel: string;
   ctaColor?: string;
+  ctaUrl: string;
   productIds: string[];
 }
 
@@ -163,6 +166,14 @@ function PackFields({ value, products, sumCOP, name, image, idPrefix, onChange, 
         </div>
       </div>
 
+      <CtaUrlField
+        id={`${idPrefix}-url`}
+        label="Enlace del botón (opcional, https://...)"
+        value={value.ctaUrl}
+        onChange={(raw) => onChange({ ctaUrl: raw })}
+        helper="Vacío: el botón agrega el pack al carrito. Con enlace: lo abre en otra pestaña."
+      />
+
       <div className="flex flex-col gap-1.5">
         <p className="text-[11.5px] font-semibold uppercase tracking-wide text-[#565656]">Así lo verá el comprador</p>
         <PackBannerPreview
@@ -198,6 +209,7 @@ export function OffersPage() {
   const [draftBadge, setDraftBadge] = useState(DEFAULT_BADGE_LABEL);
   const [draftCta, setDraftCta] = useState(DEFAULT_PACK_CTA);
   const [draftCtaColor, setDraftCtaColor] = useState<string | undefined>(undefined);
+  const [draftCtaUrl, setDraftCtaUrl] = useState("");
   const [draftImage, setDraftImage] = useState("");
   const [rules, setRules] = useState<OfferRule[]>(loadOffers);
 
@@ -232,6 +244,7 @@ export function OffersPage() {
       badgeLabel: patch.badgeLabel ?? rule.badgeLabel,
       ctaLabel: patch.ctaLabel ?? rule.ctaLabel,
       ctaColor: "ctaColor" in patch ? patch.ctaColor : rule.ctaColor,
+      ctaUrl: patch.ctaUrl !== undefined ? patch.ctaUrl || undefined : rule.ctaUrl,
     });
   }
 
@@ -263,6 +276,11 @@ export function OffersPage() {
         setFormError("El precio tachado debe ser mayor que 0.");
         return;
       }
+      const link = parseCtaUrl(draftCtaUrl);
+      if (!link.ok) {
+        setFormError(link.message);
+        return;
+      }
       const pct = clampPct(draftDiscountPct);
       setRules((prev) => [
         ...prev,
@@ -280,6 +298,7 @@ export function OffersPage() {
           badgeLabel: draftBadge.trim() || DEFAULT_BADGE_LABEL,
           ctaLabel: draftCta.trim() || DEFAULT_PACK_CTA,
           ctaColor: draftCtaColor,
+          ctaUrl: link.value,
           active: true,
         },
       ]);
@@ -306,6 +325,7 @@ export function OffersPage() {
     setDraftBadge(DEFAULT_BADGE_LABEL);
     setDraftCta(DEFAULT_PACK_CTA);
     setDraftCtaColor(undefined);
+    setDraftCtaUrl("");
     setShowNewForm(false);
   }
 
@@ -365,6 +385,7 @@ export function OffersPage() {
                 compareAtCOP: draftCompareCOP,
                 ctaLabel: draftCta,
                 ctaColor: draftCtaColor,
+                ctaUrl: draftCtaUrl,
                 productIds: draftBundleIds,
               }}
               onChange={(patch) => {
@@ -374,6 +395,7 @@ export function OffersPage() {
                 if (patch.badgeLabel !== undefined) setDraftBadge(patch.badgeLabel);
                 if (patch.ctaLabel !== undefined) setDraftCta(patch.ctaLabel);
                 if ("ctaColor" in patch) setDraftCtaColor(patch.ctaColor);
+                if (patch.ctaUrl !== undefined) setDraftCtaUrl(patch.ctaUrl);
               }}
               onUseSum={() => setDraftCompareAt(null)}
             />
@@ -562,6 +584,7 @@ export function OffersPage() {
                         compareAtCOP: packCompare,
                         ctaLabel: r.ctaLabel ?? "",
                         ctaColor: r.ctaColor,
+                        ctaUrl: r.ctaUrl ?? "",
                         productIds: packIds,
                       }}
                       onChange={(patch) => updatePack(r, patch)}

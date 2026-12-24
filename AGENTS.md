@@ -19,6 +19,8 @@
 - **Botones blancos sobre fondo oscuro:** mantener la regla global en `app/src/index.css` (`button.text-white, a.text-white { color: #FFFFFF !important; }`).
 - **No declarar una funcionalidad como terminada solo porque existe su interfaz.** Debe estar conectada al backend, validada y probada.
 - **Sin botones decorativos ni acciones vacías.**
+- **Todo elemento con CTA debe permitir configurar su URL** (solo `https://` o `#carrito`, validada con `app/src/data/links.ts`). Un campo que no hace nada se deja desactivado con el aviso del módulo que lo habilitará.
+- **Guía de inicio al día:** cada vez que se agregue o cambie una función visible, actualizar la Guía paso a paso (`/onboarding`) con los nombres reales de la interfaz y datos reales, y registrar el control en `AUDITORIA_CONECTIVIDAD.md`.
 - **Modo demo aislado:** mantener el modo demo (`Essentials Store`) completamente separado de producción (sin cobros reales, sin mensajería real a contactos ficticios y sin contaminar métricas reales).
 - **Seguridad:** nunca subir credenciales reales, claves API ni archivos `.env` al repositorio. Usar `.env.example`.
 

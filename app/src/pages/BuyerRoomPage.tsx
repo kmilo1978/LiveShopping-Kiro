@@ -4,6 +4,18 @@ import { ShoppingBag, Volume2, VolumeX, MessageCircle, ArrowUp, Share2, X, Check
 import { formatCOP, type Product } from "../data/store";
 import { useStore } from "../data/StoreContext";
 import { resolveCtaLink } from "../data/links";
+import { PromoQrPopup, loadPromoQr } from "../components/PromoQrPopup";
+import {
+  PAYMENT_METHODS,
+  POLICY_TITLES,
+  loadCheckoutFlow,
+  loadLetyUrl,
+  loadPayments,
+  loadPolicies,
+  shippingCost,
+  shippingFromPrefs,
+} from "../data/settings";
+import { initTracking, loadTrackingConfig, track } from "../data/tracking";
 import { DEFAULT_PACK_CTA, isPackOffer, loadOffers, packBadgeText, resolvePack, type OfferRule } from "../data/offers";
 
 interface Comment {
@@ -70,7 +82,7 @@ function getContrastTextColor(hex: string): string {
 }
 
 type Sheet = "none" | "catalog" | "size" | "cart" | "datos" | "pago" | "resultado";
-type PayMethod = "card" | "bank_transfer" | "key" | "addi_demo";
+type PayMethod = "bold" | "card" | "pse" | "bank_transfer" | "key" | "nequi" | "daviplata" | "addi_demo" | "cod";
 type PayOutcome = "approved" | "pending" | "declined" | "expired";
 interface CarouselSlide {
   key: string;
@@ -85,6 +97,8 @@ interface CarouselSlide {
   discountPct?: number;
   ctaLabel?: string;
   ctaColor?: string;
+  /** Enlace https que reemplaza la acción normal del botón (producto o pack). */
+  externalUrl?: string;
 }
 
 export function BuyerRoomPage() {
@@ -154,7 +168,7 @@ export function BuyerRoomPage() {
     const pos = bannerList.length === 1 && b.id === "demo-banner-live10" ? elapsedSec % cycle : elapsedSec;
     return pos >= start && pos < start + dur;
   }) ?? null;
-  const visibleBanner = activeBanner;
+  const visibleBanner = livePrefs.showBanners === false ? null : activeBanner;
   const bannerLink = resolveCtaLink(visibleBanner?.ctaUrl);
 
   const extraSettings = (() => {
@@ -216,6 +230,7 @@ export function BuyerRoomPage() {
 
   // Simular nuevos comentarios reales y respuestas del agente cada pocos segundos
   useEffect(() => {
+    if (livePrefs.autoMessages === false) return;
     const t = setInterval(() => {
       const nextMsg = SIMULATED_CHAT_STREAM[simIdx % SIMULATED_CHAT_STREAM.length];
       setSimIdx((i) => i + 1);
@@ -329,11 +344,23 @@ export function BuyerRoomPage() {
           discountPct: pack.discountPct,
           ctaLabel: r.ctaLabel?.trim() || DEFAULT_PACK_CTA,
           ctaColor: r.ctaColor,
+          externalUrl: (() => {
+            const link = resolveCtaLink(r.ctaUrl);
+            return link.kind === "external" ? link.url : undefined;
+          })(),
         },
       ];
     });
   const carouselSlides: CarouselSlide[] = [
-    ...products.slice(0, 8).map((p) => ({ key: p.id, productId: p.id, name: p.name, priceCOP: p.priceCOP, image: p.image })),
+    ...(Array.isArray(livePrefs.eventProductIds) && livePrefs.eventProductIds.length
+      ? products.filter((p) => (livePrefs.eventProductIds as string[]).includes(p.id))
+      : products
+    )
+      .slice(0, 8)
+      .map((p) => {
+      const link = resolveCtaLink(p.ctaUrl);
+      return { key: p.id, productId: p.id, name: p.name, priceCOP: p.priceCOP, image: p.image, externalUrl: link.kind === "external" ? link.url : undefined };
+    }),
     ...packSlides,
   ];
   const carouselMs = Math.max(2, Number(activeProduct.carouselIntervalSec) || 3.5) * 1000;
@@ -371,7 +398,10 @@ export function BuyerRoomPage() {
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setSheet("none");
+      if (e.key === "Escape") {
+        setSheet("none");
+        setPolicyOpen(null);
+      }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -483,6 +513,20 @@ export function BuyerRoomPage() {
   const [payOutcome, setPayOutcome] = useState<PayOutcome>("approved");
   const [copiedKey, setCopiedKey] = useState(false);
   const [orderRef, setOrderRef] = useState("DEMO-1042");
+  const [policyOpen, setPolicyOpen] = useState<string | null>(null);
+  const [paying, setPaying] = useState(false);
+  const [lastMethodLabel, setLastMethodLabel] = useState("");
+  // Configuración que el comprador ve reflejada (Configuración → Pagos, Envíos y Políticas)
+  const payments = loadPayments();
+  const checkoutFlow = loadCheckoutFlow();
+  const letyLink = resolveCtaLink(loadLetyUrl());
+  const policiesMap = loadPolicies();
+  const shippingCfg = shippingFromPrefs(livePrefs);
+  const promoQrCfg = loadPromoQr();
+  // Píxeles con ID válido (Configuración → Tracking)
+  useEffect(() => {
+    initTracking(loadTrackingConfig());
+  }, []);
 
   const mainItem = upgradedToPremium ? premiumProduct : activeProduct;
   const bumpPrice = bumpRule?.priceCOP ?? capItem.priceCOP;
@@ -501,6 +545,58 @@ export function BuyerRoomPage() {
     ...extraCartItems.map((it) => ({ key: it.key, name: it.name, qty: it.qty, priceCOP: it.priceCOP * it.qty, image: it.image })),
   ];
   const cartEmpty = cartLines.length === 0;
+  /** Si el producto o pack tiene enlace propio, lo abre en otra pestaña. Devuelve true cuando lo abrió. */
+  function openSlideLink(slide: CarouselSlide): boolean {
+    if (!slide.externalUrl) return false;
+    window.open(slide.externalUrl, "_blank", "noopener,noreferrer");
+    return true;
+  }
+
+  /** Agrega un producto o un pack al pedido sin pasar por talla y color (botón + y botones del pack). */
+  function addSlideToCart(slide: CarouselSlide) {
+    const image = slide.packImages?.[0] ?? slide.image;
+    setExtraCartItems((prev) => {
+      const existing = prev.find((it) => it.key === slide.key);
+      if (existing) return prev.map((it) => (it.key === slide.key ? { ...it, qty: it.qty + 1 } : it));
+      return [...prev, { key: slide.key, name: slide.name, image, priceCOP: slide.priceCOP, qty: 1 }];
+    });
+    track("add_to_cart");
+    showToast(`+1 ${slide.name} · Carrito: ${cartCount + 1}`);
+  }
+
+  function calcCouponAmount(code: string, base: number): { label: string; amount: number } | null {
+    const clean = code.trim().toUpperCase();
+    if (clean === "LIVE10" && livePrefs.live10Enabled !== false) return { label: "-10%", amount: Math.round(base * 0.1) };
+    if (clean === "FIJO5000") return { label: "-$5.000", amount: Math.min(5000, base) };
+    if (coupons[clean]) return { label: `-${coupons[clean]}%`, amount: Math.round(base * (coupons[clean] / 100)) };
+    return null;
+  }
+
+  const activeCalc = appliedCoupon ? calcCouponAmount(appliedCoupon.code, subtotal) : null;
+  const discount = activeCalc ? activeCalc.amount : 0;
+  const total = Math.max(0, subtotal - discount);
+  // ---- Envío, total a pagar y métodos disponibles (Configuración → Envíos y Pagos)
+  const shippingCOP = shippingCost(shippingCfg, { pickup: effectivePickup, payableBeforeShipping: total });
+  const payableTotal = total + shippingCOP;
+  const installment = Math.floor(payableTotal / 3);
+  const lastInstallment = payableTotal - installment * 2;
+  const methodOptions: Array<{ id: PayMethod; title: string; desc: string; note?: string }> = [
+    ...(checkoutFlow === "bold"
+      ? [{ id: "bold" as PayMethod, title: "Bold Sandbox (Prueba)", desc: "Pago de prueba procesado por el servidor · Sin cobros reales" }]
+      : []),
+    ...PAYMENT_METHODS.filter((m) => payments.enabled[m.id]).map((m) => ({
+      id: m.roomId as PayMethod,
+      title: m.label,
+      desc: m.id === "addi" ? `Ejemplo: 2 × ${formatCOP(installment)} + ${formatCOP(lastInstallment)} (sin evaluación real)` : m.desc,
+      note: payments.instructions[m.id]?.trim() || undefined,
+    })),
+  ];
+  const effectiveMethod: PayMethod = methodOptions.some((o) => o.id === payMethod) ? payMethod : methodOptions[0]?.id ?? "card";
+  const selectedMethodNote = methodOptions.find((o) => o.id === effectiveMethod)?.note;
+  const isDigital = (type?: string) => type === "Digital" || type === "Curso";
+  const hasDigital =
+    (includeMain && isDigital(mainItem.productType)) || extraCartItems.some((it) => isDigital(products.find((p) => p.id === it.key)?.productType));
+
   const orderSummary = (
     <div className="rounded-[12px] border border-[#E3E3E3] bg-[#F6F6F6] p-3 flex flex-col gap-2">
       <p className="text-[11.5px] font-semibold uppercase tracking-wide text-[#565656]">Tu pedido ({cartCount})</p>
@@ -516,33 +612,153 @@ export function BuyerRoomPage() {
           <span className="font-medium tabular-nums shrink-0">{formatCOP(line.priceCOP)}</span>
         </div>
       ))}
+      {(sheet === "datos" || sheet === "pago") && (
+        <div className="flex items-center justify-between gap-2.5 text-[12.5px] border-t border-[#E3E3E3] pt-2 tabular-nums">
+          <span className="text-[#565656]">Envío</span>
+          <span className="font-medium">
+            {effectivePickup ? "Recoges en tienda · Gratis" : shippingCOP > 0 ? formatCOP(shippingCOP) : shippingCfg.baseCOP > 0 ? "Gratis" : "Sin costo"}
+          </span>
+        </div>
+      )}
+      {(sheet === "datos" || sheet === "pago") && (
+        <div className="flex items-center justify-between gap-2.5 text-[13px] font-semibold tabular-nums">
+          <span>Total a pagar</span>
+          <span>{formatCOP(payableTotal)}</span>
+        </div>
+      )}
     </div>
   );
 
-  /** Agrega un producto o un pack al pedido sin pasar por talla y color (botón + y botones del pack). */
-  function addSlideToCart(slide: CarouselSlide) {
-    const image = slide.packImages?.[0] ?? slide.image;
-    setExtraCartItems((prev) => {
-      const existing = prev.find((it) => it.key === slide.key);
-      if (existing) return prev.map((it) => (it.key === slide.key ? { ...it, qty: it.qty + 1 } : it));
-      return [...prev, { key: slide.key, name: slide.name, image, priceCOP: slide.priceCOP, qty: 1 }];
-    });
-    showToast(`+1 ${slide.name} · Carrito: ${cartCount + 1}`);
+  const policyList = POLICY_TITLES.filter((t) => (policiesMap[t] ?? "").trim());
+  const policyLinks =
+    policyList.length > 0 ? (
+      <span className="inline-flex flex-wrap justify-center gap-x-2.5 gap-y-1">
+        {policyList.map((title) => (
+          <button key={title} type="button" onClick={() => setPolicyOpen(title)} className="underline underline-offset-2 hover:text-[#141414]">
+            {title}
+          </button>
+        ))}
+      </span>
+    ) : null;
+
+  function whatsappOrderHref(ref: string): string {
+    const lines = cartLines.map((l) => `• ${l.name}${l.qty > 1 ? ` ×${l.qty}` : ""}: ${formatCOP(l.priceCOP)}`);
+    const delivery = effectivePickup
+      ? `Recoger en tienda (${storeInfo.pickupAddress})`
+      : [buyerAddress, buyerApt, buyerNeighborhood, buyerCity, buyerDepartment].filter(Boolean).join(", ");
+    const text = [
+      `Hola ${storeInfo.name}, quiero confirmar mi pedido ${ref}:`,
+      ...lines,
+      `Envío: ${effectivePickup ? "Recoger en tienda (gratis)" : shippingCOP > 0 ? formatCOP(shippingCOP) : "Sin costo"}`,
+      `Total: ${formatCOP(payableTotal)}`,
+      `Nombre: ${buyerName.trim()}`,
+      `Celular: ${buyerPhone.trim()}`,
+      `Entrega: ${delivery}`,
+    ].join("\n");
+    return `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(text)}`;
   }
 
-  function calcCouponAmount(code: string, base: number): { label: string; amount: number } | null {
-    const clean = code.trim().toUpperCase();
-    if (clean === "LIVE10") return { label: "-10%", amount: Math.round(base * 0.1) };
-    if (clean === "FIJO5000") return { label: "-$5.000", amount: Math.min(5000, base) };
-    if (coupons[clean]) return { label: `-${coupons[clean]}%`, amount: Math.round(base * (coupons[clean] / 100)) };
-    return null;
+  /** Cierra el pedido según el flujo elegido: Bold (con el servidor), resumen por WhatsApp o Lety.ai. */
+  async function completeCheckout() {
+    if (paying || cartEmpty) return;
+    setFormError("");
+    const newRef = `DEMO-${1043 + Math.floor(Math.random() * 890)}`;
+    let outcome: PayOutcome = payOutcome;
+    let methodLabel = methodOptions.find((o) => o.id === effectiveMethod)?.title ?? "Pago de prueba";
+
+    if (checkoutFlow === "whatsapp") {
+      outcome = "pending";
+      methodLabel = "Resumen por WhatsApp";
+      window.open(whatsappOrderHref(newRef), "_blank", "noopener,noreferrer");
+    } else if (checkoutFlow === "lety") {
+      if (letyLink.kind !== "external") {
+        setFormError("La tienda todavía no configuró el enlace de Lety.ai.");
+        return;
+      }
+      outcome = "pending";
+      methodLabel = "Lety.ai";
+      const target = new URL(letyLink.url);
+      target.searchParams.set("ref", newRef);
+      window.open(target.href, "_blank", "noopener,noreferrer");
+    } else if (effectiveMethod === "bold") {
+      setPaying(true);
+      try {
+        const res = await fetch("/api/payments/bold/simulate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ amountCOP: payableTotal, scenario: payOutcome === "declined" ? "rejected" : payOutcome, reference: newRef }),
+        });
+        if (!res.ok) throw new Error(String(res.status));
+        const data = await res.json();
+        const byStatus = { APPROVED: "approved", PENDING: "pending", REJECTED: "declined", EXPIRED: "expired" } as const;
+        outcome = byStatus[data?.payload?.status as keyof typeof byStatus] ?? payOutcome;
+        methodLabel = "Bold Sandbox (prueba)";
+      } catch {
+        setPaying(false);
+        setFormError("No se pudo contactar con Bold Sandbox. Revisa que el servidor esté encendido e inténtalo de nuevo.");
+        return;
+      }
+      setPaying(false);
+    }
+
+    // Solo descontar stock definitivo cuando el pago es aprobado
+    if (outcome === "approved") {
+      if (includeMain) {
+        updateProduct(mainItem.id, {
+          variants: mainItem.variants.map((v) => (v.size === selectedSize ? { ...v, stock: Math.max(0, v.stock - qty) } : v)),
+        });
+      }
+      if (includeMain && addedCap) {
+        updateProduct(capItem.id, { variants: capItem.variants.map((v) => ({ ...v, stock: Math.max(0, v.stock - 1) })) });
+      }
+    }
+    // Registrar en /pedidos (rechazado/vencido no suma a ventas aprobadas)
+    try {
+      const existing = JSON.parse(localStorage.getItem("mi_tienda_orders_v1") || "[]");
+      const orderItems = [
+        ...(includeMain
+          ? [{ sku: mainItem.sku, name: mainItem.name, size: selectedSize, color: selectedColor, priceCOP: mainItem.priceCOP * qty }]
+          : []),
+        ...(includeMain && addedCap
+          ? [{ sku: capItem.sku, name: capItem.name, size: capItem.variants?.[0]?.size ?? "Única", priceCOP: bumpPrice }]
+          : []),
+        ...extraCartItems.map((it) => ({
+          sku: it.key,
+          name: it.qty > 1 ? `${it.name} ×${it.qty}` : it.name,
+          size: "Única",
+          priceCOP: it.priceCOP * it.qty,
+        })),
+      ];
+      const statusMap = {
+        approved: { payment: "Aprobado", pickup: "Por entregar" },
+        pending: { payment: "Pendiente", pickup: "Por entregar" },
+        declined: { payment: "Rechazado", pickup: "Cancelado" },
+        expired: { payment: "Rechazado", pickup: "Cancelado" },
+      } as const;
+      const newOrder = {
+        reference: newRef,
+        broadcast: "Colección Esenciales",
+        date: "Hoy, ahora",
+        isoDate: new Date().toISOString().slice(0, 10),
+        buyerName: buyerName.trim() || "Comprador invitado",
+        buyerPhone: buyerPhone.trim() || "Sin teléfono",
+        items: orderItems,
+        coupon: appliedCoupon?.code,
+        discountCOP: discount + bundleSavings,
+        shippingCOP,
+        paymentMethod: methodLabel,
+        totalCOP: payableTotal,
+        paymentStatus: statusMap[outcome].payment,
+        pickupStatus: statusMap[outcome].pickup,
+      };
+      localStorage.setItem("mi_tienda_orders_v1", JSON.stringify([newOrder, ...(Array.isArray(existing) ? existing : [])]));
+    } catch { /* ignore */ }
+    setPayOutcome(outcome);
+    setLastMethodLabel(methodLabel);
+    setOrderRef(newRef);
+    setSheet("resultado");
   }
 
-  const activeCalc = appliedCoupon ? calcCouponAmount(appliedCoupon.code, subtotal) : null;
-  const discount = activeCalc ? activeCalc.amount : 0;
-  const total = Math.max(0, subtotal - discount);
-  const installment = Math.floor(total / 3);
-  const lastInstallment = total - installment * 2;
   const reserveLabel = `${String(Math.floor(reserveSec / 60)).padStart(2, "0")}:${String(reserveSec % 60).padStart(2, "0")}`;
 
   const commentInputRef = useRef<HTMLInputElement | null>(null);
@@ -1138,6 +1354,7 @@ export function BuyerRoomPage() {
                   <button
                     type="button"
                     onClick={() => {
+                      if (openSlideLink(slide)) return;
                       if (slide.isPack) {
                         addSlideToCart(slide);
                         setSheet("cart");
@@ -1167,6 +1384,14 @@ export function BuyerRoomPage() {
             )}
           </div>
         </div>
+
+        <PromoQrPopup
+          config={promoQrCfg}
+          fallbackImage={products.find((p) => p.id === promoQrCfg.productId)?.image}
+          elapsedSec={elapsedSec}
+          roomUrl={liveUrl}
+          hidden={sheet !== "none"}
+        />
 
         {/* Toast discreto de confirmación */}
         {toast && (
@@ -1462,6 +1687,7 @@ export function BuyerRoomPage() {
                   <button
                     type="button"
                     onClick={() => {
+                      track("add_to_cart");
                       setIncludeMain(true);
                       setSheet("cart");
                     }}
@@ -1471,7 +1697,8 @@ export function BuyerRoomPage() {
                     {livePrefs.buyButtonText || "Comprar ahora"} · {formatCOP(activeProduct.priceCOP * qty)}
                   </button>
                   <p className="text-[11px] text-center text-[#565656]">
-                    Al continuar aceptas la <span className="underline">política de datos</span> de {storeInfo.name}.
+                    Al continuar aceptas las políticas de {storeInfo.name}
+                    {policyLinks ? <>: {policyLinks}.</> : "."}
                   </p>
                 </>
               )}
@@ -1704,7 +1931,10 @@ export function BuyerRoomPage() {
 
                   <button
                     type="button"
-                    onClick={() => setSheet("datos")}
+                    onClick={() => {
+                      track("begin_checkout");
+                      setSheet("datos");
+                    }}
                     disabled={cartEmpty}
                     className="w-full min-h-[48px] text-white text-[15px] font-semibold tabular-nums disabled:opacity-40 disabled:cursor-not-allowed"
                     style={{ backgroundColor: ctaBg, color: ctaText, borderRadius: ctaRadius }}
@@ -1850,6 +2080,22 @@ export function BuyerRoomPage() {
                       </div>
                     </div>
                   )}
+                  {(shippingCfg.coverage || shippingCfg.eta || shippingCfg.carriers || (effectivePickup && shippingCfg.pickupHours)) && (
+                    <div className="text-[12px] text-[#565656] bg-[#F6F6F6] border border-[#E3E3E3] rounded-[8px] px-3 py-2 flex flex-col gap-0.5">
+                      {effectivePickup ? (
+                        shippingCfg.pickupHours && <span>Horario de recogida: {shippingCfg.pickupHours}</span>
+                      ) : (
+                        <>
+                          {shippingCfg.coverage && <span>Cobertura: {shippingCfg.coverage}</span>}
+                          {shippingCfg.eta && <span>Tiempo estimado: {shippingCfg.eta}</span>}
+                          {shippingCfg.carriers && <span>Transportadoras: {shippingCfg.carriers}</span>}
+                        </>
+                      )}
+                    </div>
+                  )}
+                  {policyLinks && (
+                    <p className="text-[11.5px] text-[#565656]">Al continuar aceptas las políticas de {storeInfo.name}: {policyLinks}.</p>
+                  )}
                   {formError && (
                     <p className="text-[12px] font-medium text-[#141414] bg-[#EBEBEB] px-3 py-2 rounded-[8px]">
                       {formError}
@@ -1880,82 +2126,108 @@ export function BuyerRoomPage() {
                       className="flex-1 min-h-[48px] text-white text-[14px] font-semibold tabular-nums"
                       style={{ backgroundColor: ctaBg, color: ctaText, borderRadius: ctaRadius }}
                     >
-                      Elegir cómo pagar · {formatCOP(total)}
+                      Elegir cómo pagar · {formatCOP(payableTotal)}
                     </button>
                   </div>
                 </>
               )}
 
-              {/* Paso 3 · Método de pago (4 opciones simuladas) */}
+              {/* Paso 3 · Cierre del pedido: según el flujo elegido en Configuración → Pagos */}
               {sheet === "pago" && (
                 <>
                   {orderSummary}
-                  <div className="flex flex-col gap-2">
-                    {[
-                      { id: "bold", title: "Bold Sandbox (Prueba)", desc: "Tarjeta, PSE o Nequi · Conectado a /api/payments/bold/simulate" },
-                      { id: "card", title: "Tarjeta débito o crédito", desc: "Tarjeta ficticia •••• 4242" },
-                      { id: "bank_transfer", title: "Transferencia", desc: "Banco Demo A / B · Sin banca real" },
-                      { id: "key", title: "Llave", desc: "DEMO-TIENDA · Copia para prueba" },
-                      {
-                        id: "addi_demo",
-                        title: "Crédito Addi (simulación)",
-                        desc: `Ejemplo: 2 × ${formatCOP(installment)} + ${formatCOP(lastInstallment)} (sin evaluación real)`,
-                      },
-                    ].map((m) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() => setPayMethod(m.id as PayMethod)}
-                        className={`text-left p-3 rounded-[10px] border transition-colors ${
-                          payMethod === m.id ? "border-[#141414] bg-[#EBEBEB]" : "border-[#E3E3E3] bg-white"
-                        }`}
-                      >
-                        <p className="text-[14px] font-semibold">{m.title}</p>
-                        <p className="text-[12px] text-[#565656] tabular-nums">{m.desc}</p>
-                      </button>
-                    ))}
-                  </div>
+                  {checkoutFlow === "bold" && (
+                    <>
+                      <div className="flex flex-col gap-2">
+                        {methodOptions.map((m) => (
+                          <button
+                            key={m.id}
+                            type="button"
+                            aria-pressed={effectiveMethod === m.id}
+                            onClick={() => setPayMethod(m.id)}
+                            className={`text-left p-3 rounded-[10px] border transition-colors ${
+                              effectiveMethod === m.id ? "border-[#141414] bg-[#EBEBEB]" : "border-[#E3E3E3] bg-white"
+                            }`}
+                          >
+                            <p className="text-[14px] font-semibold">{m.title}</p>
+                            <p className="text-[12px] text-[#565656] tabular-nums">{m.desc}</p>
+                          </button>
+                        ))}
+                      </div>
 
-                  {payMethod === "key" && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        navigator.clipboard?.writeText("DEMO-TIENDA");
-                        setCopiedKey(true);
-                        setTimeout(() => setCopiedKey(false), 2000);
-                      }}
-                      className="min-h-[38px] px-3 rounded-[8px] border border-[#141414] bg-white text-[13px] font-medium"
-                    >
-                      {copiedKey ? "Llave DEMO-TIENDA copiada" : "Copiar llave DEMO-TIENDA"}
-                    </button>
+                      {selectedMethodNote && (
+                        <p className="text-[12.5px] text-[#141414] bg-[#F6F6F6] border border-[#E3E3E3] rounded-[8px] px-3 py-2">{selectedMethodNote}</p>
+                      )}
+
+                      {effectiveMethod === "key" && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard?.writeText("DEMO-TIENDA");
+                            setCopiedKey(true);
+                            setTimeout(() => setCopiedKey(false), 2000);
+                          }}
+                          className="min-h-[38px] px-3 rounded-[8px] border border-[#141414] bg-white text-[13px] font-medium"
+                        >
+                          {copiedKey ? "Llave DEMO-TIENDA copiada" : "Copiar llave DEMO-TIENDA"}
+                        </button>
+                      )}
+
+                      {/* Selector de escenario de prueba (solo demo) */}
+                      <div className="p-3 rounded-[10px] border border-[#E3E3E3] bg-[#F6F6F6] flex flex-col gap-2">
+                        <p className="text-[11.5px] font-semibold text-[#565656]">Escenario de prueba (demo)</p>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {([
+                            { id: "approved", label: "Aprobado" },
+                            { id: "pending", label: "Pendiente" },
+                            { id: "declined", label: "Rechazado" },
+                            { id: "expired", label: "Vencido" },
+                          ] as const).map((sc) => (
+                            <button
+                              key={sc.id}
+                              type="button"
+                              aria-pressed={payOutcome === sc.id}
+                              onClick={() => setPayOutcome(sc.id)}
+                              className={`min-h-[34px] px-2 rounded-[8px] border text-[12px] font-medium transition-colors ${
+                                payOutcome === sc.id
+                                  ? "bg-[#141414] text-white border-[#141414]"
+                                  : "bg-white text-[#565656] border-[#E3E3E3] hover:text-[#141414]"
+                              }`}
+                              style={payOutcome === sc.id ? { backgroundColor: "#141414", color: "#FFFFFF" } : undefined}
+                            >
+                              {sc.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </>
                   )}
 
-                  {/* Selector de escenario de prueba (solo demo) */}
-                  <div className="p-3 rounded-[10px] border border-[#E3E3E3] bg-[#F6F6F6] flex flex-col gap-2">
-                    <p className="text-[11.5px] font-semibold text-[#565656]">Escenario de prueba (demo)</p>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {([
-                        { id: "approved", label: "Aprobado" },
-                        { id: "pending", label: "Pendiente" },
-                        { id: "declined", label: "Rechazado" },
-                        { id: "expired", label: "Vencido" },
-                      ] as const).map((sc) => (
-                        <button
-                          key={sc.id}
-                          type="button"
-                          onClick={() => setPayOutcome(sc.id)}
-                          className={`min-h-[34px] px-2 rounded-[8px] border text-[12px] font-medium transition-colors ${
-                            payOutcome === sc.id
-                              ? "bg-[#141414] text-white border-[#141414]"
-                              : "bg-white text-[#565656] border-[#E3E3E3] hover:text-[#141414]"
-                          }`}
-                          style={payOutcome === sc.id ? { backgroundColor: "#141414", color: "#FFFFFF" } : undefined}
-                        >
-                          {sc.label}
-                        </button>
-                      ))}
+                  {checkoutFlow === "whatsapp" && (
+                    <div className="p-3.5 rounded-[10px] border border-[#E3E3E3] bg-[#F6F6F6] text-[13px] text-[#141414] flex flex-col gap-1.5">
+                      <p className="font-semibold">Cierra tu compra por WhatsApp</p>
+                      <p className="text-[#565656]">
+                        Se abrirá WhatsApp con el resumen de tu pedido ({cartCount} {cartCount === 1 ? "producto" : "productos"}, total {formatCOP(payableTotal)}). La tienda te confirmará el pago y la entrega por ahí.
+                      </p>
                     </div>
-                  </div>
+                  )}
+
+                  {checkoutFlow === "lety" && (
+                    <div className="p-3.5 rounded-[10px] border border-[#E3E3E3] bg-[#F6F6F6] text-[13px] text-[#141414] flex flex-col gap-1.5">
+                      <p className="font-semibold">Continúa con el asistente de Lety.ai</p>
+                      <p className="text-[#565656]">
+                        {letyLink.kind === "external"
+                          ? "Se abrirá el asistente de la tienda en otra pestaña para cerrar tu pedido y darle seguimiento."
+                          : "La tienda todavía no configuró el enlace de Lety.ai. Elige otro flujo en Configuración → Pagos."}
+                      </p>
+                    </div>
+                  )}
+
+                  {formError && (
+                    <p role="alert" className="text-[12px] font-medium text-[#141414] bg-[#EBEBEB] px-3 py-2 rounded-[8px]">
+                      {formError}
+                    </p>
+                  )}
 
                   <div className="flex gap-2">
                     <button
@@ -1967,77 +2239,24 @@ export function BuyerRoomPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        const newRef = `DEMO-${1043 + Math.floor(Math.random() * 890)}`;
-                        // Solo descontar stock definitivo cuando el pago es aprobado
-                        if (payOutcome === "approved") {
-                          const updatedVariants = mainItem.variants.map((v) =>
-                            v.size === selectedSize ? { ...v, stock: Math.max(0, v.stock - qty) } : v
-                          );
-                          if (includeMain) updateProduct(mainItem.id, { variants: updatedVariants });
-                          if (includeMain && addedCap) {
-                            const capVariants = capItem.variants.map((v) => ({
-                              ...v,
-                              stock: Math.max(0, v.stock - 1),
-                            }));
-                            updateProduct(capItem.id, { variants: capVariants });
-                          }
-                        }
-                        // Registrar en /pedidos (rechazado/vencido no suma a ventas aprobadas)
-                        try {
-                          const existing = JSON.parse(localStorage.getItem("mi_tienda_orders_v1") || "[]");
-                          const orderItems = [
-                            ...(includeMain
-                              ? [{ sku: mainItem.sku, name: mainItem.name, size: selectedSize, color: selectedColor, priceCOP: mainItem.priceCOP * qty }]
-                              : []),
-                            ...(includeMain && addedCap
-                              ? [{ sku: capItem.sku, name: capItem.name, size: capItem.variants?.[0]?.size ?? "Única", priceCOP: bumpPrice }]
-                              : []),
-                            ...extraCartItems.map((it) => ({
-                              sku: it.key,
-                              name: it.qty > 1 ? `${it.name} ×${it.qty}` : it.name,
-                              size: "Única",
-                              priceCOP: it.priceCOP * it.qty,
-                            })),
-                          ];
-                          const statusMap = {
-                            approved: { payment: "Aprobado", pickup: "Por entregar" },
-                            pending: { payment: "Pendiente", pickup: "Por entregar" },
-                            declined: { payment: "Rechazado", pickup: "Cancelado" },
-                            expired: { payment: "Rechazado", pickup: "Cancelado" },
-                          } as const;
-                          const newOrder = {
-                            reference: newRef,
-                            broadcast: "Colección Esenciales",
-                            date: "Hoy, ahora",
-                            isoDate: new Date().toISOString().slice(0, 10),
-                            buyerName: buyerName.trim() || "Comprador invitado",
-                            buyerPhone: buyerPhone.trim() || "Sin teléfono",
-                            items: orderItems,
-                            coupon: appliedCoupon?.code,
-                            discountCOP: discount + bundleSavings,
-                            totalCOP: total,
-                            paymentStatus: statusMap[payOutcome].payment,
-                            pickupStatus: statusMap[payOutcome].pickup,
-                          };
-                          localStorage.setItem(
-                            "mi_tienda_orders_v1",
-                            JSON.stringify([newOrder, ...(Array.isArray(existing) ? existing : [])])
-                          );
-                        } catch { /* ignore */ }
-                        setOrderRef(newRef);
-                        setSheet("resultado");
-                      }}
-                      className="flex-1 min-h-[48px] text-white text-[14px] font-semibold tabular-nums"
+                      disabled={paying || cartEmpty || (checkoutFlow === "lety" && letyLink.kind !== "external")}
+                      onClick={() => void completeCheckout()}
+                      className="flex-1 min-h-[48px] text-white text-[14px] font-semibold tabular-nums disabled:opacity-40 disabled:cursor-not-allowed"
                       style={{ backgroundColor: ctaBg, color: ctaText, borderRadius: ctaRadius }}
                     >
-                      Simular pago · {formatCOP(total)}
+                      {paying
+                        ? "Procesando…"
+                        : checkoutFlow === "whatsapp"
+                        ? `Enviar resumen por WhatsApp · ${formatCOP(payableTotal)}`
+                        : checkoutFlow === "lety"
+                        ? `Continuar con Lety.ai · ${formatCOP(payableTotal)}`
+                        : `Simular pago · ${formatCOP(payableTotal)}`}
                     </button>
                   </div>
                 </>
               )}
 
-              {/* Paso 4 · Resultado */}
+{/* Paso 4 · Resultado */}
               {sheet === "resultado" && (
                 <div className="py-2 flex flex-col items-center text-center gap-3">
                   {storeInfo.logo ? (
@@ -2055,7 +2274,7 @@ export function BuyerRoomPage() {
                   <div>
                     <p className="text-[16px] font-semibold">
                       {payOutcome === "approved" && `¡Gracias por tu compra en ${storeInfo.name}!`}
-                      {payOutcome === "pending" && "Estamos verificando tu pago de prueba"}
+                      {payOutcome === "pending" && (checkoutFlow === "whatsapp" ? "Tu pedido quedó listo para cerrar por WhatsApp" : checkoutFlow === "lety" ? "Tu pedido sigue con el asistente de Lety.ai" : "Estamos verificando tu pago de prueba")}
                       {payOutcome === "declined" && "El pago de prueba fue rechazado"}
                       {payOutcome === "expired" && "La sesión de pago de prueba venció"}
                     </p>
@@ -2102,12 +2321,7 @@ export function BuyerRoomPage() {
                     </div>
                     <div className="flex justify-between">
                       <span className="text-[#565656]">Pago</span>
-                      <span>
-                        {payMethod === "card" && "Tarjeta (•••• 4242)"}
-                        {payMethod === "bank_transfer" && "Transferencia (Banco Demo)"}
-                        {payMethod === "key" && "Llave (DEMO-TIENDA)"}
-                        {payMethod === "addi_demo" && "Crédito Addi (3 cuotas)"}
-                      </span>
+                      <span>{lastMethodLabel || "Pago de prueba"}</span>
                     </div>
                     <div className="border-t border-[#E3E3E3] pt-1.5 flex flex-col gap-1">
                       {cartLines.map((line) => (
@@ -2118,6 +2332,12 @@ export function BuyerRoomPage() {
                           <span className="font-medium shrink-0">{formatCOP(line.priceCOP)}</span>
                         </div>
                       ))}
+                      {!effectivePickup && shippingCOP > 0 && (
+                        <div className="flex justify-between gap-2">
+                          <span>Envío</span>
+                          <span className="font-medium shrink-0">{formatCOP(shippingCOP)}</span>
+                        </div>
+                      )}
                       {bundleSavings > 0 && (
                         <div className="flex justify-between text-[#565656]">
                           <span>Descuento Bundle</span>
@@ -2133,11 +2353,24 @@ export function BuyerRoomPage() {
                     </div>
                     <div className="flex justify-between text-[14px] font-bold pt-1.5 border-t border-[#E3E3E3]">
                       <span>Total pagado (demo)</span>
-                      <span>{formatCOP(total)}</span>
+                      <span>{formatCOP(payableTotal)}</span>
                     </div>
                     <p className="text-[11px] text-[#565656] pt-0.5">No hubo cobro ni despacho real.</p>
                   </div>
 
+                  {(() => {
+                    const methodId = PAYMENT_METHODS.find((m) => m.label === lastMethodLabel)?.id ?? "";
+                    const instruction = payments.instructions[methodId]?.trim();
+                    return instruction ? (
+                      <p className="w-full text-left text-[12.5px] bg-[#F6F6F6] border border-[#E3E3E3] rounded-[8px] px-3 py-2">{instruction}</p>
+                    ) : null;
+                  })()}
+                  {!effectivePickup && shippingCfg.eta && payOutcome !== "declined" && payOutcome !== "expired" && (
+                    <p className="w-full text-left text-[12.5px] text-[#565656]">Tiempo estimado de entrega: {shippingCfg.eta}.</p>
+                  )}
+                  {hasDigital && shippingCfg.digitalDelivery && payOutcome === "approved" && (
+                    <p className="w-full text-left text-[12.5px] text-[#565656]">Los productos digitales llegarán a tu correo{buyerEmail ? " (" + buyerEmail + ")" : ""}.</p>
+                  )}
                   {/* Oferta posterior a compra (opcional, compra separada) */}
                   {payOutcome === "approved" && postRule?.active === true && includeMain && !addedCap && (
                     <div className="w-full text-left p-3 rounded-[10px] border border-[#141414] bg-white flex items-center justify-between gap-3">
@@ -2216,6 +2449,7 @@ export function BuyerRoomPage() {
                       </a>
                     </div>
                     <p className="text-[11px]">{livePrefs.businessHours ?? "Lun–Sáb · 9:00 a. m. a 6:00 p. m."}</p>
+                    {policyLinks && <div className="text-center">{policyLinks}</div>}
                     <div className="flex items-center justify-center gap-2 pt-1">
                       {extraSettings.instagram && (
                         <a
@@ -2281,6 +2515,53 @@ export function BuyerRoomPage() {
       )}
       </div>
 
+      {/* Políticas de la tienda (texto escrito en Configuración → Políticas) */}
+      {policyOpen && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-[#141414]/55 p-4"
+          onClick={() => setPolicyOpen(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Políticas de la tienda"
+        >
+          <div
+            className="w-full max-w-[520px] max-h-[82dvh] rounded-[16px] bg-white text-[#141414] shadow-2xl flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 p-4 border-b border-[#E3E3E3]">
+              <h2 className="text-[16px] font-semibold leading-tight">{policyOpen}</h2>
+              <button
+                type="button"
+                onClick={() => setPolicyOpen(null)}
+                aria-label="Cerrar políticas"
+                className="w-[36px] h-[36px] shrink-0 rounded-[8px] border border-[#E3E3E3] inline-flex items-center justify-center hover:bg-[#EBEBEB]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            {policyList.length > 1 && (
+              <div className="flex flex-wrap gap-1.5 px-4 pt-3">
+                {policyList.map((title) => (
+                  <button
+                    key={title}
+                    type="button"
+                    aria-pressed={policyOpen === title}
+                    onClick={() => setPolicyOpen(title)}
+                    className={`px-2.5 py-1 rounded-full border text-[11.5px] font-medium ${
+                      policyOpen === title ? "bg-[#141414] text-white border-[#141414]" : "bg-white text-[#565656] border-[#E3E3E3]"
+                    }`}
+                  >
+                    {title}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="p-4 overflow-y-auto text-[13.5px] leading-[21px] whitespace-pre-wrap">
+              {(policiesMap[policyOpen] ?? "").trim() || "La tienda aún no publicó este texto."}
+            </div>
+          </div>
+        </div>
+      )}
       {/* Botón flotante de WhatsApp (solo cuando está activo en /configuracion, oculto en mockup móvil) */}
       {showWhatsappFloat && previewDevice !== "mobile" && (
         <a
