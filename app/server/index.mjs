@@ -18,7 +18,7 @@ const auth = createAuth({
 });
 
 // Agentes IA: políticas, guion de ventas, análisis de informes y teleprompter.
-const aiApi = createAiApi({ auth, pool: getPool, apiKey: config.aiApiKey, model: config.aiModel });
+const aiApi = createAiApi({ auth, pool: getPool, vaultSecret: config.aiKeysSecret });
 
 // Configuración de la tienda en base de datos (Módulo 3).
 const storeApi = createStoreApi({

@@ -36,3 +36,17 @@
 - **Nunca** hacer commit ni push al repositorio original `https://github.com/kmilo1978/liveshopping` (queda solo como referencia). Antes de cada `git push`, verificar con `git remote -v` que `origin` apunta a `LiveShopping-Kiro`.
 - Actualizar `ESTADO_ACTUAL.md`, `CHECKLIST_FUNCIONAL.md` y `CHANGELOG.md` después de completar cada módulo.
 - Comunicarse con el usuario en **español claro, sencillo y sin jerga técnica innecesaria**.
+
+## 5. Agentes IA y conexiones a proveedores (2026-12-24)
+Esta sección es la fuente de verdad para cualquier agente que la retome. Lee también `ESTADO_ACTUAL.md` (apartado "Agentes IA") y `PROXIMA_SESION.md`.
+
+**Reglas obligatorias:**
+- **Ninguna clave de proveedor de IA se guarda en el repositorio, en `localStorage`, en cookies ni en el navegador.** Las claves se pegan en la pantalla, viajan por HTTPS y se guardan **cifradas** (AES-256-GCM, `app/server/ai/vault.mjs`) en la tabla `store_ai_providers`.
+- La clave de cifrado se llama **`AI_KEYS_SECRET`** y vive solo en el `.env` del servidor (mínimo 32 caracteres). Si cambia, las claves guardadas dejan de poder leerse: no la rotes sin volver a pegar las claves.
+- **Ninguna respuesta de la API devuelve una clave completa.** Solo `keyHint` (últimos 4 caracteres). Los mensajes de error pasan por `scrub()` antes de mostrarse.
+- Los endpoints de los proveedores son **fijos y https** (`app/server/ai/providers.mjs`). No se aceptan URLs escritas por el usuario, para que una clave nunca viaje a un servidor desconocido.
+- Solo `admin` o `owner` conectan, prueban, activan o quitan proveedores. `viewer` solo ve la lista. `operator` puede generar textos.
+- Los agentes **nunca** envían datos de compradores (nombres, teléfonos, correos) al modelo. Solo productos, precios, envíos, pagos, políticas y cifras agregadas.
+- Cada acción de IA queda en `audit_logs` (`ai.provider_saved`, `ai.provider_tested`, `ai.provider_activated`, `ai.provider_removed`, `ai.generate`) **sin** la clave ni el texto de la clave.
+- Si un proveedor falla, el agente vuelve a la plantilla y lo dice. Nunca se inventa una respuesta.
+- Antes de cerrar cualquier cambio en esta sección: `pnpm test` (incluye `server/ai/*.test.mjs`) y `pnpm run build` en `app/`.

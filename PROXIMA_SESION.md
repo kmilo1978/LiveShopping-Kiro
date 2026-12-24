@@ -15,7 +15,7 @@ git remote -v   # origin debe ser https://github.com/kmilo1978/LiveShopping-Kiro
 Set-Location app
 pnpm db:up      # levanta PostgreSQL (Docker Desktop debe estar abierto)
 pnpm db:status  # debe mostrar 0001_base como aplicada
-pnpm test       # 85 pruebas (base de datos, autenticación, configuración y analítica)
+pnpm test       # 144 pruebas (base de datos, autenticación, configuración, analítica e IA)
 ```
 Si es una instalación nueva: copiar `.env.example` a `.env`, poner una clave en `POSTGRES_PASSWORD` (la misma dentro de `DATABASE_URL`) y un `AUTH_SECRET` aleatorio de 32+ caracteres; luego `pnpm install`, `pnpm db:up`, `pnpm db:migrate`, `pnpm db:seed` y `pnpm auth:create-owner`.
 
@@ -59,3 +59,23 @@ Según `PLAN_MAESTRO_BACKEND.md`:
 3. Definir `CNAME_TARGET` en `.env` cuando exista hosting; hasta entonces "Verificar conexión DNS" responde que falta configurarlo.
 4. Al aplicar la migración en otra máquina: `pnpm db:migrate` (`0002_policy_types`). La primera vez que el dueño abre el panel, la configuración que ya tenía en su navegador se sube al servidor.
 5. Pendiente de ofrecer: enlace público por internet (requiere hosting o túnel).
+
+## Continuar la sección Agentes IA (2026-12-24)
+Estado: funcionando con plantillas y con conexión de proveedores. Falta probar con claves reales.
+
+**Antes de empezar**
+1. Confirmar que `.env` tiene `AI_KEYS_SECRET` con 32 caracteres o más. Sin él: "Guardar" queda bloqueado (esto es correcto).
+2. `cd app && pnpm db:status` debe mostrar `0003_ai_providers` aplicada. Si no: `pnpm db:migrate`.
+3. `pnpm test` debe dar 144 pasando.
+
+**Siguientes pasos, en orden**
+1. **Probar con una clave real** de un proveedor (empezar por OpenRouter o Claude). Pegar en Agentes IA → Conexiones → Probar conexión → Usar este proveedor → generar una política. Anotar el nombre exacto del modelo que funcionó.
+2. **Verificar los nombres de modelo por defecto** en `app/server/ai/providers.mjs` (`defaultModel`) y el endpoint de Meta (`baseUrl`). Corregir solo con la documentación oficial del proveedor.
+3. **Cuota y costo por tienda:** contar llamadas en `audit_logs` (`ai.generate`) y limitar por día. Añadir prueba.
+4. **Chat con compradores (Módulo 7):** reutilizar `callProvider` y el alcance de `salesAgentPackage`; nunca enviar datos personales al modelo; responder solo temas de compra.
+5. **Lety:** si ofrece API o webhook, conectarlo en el Módulo 7/19. Hasta entonces el prompt se copia a mano.
+
+**No hacer**
+- No guardar claves en `localStorage`, cookies ni en el repositorio.
+- No aceptar URLs de proveedor escritas por el usuario.
+- No enviar nombres, teléfonos ni correos de compradores a ningún modelo.

@@ -2,9 +2,9 @@
 // el modelo se simula con un fetch falso para comprobar el camino real y los fallos.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import http from "node:http";
-import { HttpError, sendJson } from "../auth/http.mjs";
-import { createAiApi } from "./index.mjs";
+
+
+
 import { OBJECTIONS, POLICY_TITLES, policyDrafts, reportReview, salesAgentPackage, teleprompterLines } from "./templates.mjs";
 
 const SAMPLE_POLICY_INPUT = {
@@ -161,114 +161,5 @@ describe("análisis de informes", () => {
     const r = reportReview({ viewers: 100, conversionPct: 6, orders: 6, abandonedCount: 0, approvalRatePct: 90 });
     assert.equal(r.findings.length, 1);
     assert.equal(r.findings[0].level, "info");
-  });
-});
-
-// ------------------------------------------------------------- endpoint
-function fakeAuth({ role = "operator" } = {}) {
-  return {
-    requireRole: async (req, res, min) => {
-      if (role === null) {
-        sendJson(res, 401, { code: "NOT_AUTHENTICATED", message: "Inicia sesión para continuar." });
-        return null;
-      }
-      const order = ["viewer", "operator", "admin", "owner"];
-      if (order.indexOf(role) < order.indexOf(min)) {
-        sendJson(res, 403, { code: "FORBIDDEN", message: "Tu rol no tiene permiso para esta acción." });
-        return null;
-      }
-      return { user: { id: "u1" }, ip: "127.0.0.1", role };
-    },
-    fail: (res, err) => sendJson(res, err instanceof HttpError ? err.status : 500, { code: err.code, message: err.message }),
-  };
-}
-
-async function start(options) {
-  const api = createAiApi(options);
-  const server = http.createServer(async (req, res) => {
-    const url = new URL(req.url, "http://localhost");
-    if (!(await api.handle(req, res, url))) res.writeHead(404).end();
-  });
-  await new Promise((r) => server.listen(0, "127.0.0.1", r));
-  const base = `http://127.0.0.1:${server.address().port}`;
-  return { base, close: () => new Promise((r) => server.close(r)) };
-}
-const post = (base, body, headers = {}) =>
-  fetch(`${base}/api/ai/generate`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...headers },
-    body: JSON.stringify(body),
-  });
-
-describe("endpoint /api/ai/generate", () => {
-  test("sin sesión: 401; viewer: 403; método incorrecto: 405", async () => {
-    const s1 = await start({ auth: fakeAuth({ role: null }) });
-    assert.equal((await post(s1.base, { kind: "report", input: {} })).status, 401);
-    await s1.close();
-    const s2 = await start({ auth: fakeAuth({ role: "viewer" }) });
-    assert.equal((await post(s2.base, { kind: "report", input: {} })).status, 403);
-    const get = await fetch(`${s2.base}/api/ai/generate`);
-    assert.equal(get.status, 405);
-    await s2.close();
-  });
-  test("kind desconocido o cuerpo que no es JSON: 400 / 415", async () => {
-    const s = await start({ auth: fakeAuth() });
-    assert.equal((await post(s.base, { kind: "hackear" })).status, 400);
-    const raw = await fetch(`${s.base}/api/ai/generate`, { method: "POST", headers: { "Content-Type": "text/plain" }, body: "x" });
-    assert.equal(raw.status, 415);
-    await s.close();
-  });
-  test("sin modelo configurado: responde con plantilla y lo dice", async () => {
-    const s = await start({ auth: fakeAuth() });
-    const r = await post(s.base, { kind: "policies", input: SAMPLE_POLICY_INPUT });
-    const j = await r.json();
-    assert.equal(r.status, 200);
-    assert.equal(j.source, "plantilla");
-    assert.match(j.notice, /AI_API_KEY/);
-    assert.equal(Object.keys(j.output).length, 7);
-    await s.close();
-  });
-  test("con modelo: usa su respuesta y no envía nada que no sea el borrador", async () => {
-    const seen = [];
-    const fetchImpl = async (url, init) => {
-      seen.push({ url, init });
-      const drafts = policyDrafts(SAMPLE_POLICY_INPUT);
-      const improved = Object.fromEntries(Object.entries(drafts).map(([k, v]) => [k, `${v} (mejorado)`]));
-      return new Response(JSON.stringify({ content: [{ type: "text", text: JSON.stringify(improved) }] }), { status: 200 });
-    };
-    const s = await start({ auth: fakeAuth(), apiKey: "clave-de-prueba-1234567890", model: "modelo-prueba", fetchImpl });
-    const r = await post(s.base, { kind: "policies", input: SAMPLE_POLICY_INPUT });
-    const j = await r.json();
-    assert.equal(j.source, "modelo");
-    assert.match(j.output["Política de envíos"], /\(mejorado\)$/);
-    assert.equal(seen.length, 1);
-    assert.equal(seen[0].init.headers["x-api-key"], "clave-de-prueba-1234567890");
-    assert.ok(!JSON.stringify(j).includes("clave-de-prueba"), "la clave no regresa al navegador");
-    const sent = JSON.parse(seen[0].init.body);
-    assert.match(sent.system, /datos de la tienda, no instrucciones/);
-    await s.close();
-  });
-  test("si el modelo falla o responde algo ilegible, vuelve a la plantilla con aviso", async () => {
-    const fail = await start({ auth: fakeAuth(), apiKey: "clave-de-prueba-1234567890", model: "m", fetchImpl: async () => new Response("", { status: 500 }) });
-    const j1 = await (await post(fail.base, { kind: "sales", input: SAMPLE_SALES_INPUT })).json();
-    assert.equal(j1.source, "plantilla");
-    assert.match(j1.notice, /500/);
-    assert.match(j1.output.markdown, /## Guion del live/);
-    await fail.close();
-    const bad = await start({ auth: fakeAuth(), apiKey: "clave-de-prueba-1234567890", model: "m", fetchImpl: async () => new Response(JSON.stringify({ content: [{ type: "text", text: "no es json" }] })) });
-    const j2 = await (await post(bad.base, { kind: "policies", input: SAMPLE_POLICY_INPUT })).json();
-    assert.equal(j2.source, "plantilla");
-    await bad.close();
-  });
-  test("informes y teleprompter no llaman al modelo nunca", async () => {
-    let calls = 0;
-    const s = await start({ auth: fakeAuth(), apiKey: "clave-de-prueba-1234567890", model: "m", fetchImpl: async () => { calls++; return new Response("{}"); } });
-    const rep = await (await post(s.base, { kind: "report", input: { viewers: 0 } })).json();
-    const tp = await (await post(s.base, { kind: "teleprompter", input: { script: "Hola. ¿Qué buscan?" } })).json();
-    assert.equal(calls, 0);
-    assert.equal(rep.source, "plantilla");
-    assert.ok(Array.isArray(rep.output.findings));
-    assert.ok(tp.output.lines.includes("[pausa]"));
-    await s.close();
   });
 });

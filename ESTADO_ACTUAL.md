@@ -1,7 +1,7 @@
 # ESTADO_ACTUAL.md — Auditoría del Estado Actual
 
 - **Fecha de corte:** 2026-12-24
-- **Último hito:** Inicio con datos reales (analítica y control del negocio) y Módulo 3 (Configuración en base de datos) implementados y probados, sobre los Módulos 1 y 2. Ver `CHANGELOG.md`.
+- **Último hito:** Agentes IA con conexiones a proveedores (OpenRouter, NVIDIA, ChatGPT, Claude, Gemini, Meta) y claves cifradas en el servidor. Ver `AGENTS.md` §5 y el apartado "Agentes IA".
 - **Repositorio de trabajo:** `https://github.com/kmilo1978/LiveShopping-Kiro` (rama `main`). El repositorio original `kmilo1978/liveshopping` es solo referencia y no se modifica.
 - **Directorio de la app:** `C:\Users\Usuario\Documents\LiveShopping-Kiro\app`
 - **Estado del build (`tsc -b && vite build`):** Aprobado (0 errores, bundle JS ~557 kB / gzip 151 kB).
@@ -62,3 +62,41 @@ En `docs/` siguen disponibles: `OBJETIVO.md`, `DECISIONES.md`, `DISENO_FINAL.md`
 - **Dominio propio:** verificación CNAME real; necesita `CNAME_TARGET` en `.env` (hoy vacío).
 - **Aún local:** nombre y logo de la tienda, banners, cupones, productos, pedidos, eventos y la promo QR.
 - **Migración aplicada a la base local:** `0002_policy_types` (`pnpm db:status`).
+
+## Agentes IA (2026-12-24)
+**Qué está hecho**
+- **Asistente de políticas** (Configuración → Políticas): genera los 7 textos con datos reales de la tienda. Editable. "Usar" guarda en Políticas y se sincroniza con el servidor.
+- **Agente de ventas** (`/agentes` → Agente de ventas): prompt del agente de Lety con alcance limitado a la venta, reglas anti-invención, 12 objeciones con datos reales, guion del live y teleprompter (máx. 12 palabras por línea, pausa tras cada pregunta).
+- **Revisar informes** (`/agentes` → Revisar informes): hallazgos con evidencia y acción, e ideas para el próximo live. Solo cifras.
+- **Conexiones** (`/agentes` → Conexiones): pegar la clave de **OpenRouter, NVIDIA, ChatGPT (OpenAI), Claude (Anthropic), Gemini (Google) y Meta (Llama API)**, elegir modelo, probar conexión, usar uno y quitarlo. La clave se cifra y no vuelve a mostrarse.
+- Migración `0003_ai_providers` (reversible).
+
+**Dónde está el código**
+| Pieza | Archivo |
+| --- | --- |
+| Plantillas y reglas (puras, sin red) | `app/server/ai/templates.mjs` |
+| Proveedores, formas de petición y lectura | `app/server/ai/providers.mjs` |
+| Cifrado de claves | `app/server/ai/vault.mjs` |
+| Acceso a base de datos | `app/server/ai/store.mjs` |
+| Endpoints `/api/ai/*` | `app/server/ai/index.mjs` |
+| Pruebas de plantillas | `app/server/ai/ai.test.mjs` |
+| Pruebas de conexiones (base de datos real) | `app/server/ai/providers.test.mjs` |
+| Panel de conexiones | `app/src/components/AiConnections.tsx` |
+| Paneles de agentes y políticas | `app/src/components/AgentAssistants.tsx` |
+| Datos que se envían (sin compradores) | `app/src/data/agentData.ts` |
+| Página | `app/src/pages/AgentesPage.tsx` |
+
+**Cómo funciona**
+1. Admin pega la clave de un proveedor → `PUT /api/ai/providers/:id` la cifra y la guarda.
+2. "Probar conexión" → `POST /api/ai/providers/:id/test` envía una petición mínima al proveedor.
+3. "Usar este proveedor" → `POST .../activate` (solo uno activo por tienda, en transacción).
+4. Políticas y agente de ventas → `POST /api/ai/generate`: si hay proveedor activo, lo mejora; si no, plantilla con aviso. Informes y teleprompter siempre son plantilla.
+
+**Estado de las pruebas (2026-12-24):** `pnpm test` = 144 pruebas (incluye 58 de IA: 39 de conexiones contra base de datos real y 19 de plantillas). Navegador: la pestaña Conexiones se verificó sin `AI_KEYS_SECRET` (aviso y bloqueo). El guardado completo se verificó en la prueba de base de datos, con su propio secreto.
+
+**Pendiente en esta sección**
+- Configurar `AI_KEYS_SECRET` en el `.env` local del dueño (sin él no se puede guardar ninguna clave).
+- Probar con claves reales de cada proveedor (hasta ahora solo con simuladores). Los nombres de modelo por defecto son sugerencias: confirmar en la documentación de cada proveedor, sobre todo Meta (`api.llama.com`) y NVIDIA.
+- Chat en vivo con el comprador (Módulo 7); hoy el agente genera el prompt, no conversa.
+- Integración directa con Lety si ofrece API (Módulo 7/19). Hoy el prompt se pega a mano.
+- Límite de uso y costo por tienda (no existe todavía).

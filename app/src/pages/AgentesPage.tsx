@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useStore } from "../data/StoreContext";
 import { SalesAgentPanel, ReportAnalysisPanel } from "../components/AgentAssistants";
+import { AiConnections } from "../components/AiConnections";
 
-type Tab = "ventas" | "analisis";
+type Tab = "conexiones" | "ventas" | "analisis";
 
 /** Agentes IA: agente de ventas para Lety (con guion y teleprompter) y análisis de informes. Las políticas están en Configuración → Políticas. */
 export function AgentesPage() {
@@ -18,6 +19,7 @@ export function AgentesPage() {
       </div>
       <div className="flex items-center gap-1.5 border-b border-[#E3E3E3] pb-2" role="tablist" aria-label="Agentes">
         {([
+          { id: "conexiones", label: "Conexiones" },
           { id: "ventas", label: "Agente de ventas" },
           { id: "analisis", label: "Revisar informes" },
         ] as const).map((t) => (
@@ -34,7 +36,9 @@ export function AgentesPage() {
         ))}
       </div>
       <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5">
-        {tab === "ventas" ? (
+        {tab === "conexiones" ? (
+          <AiConnections />
+        ) : tab === "ventas" ? (
           <SalesAgentPanel storeName={storeInfo.name} products={products} liveTitle={live?.title ?? ""} />
         ) : (
           <ReportAnalysisPanel products={products} broadcasts={broadcasts} />

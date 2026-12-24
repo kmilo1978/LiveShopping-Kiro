@@ -31,9 +31,8 @@ const schema = z.object({
     .optional(),
   SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(720).default(24),
   // Destino al que deben apuntar (CNAME) los dominios propios de las tiendas. Sin él, verificar dominios responde 503.
-  // Agentes IA (opcionales). La clave solo vive en el servidor. Sin ellas, los agentes usan plantillas.
-  AI_API_KEY: z.string().trim().min(20).optional().or(z.literal("").transform(() => undefined)),
-  AI_MODEL: z.string().trim().min(3).max(100).optional().or(z.literal("").transform(() => undefined)),
+  // Cifra las claves de IA que pegan las tiendas (AES-256-GCM). Obligatoria para conectar proveedores. Mínimo 32 caracteres.
+  AI_KEYS_SECRET: z.string().min(32, "AI_KEYS_SECRET debe tener al menos 32 caracteres").optional(),
   CNAME_TARGET: z
     .string()
     .trim()
@@ -59,8 +58,7 @@ export const config = Object.freeze({
   authSecret: parsed.data.AUTH_SECRET,
   sessionTtlHours: parsed.data.SESSION_TTL_HOURS,
   cnameTarget: parsed.data.CNAME_TARGET,
-  aiApiKey: parsed.data.AI_API_KEY,
-  aiModel: parsed.data.AI_MODEL,
+  aiKeysSecret: parsed.data.AI_KEYS_SECRET,
   // La cookie lleva Secure (y prefijo __Host-) cuando la app corre con HTTPS o en producción.
   secureCookies: parsed.data.NODE_ENV === "production" || parsed.data.APP_URL.startsWith("https://"),
 });

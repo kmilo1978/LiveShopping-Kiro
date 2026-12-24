@@ -1,5 +1,15 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
 
+## 2026-12-24 — Conexiones a proveedores de IA (OpenRouter, NVIDIA, ChatGPT, Claude, Gemini, Meta)
+- **Pegar la clave en la pantalla:** Agentes IA → Conexiones. Cada proveedor tiene campo de clave oculto, modelo, "Probar conexión", "Usar este proveedor" y "Quitar".
+- **Seguridad:** la clave se cifra en el servidor (AES-256-GCM, `AI_KEYS_SECRET` de 32 caracteres o más en el `.env`), se guarda en `store_ai_providers` (migración `0003_ai_providers`, reversible) y nunca vuelve a mostrarse; solo los últimos 4 caracteres. Los endpoints de cada proveedor son fijos y https.
+- **Permisos:** admin o dueño conectan, prueban, activan y quitan; viewer solo ve la lista; operator genera.
+- **Activo único por tienda:** activar uno desactiva el anterior en una transacción.
+- **Agentes:** políticas y agente de ventas usan el proveedor activo; si falla, plantilla con aviso. Informes y teleprompter siguen siendo plantilla.
+- **Cambio respecto a la entrega anterior:** se quitó la configuración con `AI_API_KEY` y `AI_MODEL` del `.env`. Ahora la clave se pega en la pantalla.
+- **Pruebas:** `pnpm test` = 144 pruebas (39 de conexiones contra base de datos real, 19 de plantillas, y el resto de módulos). Navegador: pestaña Conexiones verificada sin secreto. `pnpm run build` sin errores.
+- **Pendiente:** configurar `AI_KEYS_SECRET` en el `.env` del dueño; probar con claves reales; cuota por tienda; chat con compradores (Módulo 7).
+
 ## 2026-12-24 — Agentes IA: políticas, agente de ventas para Lety, análisis de informes y teleprompter
 - **Asistente de políticas** (Configuración → Políticas): genera los 7 textos con los datos reales de la tienda (nombre, NIT, envíos, pagos) y las decisiones del dueño (ciudad, días de cambio, garantía). Cada borrador se puede editar, copiar o usar; "Usar" guarda el texto en Políticas y se sincroniza con el servidor. Cada texto avisa que debe revisarse con un asesor legal.
 - **Agente de ventas para Lety** (`/agentes`): arma el prompt del agente con alcance limitado a la venta (productos, precios, tallas, envíos, pagos, políticas y proceso de compra), lista de temas prohibidos, reglas anti-invención (no inventa stock, precio ni descuentos; solo habla de escasez si el inventario controlado lo respalda; no pide datos de tarjeta), biblioteca de 12 objeciones con respuestas basadas en los datos reales, y el guion del live.

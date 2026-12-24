@@ -49,11 +49,12 @@ const count = async (table) => Number((await pool.query(`SELECT count(*) FROM ${
 describe("migraciones", () => {
   test("corren desde cero y crean las tablas del módulo 1", async () => {
     const applied = await migrateUp(pool);
-    assert.deepEqual(applied, ["0001_base", "0002_policy_types"]);
+    assert.deepEqual(applied, ["0001_base", "0002_policy_types", "0003_ai_providers"]);
     assert.deepEqual(await tableNames(), [
       "audit_logs",
       "migrations_meta",
       "sessions",
+      "store_ai_providers",
       "store_domains",
       "store_members",
       "store_policies",
@@ -71,16 +72,18 @@ describe("migraciones", () => {
       [
         ["0001_base", true, true],
         ["0002_policy_types", true, true],
+        ["0003_ai_providers", true, true],
       ],
     );
   });
 
   test("son reversibles y se pueden aplicar otra vez", async () => {
+    assert.deepEqual(await migrateDown(1, pool), ["0003_ai_providers"]);
     assert.deepEqual(await migrateDown(1, pool), ["0002_policy_types"]);
     assert.equal((await tableNames()).includes("stores"), true); // 0001 sigue aplicada
     assert.deepEqual(await migrateDown(1, pool), ["0001_base"]);
     assert.deepEqual(await tableNames(), ["migrations_meta"]);
-    assert.deepEqual(await migrateUp(pool), ["0001_base", "0002_policy_types"]);
+    assert.deepEqual(await migrateUp(pool), ["0001_base", "0002_policy_types", "0003_ai_providers"]);
   });
 
   test("rechazan una migración ya aplicada que fue modificada", async () => {

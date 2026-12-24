@@ -77,6 +77,7 @@ Objetivo: convertir **cada funcionalidad visible en el frontend** en una funció
 - **Criterios de aceptación:** recargar sala mantiene el minuto correcto y los eventos se disparan una sola vez.
 
 ### Módulo 7 — Chat, comentarios y agentes IA
+**Avance (2026-12-24):** agentes de políticas, de ventas (prompt, objeciones, guion y teleprompter) e informes ya existen con plantillas. Conexiones a OpenRouter, NVIDIA, ChatGPT, Claude, Gemini y Meta con clave cifrada en el servidor (migración 0003). Falta: chat en vivo con compradores, cuota por tienda y pruebas con claves reales. Ver `AGENTS.md` §5 y `ESTADO_ACTUAL.md` ("Agentes IA").
 - **Objetivo:** chat en vivo persistente, moderación y agente IA configurable (OpenRouter / OpenAI / otro).
 - **Frontend existente:** chat público, simulación de escritura IA, respuestas frecuentes, pestañas `Chat/IA/Teleprompter` en sala de control.
 - **Simulado → real:** mensajes reales en BD, moderación (ocultar/fijar/bloquear), IA con contexto de productos y límites.
@@ -137,6 +138,7 @@ Objetivo: convertir **cada funcionalidad visible en el frontend** en una funció
 - **Criterios de aceptación:** `LIVE10` funciona en demo; cupón inválido o vencido devuelve error claro.
 
 ### Módulo 13 — Pasarelas y métodos de pago
+**Nota (2026-12-24):** el patrón de guardado de claves de IA (cifrado AES-256-GCM con secreto del servidor, valor nunca devuelto, solo últimos 4 caracteres) es el mismo que debe usarse para las credenciales de pasarela de pago de este módulo. Ver `AGENTS.md` §5.
 - **Objetivo:** encapsular proveedores de pago reales y el modo sandbox con adaptadores reemplazables.
 - **Frontend existente:** `Configuración → Pagos` y selector de escenarios en Paso 3.
 - **Simulado → real:** intención de pago, webhook firmado y estados (`approved`, `pending`, `processing`, `rejected`, `expired`, `refunded`).
