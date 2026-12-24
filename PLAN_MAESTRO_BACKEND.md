@@ -43,7 +43,7 @@ Objetivo: convertir **cada funcionalidad visible en el frontend** en una funció
 - **Criterios de aceptación:** recargar en otro navegador mantiene logo, idioma, colores, políticas y dominio.
 - **Estado (2026-12-24):** hecho — `GET/PUT /api/store/settings`, `POST /api/store/domains/verify` (CNAME real con `CNAME_TARGET`), `POST /api/store/demo/reset`, versión pública `GET /api/public/stores/:slug/settings`, migración `0002`, sincronización del panel y de la sala. **Falta:** `POST /api/store/assets` (logo, favicon, portada) con almacenamiento, y guardar nombre/logo/colores de la tienda en `branding_json`.
 
-### Módulo 4 — Productos, variantes e inventario
+### Módulo 4 — Productos, variantes e inventario (**completado**)
 - **Objetivo:** CRUD real de catálogo, variantes, galería (hasta 5 imágenes), tipos (`físico/digital/servicio/curso`), estados e importación CSV.
 - **Frontend existente:** `/productos` con carrusel `(X/5)`, duplicar, variantes.
 - **Simulado → real:** persistencia real, subida de fotos, stock atómico con reservas.

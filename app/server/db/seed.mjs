@@ -13,6 +13,28 @@ const POLICY_TYPES = ["terms", "privacy", "returns", "shipping", "warranty"];
  * Es idempotente: se puede ejecutar varias veces y nunca pisa lo que ya existe.
  * Solo corre con DEMO_MODE=true (o con { force: true } en pruebas).
  */
+// Productos de demostración (Módulo 4). Mismos datos que el panel usa como ejemplo.
+const DEMO_PRODUCTS = [
+  { id: "cam-01", sku: "CAM-01", name: "Camiseta Básica", description: "Algodón blanco prelavado 100%.", priceCOP: 69900, image: "/images/product-basic.png", cueStartSec: 0, cueEndSec: 30, variants: [["S", 8], ["M", 12], ["L", 6], ["XL", 3]] },
+  { id: "cam-02", sku: "CAM-02", name: "Camiseta Premium", description: "Algodón negro de mayor gramaje.", priceCOP: 99900, image: "/images/product-premium.png", cueStartSec: 30, cueEndSec: 60, variants: [["S", 5], ["M", 9], ["L", 4], ["XL", 0]] },
+  { id: "gor-01", sku: "GOR-01", name: "Gorra Negra", description: "Visera curva, talla única.", priceCOP: 39900, image: "/images/product-cap.png", cueStartSec: 60, cueEndSec: 90, variants: [["Única", 14]] },
+];
+
+async function seedProducts(client, storeId) {
+  for (const p of DEMO_PRODUCTS) {
+    const exists = await client.query("SELECT 1 FROM products WHERE store_id = $1 AND id = $2", [storeId, p.id]);
+    if (exists.rowCount) continue;
+    await client.query(
+      `INSERT INTO products (store_id, id, sku, name, category, status, price_cop, description, image_url, cue_start_sec, cue_end_sec)
+       VALUES ($1, $2, $3, $4, 'Unisex', 'Activo', $5, $6, $7, $8, $9)`,
+      [storeId, p.id, p.sku, p.name, p.priceCOP, p.description, p.image, p.cueStartSec, p.cueEndSec],
+    );
+    for (const [position, [size, stock]] of p.variants.entries()) {
+      await client.query("INSERT INTO product_variants (store_id, product_id, size, stock, position) VALUES ($1, $2, $3, $4, $5)", [storeId, p.id, size, stock, position]);
+    }
+  }
+}
+
 export async function seedDemo(pool = getPool(), { force = false } = {}) {
   if (!config.demoMode && !force) {
     return { skipped: true, reason: "DEMO_MODE=false" };
@@ -46,6 +68,7 @@ export async function seedDemo(pool = getPool(), { force = false } = {}) {
        ON CONFLICT (domain) DO NOTHING`,
       [store.id, DEMO_DOMAIN],
     );
+    await seedProducts(client, store.id);
     for (const type of POLICY_TYPES) {
       await client.query(
         `INSERT INTO store_policies (store_id, type, content_md)

@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createProductApi, duplicateProductApi, fetchProducts, importProductsCsvApi, removeProductApi, updateProductApi, type ApiResult, type CsvRowResult, type CsvSummary } from "./productsApi";
 import {
   PRODUCTS as DEFAULT_PRODUCTS,
   BROADCASTS as DEFAULT_BROADCASTS,
@@ -19,9 +20,13 @@ interface StoreContextValue {
   storeInfo: StoreInfo;
   updateStoreInfo: (patch: Partial<StoreInfo>) => void;
   products: Product[];
-  addProduct: (p: Omit<Product, "id">) => void;
-  updateProduct: (id: string, patch: Partial<Product>) => void;
-  removeProduct: (id: string) => void;
+  /** Los cambios de productos se guardan en el servidor. Devuelven un resultado con el mensaje de error si falla. */
+  addProduct: (p: Omit<Product, "id">) => Promise<ApiResult<Product>>;
+  updateProduct: (id: string, patch: Partial<Product>) => Promise<ApiResult<Product>>;
+  removeProduct: (id: string) => Promise<ApiResult<void>>;
+  duplicateProduct: (id: string) => Promise<ApiResult<Product>>;
+  importProductsCsv: (csv: string) => Promise<ApiResult<{ summary: CsvSummary; results: CsvRowResult[] }>>;
+  reloadProducts: () => Promise<void>;
   broadcasts: Broadcast[];
   addBroadcast: (b: Omit<Broadcast, "id">) => void;
   updateBroadcast: (id: string, patch: Partial<Broadcast>) => void;
@@ -68,17 +73,47 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setStoreInfo((prev) => ({ ...prev, ...patch }));
   }
 
-  function addProduct(p: Omit<Product, "id">) {
-    const id = "prod-" + Date.now();
-    setProducts((prev) => [...prev, { ...p, id }]);
+  /** Vuelve a leer la lista del servidor (panel o versión pública, según la sesión). */
+  async function reloadProducts() {
+    const list = await fetchProducts();
+    if (list) setProducts(list);
   }
 
-  function updateProduct(id: string, patch: Partial<Product>) {
-    setProducts((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+  useEffect(() => {
+    void reloadProducts();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function addProduct(p: Omit<Product, "id">) {
+    const r = await createProductApi(p);
+    if (r.ok) await reloadProducts();
+    return r;
   }
 
-  function removeProduct(id: string) {
-    setProducts((prev) => prev.filter((item) => item.id !== id));
+  async function updateProduct(id: string, patch: Partial<Product>) {
+    const current = products.find((item) => item.id === id);
+    if (!current) return { ok: false as const, message: "Producto no encontrado. Recarga la página." };
+    const r = await updateProductApi(id, { ...current, ...patch });
+    if (r.ok) await reloadProducts();
+    return r;
+  }
+
+  async function removeProduct(id: string) {
+    const r = await removeProductApi(id);
+    if (r.ok) setProducts((prev) => prev.filter((item) => item.id !== id));
+    return r;
+  }
+
+  async function duplicateProduct(id: string) {
+    const r = await duplicateProductApi(id);
+    if (r.ok) await reloadProducts();
+    return r;
+  }
+
+  async function importProductsCsv(csv: string) {
+    const r = await importProductsCsvApi(csv);
+    if (r.ok) await reloadProducts();
+    return r;
   }
 
   function addBroadcast(b: Omit<Broadcast, "id">) {
@@ -125,6 +160,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         addProduct,
         updateProduct,
         removeProduct,
+        duplicateProduct,
+        importProductsCsv,
+        reloadProducts,
         broadcasts,
         addBroadcast,
         updateBroadcast,

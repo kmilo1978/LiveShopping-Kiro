@@ -102,7 +102,7 @@ describe("migración 0002", () => {
   test("acepta los 7 tipos de política y se puede revertir", async () => {
     await pool.query("INSERT INTO store_policies (store_id, type, content_md) VALUES ($1, 'faq', 'x'), ($1, 'data_treatment', 'y')", [otherStoreId]);
     await assert.rejects(pool.query("INSERT INTO store_policies (store_id, type, content_md) VALUES ($1, 'otra', 'z')", [otherStoreId]), /store_policies_type_valid/);
-    await migrateDown(2, pool); // revierte 0003 y 0002
+    await migrateDown(3, pool); // revierte 0004, 0003 y 0002
     const { rows } = await pool.query("SELECT count(*)::int AS n FROM store_policies WHERE type IN ('faq','data_treatment')");
     assert.equal(rows[0].n, 0);
     await assert.rejects(pool.query("INSERT INTO store_policies (store_id, type, content_md) VALUES ($1, 'faq', 'x')", [otherStoreId]), /store_policies_type_valid/);
