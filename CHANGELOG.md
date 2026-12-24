@@ -1,5 +1,16 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
 
+## 2026-12-23 — Módulo 2 del backend: autenticación, usuarios y permisos
+- **Sesiones:** `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`. Cookie `HttpOnly` + `SameSite=Lax` (`Secure` y prefijo `__Host-` con HTTPS). En `sessions` solo se guarda el HMAC-SHA256 del token (firmado con `AUTH_SECRET`), nunca el token.
+- **Contraseñas:** `scrypt` de Node (N=65536, r=8, p=1, sal única), mínimo 10 y máximo 128 caracteres. Mismo mensaje y tiempo de respuesta si el correo no existe.
+- **Límite de intentos:** 5 fallos por cuenta e IP y 30 por IP cada 15 minutos (`429` con `Retry-After`). Está en memoria: se reinicia con el servidor.
+- **Roles:** `owner > admin > operator > viewer`. Los permisos se leen de `store_members` en cada petición, así que quitar a alguien corta su acceso al instante. Rutas admin del prototipo protegidas: `GET /api/orders` (viewer) y `POST .../pin` (operator). Sin `AUTH_SECRET` válido todo responde `503` (falla cerrado).
+- **Equipo:** `GET/POST /api/members` y `PATCH/DELETE /api/members/:userId`. El owner gestiona cualquier rol; el admin solo operator y viewer. Nadie cambia su propio rol ni se quita a sí mismo, y la tienda siempre conserva un dueño (bloqueo de filas contra carreras).
+- **Seguridad extra:** validación de `Origin` en peticiones que modifican datos (CSRF), `Content-Type: application/json` obligatorio, límite de 64 KB, no se confía en `X-Forwarded-For`. Acciones registradas en `audit_logs` sin contraseñas.
+- **Frontend:** pantalla `/login` (monocromática, accesible), guardia `RequireAuth` en todo el panel, botón `Cerrar sesión` y nombre del usuario en el encabezado. La sala pública `/v/:slug` sigue abierta y no consulta la sesión.
+- **Dueño inicial:** `pnpm auth:create-owner` (pide correo, nombre y contraseña oculta; `--reset-password` restablece y cierra sesiones). La contraseña nunca se guarda en archivos.
+- **Pruebas:** `pnpm test` (48 en total: 14 de base de datos y 34 de autenticación). Corrección: se reparó la codificación de acentos de `.env.example` que quedó dañada en el commit anterior.
+
 ## 2026-12-23 — Módulo 1 del backend: base de datos y arquitectura
 - **Repositorio:** el trabajo continúa en `https://github.com/kmilo1978/LiveShopping-Kiro` (clon de `liveshopping` en `f81d031`). El original no se modifica.
 - **PostgreSQL local:** `docker-compose.yml` con `postgres:16-alpine` en `127.0.0.1:5433` (el `5432` ya lo usa el PostgreSQL instalado en Windows).

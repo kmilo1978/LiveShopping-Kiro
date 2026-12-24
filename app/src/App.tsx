@@ -7,11 +7,15 @@ import { HomePage, ProductsPage, OrdersPage, SettingsPage } from "./pages/AdminS
 import { OffersPage } from "./pages/OffersPage";
 import { BuyerRoomPage } from "./pages/BuyerRoomPage";
 import { OnboardingPage } from "./pages/OnboardingPage";
+import { LoginPage } from "./pages/LoginPage";
+import { RequireAuth } from "./components/RequireAuth";
 
 export default function App() {
   return (
     <Routes>
       {/* Mundo 1: Panel del vendedor (privado) */}
+      <Route path="/login" element={<LoginPage />} />
+      <Route element={<RequireAuth />}>
       <Route element={<AdminLayout />}>
         <Route path="/" element={<Navigate to="/transmisiones" replace />} />
         <Route path="/inicio" element={<HomePage />} />
@@ -23,6 +27,7 @@ export default function App() {
         <Route path="/pedidos" element={<OrdersPage />} />
         <Route path="/configuracion" element={<SettingsPage />} />
         <Route path="/onboarding" element={<OnboardingPage />} />
+      </Route>
       </Route>
 
       {/* Mundo 2: Sala pública del comprador (sin menús administrativos) */}

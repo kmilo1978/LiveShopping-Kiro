@@ -23,6 +23,13 @@ const schema = z.object({
     .refine((v) => /^postgres(ql)?:\/\//.test(v), "DATABASE_URL debe empezar con postgresql://")
     .optional(),
   DATABASE_SSL: boolean.default("false"),
+  // Sin AUTH_SECRET el login queda desactivado y las rutas protegidas responden 503 (falla cerrado).
+  AUTH_SECRET: z
+    .string()
+    .min(32, "AUTH_SECRET debe tener al menos 32 caracteres")
+    .refine((v) => !v.startsWith("reemplazar"), "AUTH_SECRET sigue con el valor de ejemplo; genera uno aleatorio")
+    .optional(),
+  SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(720).default(24),
 });
 
 const parsed = schema.safeParse(process.env);
@@ -38,4 +45,8 @@ export const config = Object.freeze({
   demoMode: parsed.data.DEMO_MODE,
   databaseUrl: parsed.data.DATABASE_URL,
   databaseSsl: parsed.data.DATABASE_SSL,
+  authSecret: parsed.data.AUTH_SECRET,
+  sessionTtlHours: parsed.data.SESSION_TTL_HOURS,
+  // La cookie lleva Secure (y prefijo __Host-) cuando la app corre con HTTPS o en producción.
+  secureCookies: parsed.data.NODE_ENV === "production" || parsed.data.APP_URL.startsWith("https://"),
 });

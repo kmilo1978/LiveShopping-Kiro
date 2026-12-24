@@ -19,7 +19,7 @@ Objetivo: convertir **cada funcionalidad visible en el frontend** en una funció
 - **Validaciones:** constraints, índices, migraciones reversibles.
 - **Criterios de aceptación:** BD arriba, migraciones corren desde cero, seed demo idempotente y `/api/health` responde `200 OK`.
 
-### Módulo 2 — Autenticación, usuarios y permisos
+### Módulo 2 — Autenticación, usuarios y permisos  ✅ IMPLEMENTADO Y PROBADO (2026-12-23; falta crear el dueño con tus datos)
 - **Objetivo:** proteger todas las rutas administrativas con sesiones seguras y roles.
 - **Frontend existente:** acceso directo a `/inicio` sin login.
 - **Simulado → real:** login real, logout, roles (`owner`, `admin`, `operator`, `viewer`), auditoría.

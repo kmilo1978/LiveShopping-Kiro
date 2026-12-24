@@ -2,8 +2,17 @@ import http from "node:http";
 import { randomUUID } from "node:crypto";
 
 import { config } from "./config.mjs";
-import { checkDatabase } from "./db/pool.mjs";
+import { checkDatabase, getPool } from "./db/pool.mjs";
+import { createAuth } from "./auth/index.mjs";
 const PORT = config.apiPort;
+// Autenticación: sesiones con cookie HttpOnly y roles por tienda (Módulo 2).
+const auth = createAuth({
+  pool: getPool,
+  authSecret: config.authSecret,
+  sessionTtlHours: config.sessionTtlHours,
+  secureCookies: config.secureCookies,
+  appOrigin: new URL(config.appUrl).origin,
+});
 
 const COUPONS = {
   BIENVENIDO10: 10,
@@ -102,6 +111,8 @@ const server = http.createServer(async (req, res) => {
     });
   }
 
+  // Autenticación y equipo: /api/auth/* y /api/members*
+  if (await auth.handle(req, res, url)) return;
   // Snapshot público de la sala
   if (req.method === "GET" && path === "/api/watch/coleccion-esenciales") {
     return sendJson(res, 200, {
@@ -129,6 +140,7 @@ const server = http.createServer(async (req, res) => {
 
   // Vendedor: destacar / retirar producto
   if (req.method === "POST" && path === "/api/broadcasts/coleccion-esenciales/pin") {
+    if (!(await auth.requireRole(req, res, "operator"))) return;
     const body = await readBody(req);
     state.broadcast.pinnedProductId = body.productId || null;
     emitEvent("pin.changed", { pinnedProductId: state.broadcast.pinnedProductId });
@@ -187,6 +199,7 @@ const server = http.createServer(async (req, res) => {
 
   // Admin: listar pedidos
   if (req.method === "GET" && path === "/api/orders") {
+    if (!(await auth.requireRole(req, res, "viewer"))) return;
     const confirmedTotalCOP = state.orders.reduce((sum, o) => sum + o.totalCOP, 0);
     return sendJson(res, 200, { orders: state.orders, confirmedTotalCOP, count: state.orders.length });
   }

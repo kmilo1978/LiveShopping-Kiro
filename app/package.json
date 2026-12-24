@@ -12,7 +12,10 @@
     "db:rollback": "node server/db/migrate.mjs down",
     "db:status": "node server/db/migrate.mjs status",
     "db:seed": "node server/db/seed.mjs",
+    "auth:create-owner": "node server/auth/create-owner.mjs",
     "test:db": "node --test server/db/db.test.mjs",
+    "test:auth": "node --test server/auth/auth.test.mjs",
+    "test": "node --test server/db/db.test.mjs server/auth/auth.test.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview --port 5180"
   },

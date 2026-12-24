@@ -15,28 +15,34 @@ git remote -v   # origin debe ser https://github.com/kmilo1978/LiveShopping-Kiro
 Set-Location app
 pnpm db:up      # levanta PostgreSQL (Docker Desktop debe estar abierto)
 pnpm db:status  # debe mostrar 0001_base como aplicada
+pnpm test       # 48 pruebas (base de datos + autenticación)
 ```
-Si es una instalación nueva: copiar `.env.example` a `.env`, poner una clave real en `POSTGRES_PASSWORD` (la misma dentro de `DATABASE_URL`), luego `pnpm install`, `pnpm db:up`, `pnpm db:migrate` y `pnpm db:seed`.
+Si es una instalación nueva: copiar `.env.example` a `.env`, poner una clave en `POSTGRES_PASSWORD` (la misma dentro de `DATABASE_URL`) y un `AUTH_SECRET` aleatorio de 32+ caracteres; luego `pnpm install`, `pnpm db:up`, `pnpm db:migrate`, `pnpm db:seed` y `pnpm auth:create-owner`.
+
+Arranque local: `pnpm api` (puerto `3001`) y `pnpm dev` (puerto `5180`) dentro de `app/`.
 
 ## 3. Último estado completado
-- **Frontend demo** completo y auditado (carrito multi-producto, mockup móvil, Bold Sandbox simulado, onboarding, bundles, teleprompter, promo QR, etc.), todavía sobre `localStorage`.
-- **Módulo 1 — Base de datos y arquitectura: COMPLETADO.**
-  - PostgreSQL 16 en Docker (`127.0.0.1:5433`), migración `0001_base` reversible, seed idempotente de `Essentials Store` (`is_demo = true`).
-  - `GET /api/health` responde `200` con la base arriba y `503` si cae (verificado).
-  - `pnpm test:db`: 14 pruebas aprobadas. `pnpm run build`: sin errores.
+- **Frontend demo** completo y auditado, todavía con sus datos en `localStorage`.
+- **Módulo 1 — Base de datos y arquitectura: COMPLETADO.** PostgreSQL 16 en Docker (`127.0.0.1:5433`), migración `0001_base` reversible, seed idempotente de `Essentials Store`, `GET /api/health` con verificación de la base.
+- **Módulo 2 — Autenticación, usuarios y permisos: IMPLEMENTADO Y PROBADO.**
+  - Login/logout/`me` con cookie `HttpOnly` + `SameSite=Lax`, `scrypt`, límite de intentos, protección CSRF, roles y `/api/members`.
+  - Pantalla `/login`, panel protegido y botón `Cerrar sesión`.
+  - 34 pruebas automáticas y prueba real a través del proxy de Vite. `pnpm run build` sin errores.
+- **Pendiente para dar el Módulo 2 por cerrado en la práctica:** crear el dueño real con `pnpm auth:create-owner` (correo, nombre y contraseña los pone el usuario) y confirmar el ingreso en el navegador.
 - El repositorio de trabajo es **`LiveShopping-Kiro`**. El original `liveshopping` no se toca.
 
-## 4. Próxima tarea exacta: Módulo 2 — Autenticación, usuarios y permisos
+## 4. Próxima tarea exacta: Módulo 3 — Configuración y personalización de tiendas
 Según `PLAN_MAESTRO_BACKEND.md`:
-1. Hash de contraseñas (`scrypt` de Node, sin dependencias nuevas, o `argon2`) y sesiones con cookie `HttpOnly` + `SameSite=Lax`. Guardar solo el hash del token en `sessions`.
-2. Endpoints `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` y CRUD `/api/members`, con roles `owner`, `admin`, `operator`, `viewer`.
-3. Límite de intentos en el login y registro en `audit_logs`.
-4. Proteger todas las rutas administrativas (sin sesión `401`, rol insuficiente `403`). Rutas públicas de la sala y del checkout siguen abiertas.
-5. Pantalla de inicio de sesión en el frontend y usuario inicial del dueño creado por script (nunca con contraseña escrita en el repositorio). Variables `AUTH_SECRET` y `SESSION_TTL_HOURS` ya están en `.env.example`.
-6. Preguntar al usuario antes de empezar: correo y nombre del dueño inicial.
-7. Avanzar al **Módulo 3** solo cuando el Módulo 2 pase sus criterios de aceptación.
+1. Persistir las 10 pestañas de `/configuracion` en `store_settings`, `store_domains` y `store_policies` (ya existen las tablas). Endpoints `GET/PUT /api/store/settings`, protegidos con `requireRole` (lectura `viewer`, escritura `admin`).
+2. Subida de logo, favicon y portada (`POST /api/store/assets`) con validación de tipo y tamaño; almacenamiento local primero (`STORAGE_PROVIDER=local`).
+3. Dominio propio: `POST /api/store/domains/verify` (verificación DNS `CNAME`).
+4. `POST /api/store/demo/reset` con confirmación explícita, solo sobre la tienda `is_demo = true`.
+5. Validaciones: colores hex, dominio único, idioma `es/en/pt`.
+6. Reemplazar `localStorage` en la pestaña de Configuración por llamadas al API, sin rehacer el diseño. Al cerrar el módulo: recargar en otro navegador debe mantener logo, idioma, colores, políticas y dominio.
+7. Aprovechar para sumar la pantalla de **Equipo** (usa `/api/members`) y el cambio de contraseña propio, que quedaron pendientes del Módulo 2.
 
 ## 5. Notas útiles
 - El PostgreSQL instalado en Windows ocupa el puerto `5432`; el de este proyecto usa `5433`.
-- El prototipo `app/server/index.mjs` sigue sirviendo el API y SSE en `3001`; se irá reemplazando módulo a módulo.
-- Antes de cada commit: `pnpm run build` y `pnpm test:db` dentro de `app/`. No subir `.env` ni `app/tsconfig.tsbuildinfo`.
+- El prototipo `app/server/index.mjs` sigue sirviendo el resto del API y SSE; se reemplaza módulo a módulo. Las rutas de administración nuevas deben pasar por `auth.requireRole(req, res, "<rol>")`.
+- Antes de cada commit: `pnpm run build` y `pnpm test` dentro de `app/`. No subir `.env` ni `app/tsconfig.tsbuildinfo`.
+- En scripts de PowerShell 5.1 evitar letras con acento dentro del propio comando (se dañan); usar `[regex]::Unescape` o editar con las herramientas de archivos.

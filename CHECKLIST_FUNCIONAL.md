@@ -9,7 +9,7 @@ Leyenda: `[x]` Completo en frontend demo · `[~]` Parcial · `[ ]` Pendiente de 
 - [x] Favicon SVG limpio monocromático
 - [x] Componente reusable `Switch` ON/OFF
 - [~] Idioma en tiempo real (`es / en / pt`) en navegación y Configuración (pendiente extender a resto de vistas)
-- [ ] Autenticación, sesiones y control de roles
+- [x] Autenticación, sesiones y control de roles (pantalla `/login`, botón `Cerrar sesión`, panel protegido; falta pantalla de gestión de equipo)
 
 ## Panel `/inicio`
 - [x] 4 KPIs centrales, gráfica y embudo coherentes en demo
@@ -55,7 +55,10 @@ Leyenda: `[x]` Completo en frontend demo · `[~]` Parcial · `[ ]` Pendiente de 
 ## Backend real
 - [x] Módulo 1: PostgreSQL local en Docker, migración `0001_base` reversible, seed idempotente de `Essentials Store` y `GET /api/health` con verificación de base de datos (probado: 200 con base arriba, 503 con base caída, 200 al recuperarse)
 - [x] Módulo 1: 14 pruebas automáticas (`pnpm test:db`) sobre migraciones, restricciones del esquema y seed
-- [ ] Módulos 2 a 20 (ver `PLAN_MAESTRO_BACKEND.md`)
+- [x] Módulo 2: login/logout/me, sesiones con cookie `HttpOnly` + `SameSite=Lax`, roles, API `/api/members`, límite de intentos, protección CSRF y auditoría (sin sesión `401`, rol insuficiente `403`, verificado)
+- [x] Módulo 2: 34 pruebas automáticas (`pnpm test:auth`) y prueba real de login a través del proxy de Vite
+- [ ] Módulo 2 (pendiente menor): pantalla de equipo en Configuración y cambio de contraseña desde el panel
+- [ ] Módulos 3 a 20 (ver `PLAN_MAESTRO_BACKEND.md`)
 ## Nuevos módulos y cierre técnico
 - [ ] Shoppable Videos (Módulo 9)
 - [ ] Video Commerce Landing (Módulo 10)

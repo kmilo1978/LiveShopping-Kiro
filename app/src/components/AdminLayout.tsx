@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { NavLink, Outlet, Link, useLocation } from "react-router-dom";
-import { Home, Video, Tag, Percent, Receipt, Settings, Menu, X, ExternalLink, HelpCircle } from "lucide-react";
+import { Home, Video, Tag, Percent, Receipt, Settings, Menu, X, ExternalLink, HelpCircle, LogOut } from "lucide-react";
 import { STORE_INFO } from "../data/store";
 import { useStore } from "../data/StoreContext";
 import { UI_TEXT, useAppLang } from "../data/i18n";
+import { useAuth } from "../data/AuthContext";
 
 const NAV_ITEMS = [
   { to: "/inicio", key: "navHome" as const, icon: Home },
@@ -15,6 +16,7 @@ const NAV_ITEMS = [
 
 export function AdminLayout() {
   const { storeInfo, broadcasts } = useStore();
+  const { user, logout } = useAuth();
   const lang = useAppLang();
   const t = UI_TEXT[lang];
   const { pathname } = useLocation();
@@ -52,8 +54,8 @@ export function AdminLayout() {
           </div>
         </div>
 
-        {!selectedId && (
-          <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2">
+          {!selectedId && (
             <Link
               to={`/v/${roomSlug}`}
               className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px] font-medium text-[#141414] hover:bg-[#EBEBEB]"
@@ -61,9 +63,23 @@ export function AdminLayout() {
               <ExternalLink className="w-4 h-4" />
               <span className="hidden sm:inline">{t.viewRoom}</span>
             </Link>
-          </div>
-        )}
-      </header>
+          )}
+          {user && (
+            <span className="hidden md:block max-w-[180px] truncate text-[13px] text-[#565656]" title={user.email}>
+              {user.fullName}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => void logout()}
+            aria-label="Cerrar sesión"
+            title="Cerrar sesión"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] px-2.5 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px] font-medium text-[#141414] hover:bg-[#EBEBEB]"
+          >
+            <LogOut className="w-4 h-4" aria-hidden="true" />
+            <span className="hidden lg:inline">Cerrar sesión</span>
+          </button>
+        </div>      </header>
 
       {/* Fondo translúcido drawer móvil */}
       {drawerOpen && (
