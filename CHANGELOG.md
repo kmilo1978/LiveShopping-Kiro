@@ -1,5 +1,12 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
 
+## 2026-12-24 — Enlaces (URL) en los botones de la promo en vivo y de los banners
+- **Promo en vivo (`Ver >`):** en `Configuración → En vivo` se puede definir el texto del botón y su enlace. Con `https://...` (o un dominio sin `https://`, que se completa solo) abre en otra pestaña; con `#carrito` abre el carrito; vacío mantiene el comportamiento anterior (elección de talla).
+- **Banners (`Ver oferta`):** el enlace ya se pedía al crear el banner; ahora se valida y además se puede **editar el texto y el enlace del botón de un banner ya creado** (`Editar botón`) sin borrarlo. La lista muestra a dónde lleva cada banner.
+- **Seguridad:** solo se aceptan enlaces `https://` y `#carrito`. Se rechazan `javascript:`, `data:`, `http://` y enlaces con usuario y contraseña. La sala pública vuelve a validar lo guardado, así que un dato dañado nunca se convierte en enlace.
+- **Código:** `app/src/data/links.ts` (validación) y `CtaUrlField` (campo reutilizable con mensaje de error y vista de a dónde irá).
+- **Pruebas:** 20 verificaciones en un navegador real sobre la sala y los formularios. `pnpm run build` sin errores.
+
 ## 2026-12-24 — Packs (Bundle) personalizables y carrito coherente
 - **`/ofertas`:** al crear o editar un pack se pueden fijar el nombre que ve el comprador, el `%` de descuento, el **precio tachado** (por defecto la suma de los productos, con botón para volver a ella), la etiqueta del banner (el porcentaje se agrega solo), el texto del botón y su color, y los productos incluidos. El precio final se calcula con el tachado y el porcentaje. Incluye vista previa del banner. Un pack con menos de 2 productos se rechaza con mensaje.
 - **Sala pública:** cada pack activo de `/ofertas` genera su banner en el carrusel (antes era un único pack fijo de 3 productos con `-15%`). El pack por defecto conserva sus valores: `Pack completo (3 productos)`, `$178.245` y `$209.700`. Apagar el interruptor de un pack lo quita de la sala.

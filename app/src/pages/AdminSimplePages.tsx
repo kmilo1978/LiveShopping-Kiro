@@ -5,6 +5,8 @@ import { formatCOP, type Product } from "../data/store";
 import { useStore } from "../data/StoreContext";
 import { DateRangePicker } from "../components/DateRangePicker";
 import { Switch } from "../components/Switch";
+import { CtaUrlField } from "../components/CtaUrlField";
+import { parseCtaUrl } from "../data/links";
 import QRCode from "qrcode";
 import { UI_TEXT, setAppLangEvent, useAppLang, type AppLang } from "../data/i18n";
 
@@ -1476,6 +1478,8 @@ export function SettingsPage() {
   const [bannerImage, setBannerImage] = useState("");
   const [bannerCtaText, setBannerCtaText] = useState("Ver oferta");
   const [bannerCtaUrl, setBannerCtaUrl] = useState("");
+  const [bannerFormError, setBannerFormError] = useState("");
+  const [editingBannerId, setEditingBannerId] = useState<string | null>(null);
   const [bannerDismissible, setBannerDismissible] = useState(true);
   const [bannerWidth, setBannerWidth] = useState("100%");
   const [bannerHeight, setBannerHeight] = useState("64");
@@ -1620,6 +1624,12 @@ export function SettingsPage() {
   function handleAddBanner(e: FormEvent) {
     e.preventDefault();
     if (!bannerTitle.trim() && !bannerImage) return;
+    const link = parseCtaUrl(bannerCtaUrl);
+    if (!link.ok) {
+      setBannerFormError(link.message);
+      return;
+    }
+    setBannerFormError("");
     const next: BannerConfig[] = [
       ...banners,
       {
@@ -1628,7 +1638,7 @@ export function SettingsPage() {
         title: bannerTitle.trim() || (bannerKind === "image" ? "Banner imagen PNG" : "Banner promocional"),
         image: bannerImage || undefined,
         ctaText: bannerCtaText.trim() || undefined,
-        ctaUrl: bannerCtaUrl.trim() || undefined,
+        ctaUrl: link.value,
         dismissible: bannerDismissible,
         width: bannerWidth.trim() || "100%",
         height: Math.max(32, Number(bannerHeight) || 64),
@@ -2096,6 +2106,24 @@ export function SettingsPage() {
                 className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px] tabular-nums"
               />
             </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="promo-cta-text" className="text-[12px] font-medium text-[#565656]">Texto del botón de la promo</label>
+              <input
+                id="promo-cta-text"
+                value={livePrefs.promoCtaText ?? ""}
+                maxLength={16}
+                onChange={(e) => updatePref({ promoCtaText: e.target.value })}
+                placeholder="Ver >"
+                className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]"
+              />
+            </div>
+            <CtaUrlField
+              id="promo-cta-url"
+              label="Enlace del botón de la promo (https://... o #carrito)"
+              value={livePrefs.promoCtaUrl ?? ""}
+              onChange={(raw) => updatePref({ promoCtaUrl: raw })}
+              helper="Vacío: el botón abre la elección de talla del producto."
+            />
           </div>
         </div>
       </div>
@@ -2195,14 +2223,25 @@ export function SettingsPage() {
             <label className="text-[12px] font-medium text-[#565656]">Texto del botón (CTA)</label>
             <input value={bannerCtaText} onChange={(e) => setBannerCtaText(e.target.value)} placeholder="Ej. Ver oferta" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
           </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-[12px] font-medium text-[#565656]">Enlace del botón (URL o #carrito)</label>
-            <input value={bannerCtaUrl} onChange={(e) => setBannerCtaUrl(e.target.value)} placeholder="https://... o #carrito" className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]" />
-          </div>
+          <CtaUrlField
+            id="banner-cta-url"
+            label="Enlace del botón (https://... o #carrito)"
+            value={bannerCtaUrl}
+            onChange={(raw) => {
+              setBannerCtaUrl(raw);
+              setBannerFormError("");
+            }}
+            helper="Vacío: el botón abre el carrito."
+          />
           <label className="sm:col-span-2 inline-flex items-center justify-between gap-3 cursor-pointer min-h-[38px] px-3 rounded-[8px] border border-[#E3E3E3] bg-[#F6F6F6]">
             <span className="text-[13px] font-medium text-[#141414]">Permitir que el usuario cierre el banner (×)</span>
             <Switch checked={bannerDismissible} onChange={setBannerDismissible} label="Permitir cerrar banner" />
           </label>
+          {bannerFormError && (
+            <p role="alert" className="sm:col-span-2 rounded-[8px] border border-[#141414] bg-[#F6F6F6] px-3 py-2 text-[12.5px] text-[#141414]">
+              {bannerFormError}
+            </p>
+          )}
           <div className="sm:col-span-2 flex justify-end">
             <button type="submit" className="min-h-[42px] px-4 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium">
               Agregar banner
@@ -2531,20 +2570,57 @@ export function SettingsPage() {
                           CTA: {b.ctaText}
                         </span>
                       )}
+                      {b.ctaUrl && (
+                        <span className="px-2 py-0.5 rounded-full bg-[#EBEBEB] text-[10.5px] font-medium max-w-[240px] truncate" title={b.ctaUrl}>
+                          → {b.ctaUrl}
+                        </span>
+                      )}
                     </div>
                     <p className="text-[#565656] tabular-nums">
                       {b.width} × {b.height}px · Sale en el minuto {(b.startSec / 60).toFixed(1)} · Dura {b.durationSec}s · {b.dismissible === false ? "Fijo" : "Cerrable (×)"}
                     </p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => saveBanners(banners.filter((x) => x.id !== b.id))}
-                  aria-label="Eliminar banner"
-                  className="w-[36px] h-[36px] rounded-[8px] border border-[#E3E3E3] inline-flex items-center justify-center hover:bg-[#EBEBEB]"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setEditingBannerId(editingBannerId === b.id ? null : b.id)}
+                    aria-expanded={editingBannerId === b.id}
+                    className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[12px] font-medium hover:bg-[#EBEBEB]"
+                  >
+                    <Pencil className="w-3.5 h-3.5" /> {editingBannerId === b.id ? "Cerrar" : "Editar botón"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => saveBanners(banners.filter((x) => x.id !== b.id))}
+                    aria-label="Eliminar banner"
+                    className="w-[36px] h-[36px] rounded-[8px] border border-[#E3E3E3] inline-flex items-center justify-center hover:bg-[#EBEBEB]"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+                {editingBannerId === b.id && (
+                  <div className="w-full grid sm:grid-cols-2 gap-3 pt-2">
+                    <div className="flex flex-col gap-1">
+                      <label htmlFor={`banner-${b.id}-cta`} className="text-[12px] font-medium text-[#565656]">Texto del botón (CTA)</label>
+                      <input
+                        id={`banner-${b.id}-cta`}
+                        value={b.ctaText ?? ""}
+                        maxLength={24}
+                        onChange={(e) => saveBanners(banners.map((x) => (x.id === b.id ? { ...x, ctaText: e.target.value || undefined } : x)))}
+                        placeholder="Ej. Ver oferta"
+                        className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]"
+                      />
+                    </div>
+                    <CtaUrlField
+                      id={`banner-${b.id}-url`}
+                      label="Enlace del botón (https://... o #carrito)"
+                      value={b.ctaUrl ?? ""}
+                      onChange={(raw) => saveBanners(banners.map((x) => (x.id === b.id ? { ...x, ctaUrl: raw || undefined } : x)))}
+                      helper="Vacío: el botón abre el carrito."
+                    />
+                  </div>
+                )}
               </div>
             ))}
           </div>

@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { ShoppingBag, Volume2, VolumeX, MessageCircle, ArrowUp, Share2, X, CheckCircle2, Sparkles, Clock, ShieldCheck, Heart, Users, Instagram, Facebook, Youtube, Mail, MapPin, Maximize2, Minimize2, List, Search, ChevronDown, ChevronUp } from "lucide-react";
 import { formatCOP, type Product } from "../data/store";
 import { useStore } from "../data/StoreContext";
+import { resolveCtaLink } from "../data/links";
 import { DEFAULT_PACK_CTA, isPackOffer, loadOffers, packBadgeText, resolvePack, type OfferRule } from "../data/offers";
 
 interface Comment {
@@ -154,6 +155,7 @@ export function BuyerRoomPage() {
     return pos >= start && pos < start + dur;
   }) ?? null;
   const visibleBanner = activeBanner;
+  const bannerLink = resolveCtaLink(visibleBanner?.ctaUrl);
 
   const extraSettings = (() => {
     const defaults = {
@@ -378,6 +380,8 @@ export function BuyerRoomPage() {
   const viewerCount = baseViewers + 1;
   const showPromoTimer = livePrefs.showPromoTimer ?? true;
   const promoLabel = livePrefs.promoLabel ?? "Promo en vivo";
+  const promoCtaText = (livePrefs.promoCtaText ?? "").trim() || "Ver >";
+  const promoLink = resolveCtaLink(livePrefs.promoCtaUrl);
   const [promoDismissed, setPromoDismissed] = useState(false);
   const productCardStyle = (() => {
     try {
@@ -808,9 +812,9 @@ export function BuyerRoomPage() {
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
                   {visibleBanner.ctaText && (
-                    visibleBanner.ctaUrl && !visibleBanner.ctaUrl.startsWith("#") ? (
+                    bannerLink.kind === "external" ? (
                       <a
-                        href={visibleBanner.ctaUrl}
+                        href={bannerLink.kind === "external" ? bannerLink.url : undefined}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center min-h-[28px] px-2.5 text-[11px] font-semibold text-white whitespace-nowrap"
@@ -867,14 +871,26 @@ export function BuyerRoomPage() {
                     <p className="text-[9.5px] font-semibold uppercase tracking-wide text-white/75">{promoLabel}</p>
                     <p className="text-[14px] font-bold tabular-nums">{promoTimeText}</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setSheet("size")}
-                    className="min-h-[28px] px-3 rounded-full bg-white text-[#141414] text-[12px] font-semibold hover:bg-[#EBEBEB]"
-                    style={{ backgroundColor: "#FFFFFF", color: "#141414" }}
-                  >
-                    Ver &gt;
-                  </button>
+                  {promoLink.kind === "external" ? (
+                    <a
+                      href={promoLink.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center min-h-[28px] px-3 rounded-full bg-white text-[#141414] text-[12px] font-semibold hover:bg-[#EBEBEB]"
+                      style={{ backgroundColor: "#FFFFFF", color: "#141414" }}
+                    >
+                      {promoCtaText}
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setSheet(promoLink.kind === "cart" ? "cart" : "size")}
+                      className="min-h-[28px] px-3 rounded-full bg-white text-[#141414] text-[12px] font-semibold hover:bg-[#EBEBEB]"
+                      style={{ backgroundColor: "#FFFFFF", color: "#141414" }}
+                    >
+                      {promoCtaText}
+                    </button>
+                  )}
                 </div>
               )}
               {/* Botón de corazón con columna vertical roja flotante */}

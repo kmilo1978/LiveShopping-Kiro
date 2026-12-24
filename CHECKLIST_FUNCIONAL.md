@@ -38,6 +38,7 @@ Leyenda: `[x]` Completo en frontend demo · `[~]` Parcial · `[ ]` Pendiente de 
 - [x] CRUD local, variantes, duplicar producto y `Agregar carrusel (X/5)`
 - [x] Ofertas con selector de tipo, duplicar, switches y vista previa en carrito
 - [x] Packs (Bundle) personalizables: nombre, `%`, precio tachado, etiqueta y botón (texto y color); el banner de la sala y el carrito usan esos datos
+- [x] Botones con enlace (URL `https://` o `#carrito`): banner `Ver oferta` (crear y editar) y botón de la promo en vivo `Ver >` (texto y enlace en `Configuración → En vivo`)
 - [x] Productos agregados con `+` y packs pasan por carrito, datos, pago, confirmación y se guardan en `/pedidos`
 - [ ] Subida real de imágenes, importación/exportación CSV en servidor y motor de cupones
 
