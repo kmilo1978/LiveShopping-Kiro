@@ -21,369 +21,12 @@ import {
 } from "../data/settings";
 import { isValidClarity, isValidGa4, isValidMeta, isValidTiktok } from "../data/tracking";
 import QRCode from "qrcode";
+import { SAMPLE_ORDERS, getIsoOffset, loadAllOrders, type DemoOrder } from "../data/orders";
+import { ABANDON_AFTER_MIN, abandonedCarts } from "../data/analytics";
+import { loadEvents } from "../data/events";
 import { UI_TEXT, setAppLangEvent, useAppLang, type AppLang } from "../data/i18n";
 
 const CATEGORIES: Array<NonNullable<Product["category"]>> = ["Hombre", "Mujer", "Niño", "Niña", "Unisex"];
-
-const PERIOD_DATA = {
-  hoy: {
-    label: "Hoy",
-    sales: "$314.000",
-    orders: "4",
-    conversion: "7,1%",
-    avgTicket: "$78.500",
-    views: "342",
-    avgWatch: "04:18",
-    bars: [
-      { day: "9am", value: 42000 },
-      { day: "12pm", value: 68000 },
-      { day: "3pm", value: 54000 },
-      { day: "6pm", value: 92000 },
-      { day: "7pm", value: 58000 },
-    ],
-  },
-  semana: {
-    label: "7 días",
-    sales: "$1.842.000",
-    orders: "19",
-    conversion: "6,4%",
-    avgTicket: "$96.947",
-    views: "2.480",
-    avgWatch: "04:32",
-    bars: [
-      { day: "Lun", value: 185000 },
-      { day: "Mar", value: 240000 },
-      { day: "Mié", value: 198000 },
-      { day: "Jue", value: 310000 },
-      { day: "Vie", value: 395000 },
-      { day: "Sáb", value: 314000 },
-      { day: "Dom", value: 200000 },
-    ],
-  },
-  mes: {
-    label: "30 días",
-    sales: "$7.460.000",
-    orders: "78",
-    conversion: "6,8%",
-    avgTicket: "$95.641",
-    views: "9.840",
-    avgWatch: "05:06",
-    bars: [
-      { day: "Sem 1", value: 1620000 },
-      { day: "Sem 2", value: 1980000 },
-      { day: "Sem 3", value: 1740000 },
-      { day: "Sem 4", value: 2120000 },
-    ],
-  },
-};
-
-const FUNNEL_BY_PERIOD = {
-  hoy: [
-    { label: "Espectadores únicos", count: 56, pct: 100 },
-    { label: "Clics en producto", count: 27, pct: 48.2 },
-    { label: "Carritos creados", count: 14, pct: 25.0 },
-    { label: "Inicios de checkout", count: 8, pct: 14.3 },
-    { label: "Compras aprobadas", count: 4, pct: 7.1 },
-  ],
-  semana: [
-    { label: "Espectadores únicos", count: 297, pct: 100 },
-    { label: "Clics en producto", count: 138, pct: 46.5 },
-    { label: "Carritos creados", count: 69, pct: 23.2 },
-    { label: "Inicios de checkout", count: 38, pct: 12.8 },
-    { label: "Compras aprobadas", count: 19, pct: 6.4 },
-  ],
-  mes: [
-    { label: "Espectadores únicos", count: 1147, pct: 100 },
-    { label: "Clics en producto", count: 528, pct: 46.0 },
-    { label: "Carritos creados", count: 264, pct: 23.0 },
-    { label: "Inicios de checkout", count: 149, pct: 13.0 },
-    { label: "Compras aprobadas", count: 78, pct: 6.8 },
-  ],
-};
-
-export function HomePage() {
-  const { products, broadcasts } = useStore();
-  const [period, setPeriod] = useState<"hoy" | "semana" | "mes">("semana");
-  const current = PERIOD_DATA[period];
-  const currentFunnel = FUNNEL_BY_PERIOD[period];
-  const nextBroadcast = broadcasts[0];
-  const maxSale = Math.max(...current.bars.map((d) => d.value));
-
-  // Contadores operativos reales conectados a mi_tienda_orders_v1
-  const liveOrderStats = (() => {
-    try {
-      const saved = localStorage.getItem("mi_tienda_orders_v1");
-      const list = saved ? JSON.parse(saved) : [];
-      if (Array.isArray(list) && list.length > 0) {
-        const seen = new Set(list.map((o: { reference: string }) => o.reference));
-        const merged = [...list, ...SAMPLE_ORDERS.filter((o) => !seen.has(o.reference))];
-        return {
-          toDispatch: merged.filter((o) => o.paymentStatus === "Aprobado" && o.pickupStatus === "Por entregar").length,
-          pending: merged.filter((o) => o.paymentStatus === "Pendiente").length,
-        };
-      }
-    } catch { /* ignore */ }
-    return {
-      toDispatch: SAMPLE_ORDERS.filter((o) => o.paymentStatus === "Aprobado" && o.pickupStatus === "Por entregar").length,
-      pending: SAMPLE_ORDERS.filter((o) => o.paymentStatus === "Pendiente").length,
-    };
-  })();
-
-  return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-[26px] leading-[32px] font-semibold tracking-[-0.02em]">Inicio</h1>
-          <p className="text-[13px] text-[#565656]">Control total del negocio y métricas en tiempo real.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            to="/transmisiones/nueva"
-            className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium hover:opacity-90"
-          >
-            <Plus className="w-4 h-4" /> Nueva transmisión
-          </Link>
-          <div className="inline-flex p-1 rounded-[8px] bg-[#EBEBEB]">
-            {(["hoy", "semana", "mes"] as const).map((k) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => setPeriod(k)}
-                className={`px-3 py-1.5 rounded-[6px] text-[13px] font-medium ${
-                  period === k ? "bg-white text-[#141414]" : "text-[#565656]"
-                }`}
-              >
-                {PERIOD_DATA[k].label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Asistente de configuración guiada (se oculta al finalizar) */}
-      {(() => {
-        try {
-          const raw = localStorage.getItem("mi_tienda_onboarding_v1");
-          const ob = raw ? JSON.parse(raw) : { completedSteps: [], finished: false };
-          if (ob.finished) return null;
-          const doneCount = Array.isArray(ob.completedSteps) ? ob.completedSteps.length : 0;
-          const pct = Math.round((doneCount / 7) * 100);
-          return (
-            <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex-1 min-w-[220px]">
-                <div className="flex items-center justify-between gap-2 text-[13.5px]">
-                  <p className="font-semibold text-[#141414]">Completa la configuración de tu tienda</p>
-                  <span className="text-[12px] font-semibold tabular-nums text-[#565656]">{pct}%</span>
-                </div>
-                <p className="text-[12px] text-[#565656] mt-0.5">
-                  Te faltan {Math.max(0, 7 - doneCount)} de 7 pasos para dejar lista tu primera transmisión comercial.
-                </p>
-                <div className="mt-2 h-1.5 w-full rounded-full bg-[#EBEBEB] overflow-hidden">
-                  <div className="h-full bg-[#141414] transition-all" style={{ width: `${Math.max(8, pct)}%` }} />
-                </div>
-              </div>
-              <Link
-                to="/onboarding"
-                className="inline-flex items-center justify-center min-h-[38px] px-4 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium shrink-0 hover:opacity-90"
-              >
-                {doneCount > 0 ? "Continuar configuración" : "Iniciar recorrido"}
-              </Link>
-            </div>
-          );
-        } catch {
-          return null;
-        }
-      })()}
-
-      {/* KPIs principales + visualizaciones y tiempo promedio */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4">
-          <p className="text-[12px] text-[#565656]">Ventas ({current.label})</p>
-          <p className="text-[22px] font-semibold tabular-nums mt-1">{current.sales}</p>
-        </div>
-        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4">
-          <p className="text-[12px] text-[#565656]">Pedidos aprobados</p>
-          <p className="text-[22px] font-semibold tabular-nums mt-1">{current.orders}</p>
-        </div>
-        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4">
-          <p className="text-[12px] text-[#565656]">Conversión del en vivo</p>
-          <p className="text-[22px] font-semibold tabular-nums mt-1">{current.conversion}</p>
-        </div>
-        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4">
-          <p className="text-[12px] text-[#565656]">Ticket promedio</p>
-          <p className="text-[22px] font-semibold tabular-nums mt-1">{current.avgTicket}</p>
-        </div>
-        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4">
-          <p className="text-[12px] text-[#565656]">Visualizaciones</p>
-          <p className="text-[22px] font-semibold tabular-nums mt-1">{current.views}</p>
-        </div>
-        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4">
-          <p className="text-[12px] text-[#565656]">Tiempo promedio visto</p>
-          <p className="text-[22px] font-semibold tabular-nums mt-1">{current.avgWatch}</p>
-        </div>
-      </div>
-
-      {/* Gráficas: Ventas por periodo + Embudo de conversión */}
-      <div className="grid lg:grid-cols-2 gap-4">
-        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-[16px] font-semibold">Ventas ({current.label})</h2>
-            <span className="text-[12px] text-[#565656]">COP</span>
-          </div>
-          <div className="h-[180px] flex items-end justify-between gap-2 pt-4">
-            {current.bars.map((d) => {
-              const hPct = Math.round((d.value / maxSale) * 100);
-              return (
-                <div key={d.day} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
-                  <span className="text-[10px] text-[#565656] tabular-nums hidden sm:inline">
-                    ${Math.round(d.value / 1000)}k
-                  </span>
-                  <div className="w-full max-w-[40px] bg-[#EBEBEB] rounded-t-[6px] h-[120px] flex items-end overflow-hidden">
-                    <div
-                      className="w-full bg-[#141414] rounded-t-[6px] transition-all"
-                      style={{ height: `${hPct}%` }}
-                      title={`${d.day}: ${formatCOP(d.value)}`}
-                    />
-                  </div>
-                  <span className="text-[12px] text-[#565656]">{d.day}</span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[16px] font-semibold">Embudo ({current.label})</h2>
-            <span className="px-2 py-0.5 rounded-full bg-[#EBEBEB] text-[11px] font-medium text-[#565656]">Coherente con KPIs</span>
-          </div>
-          <div className="flex flex-col gap-3">
-            {currentFunnel.map((f) => (
-              <div key={f.label} className="flex flex-col gap-1">
-                <div className="flex justify-between text-[13px]">
-                  <span className="font-medium">{f.label}</span>
-                  <span className="tabular-nums text-[#565656]">
-                    {f.count} · <strong className="text-[#141414]">{f.pct}%</strong>
-                  </span>
-                </div>
-                <div className="w-full h-2.5 rounded-full bg-[#EBEBEB] overflow-hidden">
-                  <div className="h-full rounded-full bg-[#141414]" style={{ width: `${f.pct}%` }} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Alertas operativas: por despachar, pagos pendientes y carritos abandonados */}
-      <div className="grid sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4 flex items-center justify-between gap-2">
-          <div>
-            <p className="text-[12px] text-[#565656]">Carritos abandonados</p>
-            <p className="text-[20px] font-semibold tabular-nums mt-0.5">14</p>
-          </div>
-          <span className="text-[12px] font-medium text-[#565656] tabular-nums">$1.186.000</span>
-        </div>
-        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4 flex items-center justify-between gap-2">
-          <div>
-            <p className="text-[12px] text-[#565656]">Pedidos por despachar</p>
-            <p className="text-[20px] font-semibold tabular-nums mt-0.5">{liveOrderStats.toDispatch}</p>
-          </div>
-          <Link to="/pedidos" className="text-[12px] font-medium underline text-[#141414]">Ver</Link>
-        </div>
-        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4 flex items-center justify-between gap-2">
-          <div>
-            <p className="text-[12px] text-[#565656]">Pagos pendientes</p>
-            <p className="text-[20px] font-semibold tabular-nums mt-0.5">{liveOrderStats.pending}</p>
-          </div>
-          <Link to="/pedidos" className="text-[12px] font-medium underline text-[#141414]">Revisar</Link>
-        </div>
-      </div>
-
-      {/* Analítica avanzada: Top productos, Métodos de pago y Fuentes UTM */}
-      <div className="grid lg:grid-cols-3 gap-4">
-        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-3">
-          <h2 className="text-[15px] font-semibold">Productos más vendidos</h2>
-          <div className="flex flex-col gap-2.5 text-[13px]">
-            {[
-              { name: "Camiseta Premium", revenue: "$899.100", pct: 49 },
-              { name: "Camiseta Básica", revenue: "$559.200", pct: 30 },
-              { name: "Gorra Negra", revenue: "$383.700", pct: 21 },
-            ].map((item) => (
-              <div key={item.name} className="flex flex-col gap-1">
-                <div className="flex justify-between">
-                  <span className="font-medium truncate">{item.name}</span>
-                  <span className="tabular-nums text-[#565656]">{item.revenue}</span>
-                </div>
-                <div className="w-full h-2 rounded-full bg-[#EBEBEB] overflow-hidden">
-                  <div className="h-full rounded-full bg-[#141414]" style={{ width: `${item.pct}%` }} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-3">
-          <h2 className="text-[15px] font-semibold">Métodos de pago</h2>
-          <div className="flex flex-col gap-2.5 text-[13px]">
-            {[
-              { name: "Tarjeta débito/crédito", pct: 46 },
-              { name: "Llave / Bre-B", pct: 24 },
-              { name: "Transferencia", pct: 18 },
-              { name: "Crédito Addi", pct: 12 },
-            ].map((m) => (
-              <div key={m.name} className="flex items-center justify-between gap-2">
-                <span className="text-[#565656]">{m.name}</span>
-                <span className="font-semibold tabular-nums">{m.pct}%</span>
-              </div>
-            ))}
-          </div>
-          <div className="pt-2 border-t border-[#E3E3E3] flex justify-between text-[12px]">
-            <span className="text-[#565656]">Aceptación de upsell / bundle</span>
-            <strong className="tabular-nums">28,4%</strong>
-          </div>
-        </div>
-
-        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-3">
-          <h2 className="text-[15px] font-semibold">Top fuentes UTM</h2>
-          <div className="flex flex-col gap-2.5 text-[13px]">
-            {[
-              { source: "instagram / live", orders: 10, pct: 53 },
-              { source: "whatsapp / directo", orders: 6, pct: 32 },
-              { source: "tiktok / bio", orders: 3, pct: 15 },
-            ].map((u) => (
-              <div key={u.source} className="flex flex-col gap-1">
-                <div className="flex justify-between">
-                  <code className="text-[12px] bg-[#F6F6F6] px-1.5 py-0.5 rounded">{u.source}</code>
-                  <span className="tabular-nums text-[#565656]">{u.orders} ped.</span>
-                </div>
-                <div className="w-full h-2 rounded-full bg-[#EBEBEB] overflow-hidden">
-                  <div className="h-full rounded-full bg-[#141414]" style={{ width: `${u.pct}%` }} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Resumen operativo */}
-      <div className="grid sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4">
-          <p className="text-[12px] text-[#565656]">Productos activos</p>
-          <p className="text-[20px] font-semibold tabular-nums mt-1">{products.length}</p>
-        </div>
-        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4">
-          <p className="text-[12px] text-[#565656]">Transmisiones</p>
-          <p className="text-[20px] font-semibold tabular-nums mt-1">{broadcasts.length}</p>
-        </div>
-        <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-4">
-          <p className="text-[12px] text-[#565656]">Siguiente emisión</p>
-          <p className="text-[15px] font-semibold mt-1 truncate">{nextBroadcast?.title ?? "Sin programar"}</p>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export function ProductsPage() {
   const { products, addProduct, updateProduct, removeProduct } = useStore();
@@ -916,107 +559,28 @@ export function ProductsPage() {
   );
 }
 
-interface DemoOrder {
-  reference: string;
-  broadcast: string;
-  date: string;
-  isoDate?: string;
-  buyerName: string;
-  buyerPhone: string;
-  items: Array<{ sku: string; name: string; size: string; color?: string; priceCOP: number }>;
-  coupon?: string;
-  discountCOP: number;
-  totalCOP: number;
-  paymentStatus: "Aprobado" | "Pendiente" | "Rechazado";
-  pickupStatus: "Por entregar" | "Entregado" | "Cancelado";
+/** Teléfono para wa.me: solo dígitos; un celular colombiano de 10 dígitos recibe el prefijo 57. */
+function whatsappNumber(phone?: string): string | null {
+  const digits = (phone ?? "").replace(/\D/g, "");
+  if (digits.length === 10 && digits.startsWith("3")) return "57" + digits;
+  return digits.length >= 11 && digits.length <= 15 ? digits : null;
 }
-
-function getIsoOffset(daysAgo: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() - daysAgo);
-  return d.toISOString().slice(0, 10);
+function formatAgo(min: number): string {
+  if (min < 60) return `Hace ${min} min`;
+  const h = Math.floor(min / 60);
+  return h < 24 ? `Hace ${h} h` : `Hace ${Math.floor(h / 24)} d`;
 }
-
-const SAMPLE_ORDERS: DemoOrder[] = [
-  {
-    reference: "#1042",
-    broadcast: "Colección Esenciales",
-    date: "Hoy, 7:14 p. m.",
-    isoDate: getIsoOffset(0),
-    buyerName: "Laura Gómez",
-    buyerPhone: "+57 300 555 0142",
-    items: [
-      { sku: "CAM-02", name: "Camiseta Premium", size: "M", color: "Negro", priceCOP: 99900 },
-      { sku: "GOR-01", name: "Gorra Negra", size: "Única", color: "Negro", priceCOP: 39900 },
-    ],
-    discountCOP: 0,
-    totalCOP: 139800,
-    paymentStatus: "Aprobado",
-    pickupStatus: "Por entregar",
-  },
-  {
-    reference: "#1041",
-    broadcast: "Colección Esenciales",
-    date: "Hoy, 7:09 p. m.",
-    isoDate: getIsoOffset(0),
-    buyerName: "Andrés Ramírez",
-    buyerPhone: "+57 311 555 0198",
-    items: [
-      { sku: "CAM-01", name: "Camiseta Básica", size: "L", color: "Blanco", priceCOP: 69900 },
-    ],
-    coupon: "BIENVENIDO10",
-    discountCOP: 6990,
-    totalCOP: 62910,
-    paymentStatus: "Pendiente",
-    pickupStatus: "Por entregar",
-  },
-  {
-    reference: "#1040",
-    broadcast: "Accesorios de temporada",
-    date: "Ayer, 6:42 p. m.",
-    isoDate: getIsoOffset(1),
-    buyerName: "Camila Torres",
-    buyerPhone: "+57 320 555 0110",
-    items: [
-      { sku: "CAM-02", name: "Camiseta Premium", size: "S", color: "Negro", priceCOP: 99900 },
-    ],
-    discountCOP: 0,
-    totalCOP: 99900,
-    paymentStatus: "Aprobado",
-    pickupStatus: "Entregado",
-  },
-  {
-    reference: "#1039",
-    broadcast: "Accesorios de temporada",
-    date: "Ayer, 6:18 p. m.",
-    isoDate: getIsoOffset(1),
-    buyerName: "Santiago Mejía",
-    buyerPhone: "+57 315 555 0175",
-    items: [
-      { sku: "GOR-01", name: "Gorra Negra", size: "Única", color: "Negro", priceCOP: 39900 },
-    ],
-    discountCOP: 0,
-    totalCOP: 39900,
-    paymentStatus: "Rechazado",
-    pickupStatus: "Cancelado",
-  },
-];
 
 export function OrdersPage() {
-  const [orders, setOrders] = useState<DemoOrder[]>(() => {
-    try {
-      const saved = localStorage.getItem("mi_tienda_orders_v1");
-      if (saved) {
-        const parsed = JSON.parse(saved) as DemoOrder[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const seen = new Set(parsed.map((o) => o.reference));
-          return [...parsed, ...SAMPLE_ORDERS.filter((o) => !seen.has(o.reference))];
-        }
-      }
-    } catch { /* ignore */ }
-    return SAMPLE_ORDERS;
+  const [orders, setOrders] = useState<DemoOrder[]>(() => loadAllOrders());
+  const [searchParams] = useSearchParams();
+  const [ordersTab, setOrdersTab] = useState<"pedidos" | "carritos" | "informes">(() => {
+    const t = searchParams.get("tab");
+    return t === "carritos" || t === "informes" ? t : "pedidos";
   });
-  const [ordersTab, setOrdersTab] = useState<"pedidos" | "carritos" | "informes">("pedidos");
+  // Carritos abandonados reales: salen de los eventos de la sala pública
+  const abandoned = abandonedCarts(loadEvents(), new Date());
+  const abandonedValue = abandoned.reduce((s, x) => s + x.valueCOP, 0);
   const [filter, setFilter] = useState<"Todos" | DemoOrder["paymentStatus"]>("Todos");
   const [orderSearch, setOrderSearch] = useState("");
   const [dateFrom, setDateFrom] = useState("");
@@ -1147,7 +711,7 @@ export function OrdersPage() {
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-[#E3E3E3] pb-2">
         {([
           { id: "pedidos", label: `Pedidos (${orders.length})` },
-          { id: "carritos", label: "Carritos abandonados (2)" },
+          { id: "carritos", label: `Carritos abandonados (${abandoned.length})` },
           { id: "informes", label: "Informes" },
         ] as const).map((t) => (
           <button
@@ -1291,45 +855,57 @@ export function OrdersPage() {
       </div>
       )}
 
-      {/* Carritos abandonados para recuperación */}
+      {/* Carritos abandonados para recuperación (datos reales de la sala pública) */}
       {ordersTab === "carritos" && (
       <div className="bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-[16px] font-semibold">Carritos abandonados</h2>
-            <p className="text-[12px] text-[#565656]">Personas que iniciaron compra y no la terminaron.</p>
+            <p className="text-[12px] text-[#565656]">Personas que armaron un carrito y llevan más de {ABANDON_AFTER_MIN} minutos sin comprar.</p>
           </div>
           <span className="px-2.5 py-1 rounded-full bg-[#EBEBEB] text-[12px] font-medium tabular-nums">
-            2 recientes · $169.800
+            {abandoned.length} reciente(s) · {formatCOP(abandonedValue)}
           </span>
         </div>
-        <div className="divide-y divide-[#E3E3E3]">
-          {[
-            { name: "Valentina Ruiz", phone: "573005550123", items: "Camiseta Premium (M)", amount: 99900, step: "Paso 2 · Datos", time: "Hace 22 min" },
-            { name: "Daniel Castro", phone: "573125550188", items: "Camiseta Básica (L)", amount: 69900, step: "Paso 3 · Pago", time: "Hace 1 h" },
-          ].map((c) => (
-            <div key={c.phone} className="flex flex-wrap items-center justify-between gap-3 py-3 text-[13px]">
-              <div>
-                <p className="font-semibold text-[#141414]">{c.name}</p>
-                <p className="text-[#565656]">{c.items} · {c.step} · {c.time}</p>
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="font-semibold tabular-nums">{formatCOP(c.amount)}</span>
-                <a
-                  href={`https://wa.me/${c.phone}?text=${encodeURIComponent(`Hola ${c.name}, guardamos tu ${c.items} en el carrito. ¿Te ayudo a finalizar tu compra?`)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center min-h-[36px] px-3 rounded-[8px] border border-[#141414] bg-white text-[12px] font-medium hover:bg-[#EBEBEB]"
-                >
-                  Recuperar por WhatsApp
-                </a>
-              </div>
-            </div>
-          ))}
-        </div>
+        {abandoned.length === 0 ? (
+          <p className="text-[13px] text-[#565656] bg-[#F6F6F6] rounded-[8px] px-3 py-2.5">
+            Todavía no hay carritos abandonados. Aparecen aquí cuando alguien agrega productos en la sala pública y no termina el pago.
+          </p>
+        ) : (
+          <div className="divide-y divide-[#E3E3E3]">
+            {abandoned.map((cart) => {
+              const wa = whatsappNumber(cart.phone);
+              const who = cart.name || "Visitante sin datos";
+              return (
+                <div key={cart.sid} className="flex flex-wrap items-center justify-between gap-3 py-3 text-[13px]">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-[#141414]">{who}</p>
+                    <p className="text-[#565656]">
+                      {cart.items} · {cart.step} · {formatAgo(cart.minutesAgo)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="font-semibold tabular-nums">{cart.valueCOP ? formatCOP(cart.valueCOP) : "—"}</span>
+                    {wa ? (
+                      <a
+                        href={`https://wa.me/${wa}?text=${encodeURIComponent(`Hola ${who}, guardamos tu pedido (${cart.items}) en el carrito. ¿Te ayudo a finalizar tu compra?`)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center min-h-[36px] px-3 rounded-[8px] border border-[#141414] bg-white text-[12px] font-medium hover:bg-[#EBEBEB]"
+                      >
+                        Recuperar por WhatsApp
+                      </a>
+                    ) : (
+                      <span className="text-[12px] text-[#565656]">Sin teléfono: no llegó al paso de datos</span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
       )}
-
       {/* Informes personalizados y programación automática (simulada) */}
       {ordersTab === "informes" && (
         <div className="flex flex-col gap-4">

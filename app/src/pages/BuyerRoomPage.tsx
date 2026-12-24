@@ -16,6 +16,8 @@ import {
   shippingFromPrefs,
 } from "../data/settings";
 import { initTracking, loadTrackingConfig, track } from "../data/tracking";
+import { captureUtm, recordEvent, recordOnce } from "../data/events";
+import { localIsoDate } from "../data/orders";
 import { DEFAULT_PACK_CTA, isPackOffer, loadOffers, packBadgeText, resolvePack, type OfferRule } from "../data/offers";
 
 interface Comment {
@@ -560,6 +562,7 @@ export function BuyerRoomPage() {
       if (existing) return prev.map((it) => (it.key === slide.key ? { ...it, qty: it.qty + 1 } : it));
       return [...prev, { key: slide.key, name: slide.name, image, priceCOP: slide.priceCOP, qty: 1 }];
     });
+    cartTouched.current = true;
     track("add_to_cart");
     showToast(`+1 ${slide.name} · Carrito: ${cartCount + 1}`);
   }
@@ -578,6 +581,37 @@ export function BuyerRoomPage() {
   // ---- Envío, total a pagar y métodos disponibles (Configuración → Envíos y Pagos)
   const shippingCOP = shippingCost(shippingCfg, { pickup: effectivePickup, payableBeforeShipping: total });
   const payableTotal = total + shippingCOP;
+  // ---- Analítica del negocio (Inicio): visita, clic en producto, carrito, checkout y compra
+  const BROADCAST_NAME = "Colección Esenciales";
+  const cartTouched = useRef(false);
+  const cartSummary = cartLines.map((l) => (l.qty > 1 ? `${l.name} ×${l.qty}` : l.name)).join(", ").slice(0, 160);
+  useEffect(() => {
+    captureUtm();
+    recordOnce(`view_${BROADCAST_NAME}`, { type: "view", broadcast: BROADCAST_NAME });
+  }, []);
+  useEffect(() => {
+    if (sheet === "size") recordEvent({ type: "product_click", broadcast: BROADCAST_NAME });
+    if (sheet === "pago")
+      recordEvent({
+        type: "checkout_data",
+        broadcast: BROADCAST_NAME,
+        valueCOP: payableTotal,
+        items: cartSummary,
+        name: buyerName.trim().slice(0, 60) || undefined,
+        phone: buyerPhone.replace(/[^\d+]/g, "").slice(0, 20) || undefined,
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sheet]);
+  useEffect(() => {
+    // Solo cuando la persona toca algo (no al restaurar un carrito guardado de otra visita)
+    if (!cartTouched.current || cartEmpty) return;
+    const t = window.setTimeout(
+      () => recordEvent({ type: "add_to_cart", broadcast: BROADCAST_NAME, valueCOP: payableTotal, items: cartSummary }),
+      500,
+    );
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [payableTotal, cartCount]);
   const installment = Math.floor(payableTotal / 3);
   const lastInstallment = payableTotal - installment * 2;
   const methodOptions: Array<{ id: PayMethod; title: string; desc: string; note?: string }> = [
@@ -717,7 +751,7 @@ export function BuyerRoomPage() {
       const existing = JSON.parse(localStorage.getItem("mi_tienda_orders_v1") || "[]");
       const orderItems = [
         ...(includeMain
-          ? [{ sku: mainItem.sku, name: mainItem.name, size: selectedSize, color: selectedColor, priceCOP: mainItem.priceCOP * qty }]
+          ? [{ sku: mainItem.sku, name: mainItem.name, size: selectedSize, color: selectedColor, priceCOP: mainItem.priceCOP * qty, qty }]
           : []),
         ...(includeMain && addedCap
           ? [{ sku: capItem.sku, name: capItem.name, size: capItem.variants?.[0]?.size ?? "Única", priceCOP: bumpPrice }]
@@ -727,6 +761,7 @@ export function BuyerRoomPage() {
           name: it.qty > 1 ? `${it.name} ×${it.qty}` : it.name,
           size: "Única",
           priceCOP: it.priceCOP * it.qty,
+          qty: it.qty,
         })),
       ];
       const statusMap = {
@@ -739,7 +774,9 @@ export function BuyerRoomPage() {
         reference: newRef,
         broadcast: "Colección Esenciales",
         date: "Hoy, ahora",
-        isoDate: new Date().toISOString().slice(0, 10),
+        isoDate: localIsoDate(),
+        createdAt: new Date().toISOString(),
+        utm: captureUtm() || undefined,
         buyerName: buyerName.trim() || "Comprador invitado",
         buyerPhone: buyerPhone.trim() || "Sin teléfono",
         items: orderItems,
@@ -753,6 +790,7 @@ export function BuyerRoomPage() {
       };
       localStorage.setItem("mi_tienda_orders_v1", JSON.stringify([newOrder, ...(Array.isArray(existing) ? existing : [])]));
     } catch { /* ignore */ }
+    recordEvent({ type: "purchase", broadcast: BROADCAST_NAME, valueCOP: payableTotal, orderRef: newRef, outcome, name: buyerName.trim().slice(0, 60) || undefined });
     setPayOutcome(outcome);
     setLastMethodLabel(methodLabel);
     setOrderRef(newRef);
@@ -1687,6 +1725,7 @@ export function BuyerRoomPage() {
                   <button
                     type="button"
                     onClick={() => {
+                      cartTouched.current = true;
                       track("add_to_cart");
                       setIncludeMain(true);
                       setSheet("cart");
@@ -1933,6 +1972,7 @@ export function BuyerRoomPage() {
                     type="button"
                     onClick={() => {
                       track("begin_checkout");
+                      recordEvent({ type: "begin_checkout", broadcast: BROADCAST_NAME, valueCOP: payableTotal, items: cartSummary });
                       setSheet("datos");
                     }}
                     disabled={cartEmpty}
