@@ -39,8 +39,14 @@ services:
       AUTH_SECRET: ${AUTH_SECRET:?Define AUTH_SECRET en .env (32 caracteres o más)}
       AI_KEYS_SECRET: ${AI_KEYS_SECRET:-}
       DEMO_MODE: "true"
+      # Almacenamiento de fotos y videos en Supabase local (la clave viene del .env).
+      SUPABASE_URL: http://supabase-storage:5000
+      SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_KEY:-}
+      SUPABASE_BUCKET: liveshopping
+      SUPABASE_PUBLIC_URL: http://localhost:8700
     networks:
       - liveshopping-net
+      - supabase
     ports:
       # Solo accesible desde este equipo, en un puerto propio del proyecto.
       - "127.0.0.1:47915:3001"
@@ -49,5 +55,9 @@ networks:
   liveshopping-net:
     name: liveshopping-net
 
+  supabase:
+    # Red existente del Supabase local. Solo la aplicacion entra a ella.
+    name: supabase_default
+    external: true
 volumes:
   liveshopping_kiro_pgdata:
