@@ -151,6 +151,9 @@ export async function getPublicSettings(db, slug, { cacheSeconds = 30 } = {}) {
   const store = rows[0];
   if (!store) throw new HttpError(404, "STORE_NOT_FOUND", "Tienda no encontrada.");
   const { settings, hasData } = await readDocument(db, store.id);
+  const { rows: brandRows } = await db.query("SELECT branding_json FROM store_settings WHERE store_id = $1", [store.id]);
+  const brand = brandRows[0]?.branding_json ?? {};
+  const imageUrl = (v) => (typeof v === "string" && /^https?:\/\//.test(v) ? v : null);
   return {
     cacheSeconds,
     body: {
@@ -162,6 +165,7 @@ export async function getPublicSettings(db, slug, { cacheSeconds = 30 } = {}) {
       checkout: settings.checkout,
       tracking: settings.tracking,
       policies: settings.policies,
+      branding: { logoUrl: imageUrl(brand.logoUrl), faviconUrl: imageUrl(brand.faviconUrl), coverUrl: imageUrl(brand.coverUrl) },
     },
   };
 }

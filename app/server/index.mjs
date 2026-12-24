@@ -9,6 +9,7 @@ import { createStoreApi } from "./store/index.mjs";
 import { createAiApi } from "./ai/index.mjs";
 import { createStaticHandler } from "./static.mjs";
 import { createProductsApi } from "./products/index.mjs";
+import { createMediaApi, createSupabaseStorage } from "./media/index.mjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 const PORT = config.apiPort;
@@ -25,6 +26,14 @@ const auth = createAuth({
 
 // Productos en base de datos (Módulo 4).
 const productsApi = createProductsApi({ auth, pool: getPool });
+// Logo, favicon y portada en Supabase (Módulo 3). Sin configuración de Supabase responde 503.
+const mediaApi = createMediaApi({
+  auth,
+  pool: getPool,
+  storage: config.supabase.url && config.supabase.serviceKey && config.supabase.publicUrl
+    ? createSupabaseStorage({ url: config.supabase.url, serviceKey: config.supabase.serviceKey, bucket: config.supabase.bucket, publicUrl: config.supabase.publicUrl })
+    : null,
+});
 
 // Agentes IA: políticas, guion de ventas, análisis de informes y teleprompter.
 const aiApi = createAiApi({ auth, pool: getPool, vaultSecret: config.aiKeysSecret });
@@ -138,6 +147,7 @@ const server = http.createServer(async (req, res) => {
   // Configuración de la tienda: /api/store/* y /api/public/stores/*
   if (await storeApi.handle(req, res, url)) return;
   if (await productsApi.handle(req, res, url)) return;
+  if (await mediaApi.handle(req, res, url)) return;
   if (await aiApi.handle(req, res, url)) return;
   // Snapshot público de la sala
   if (req.method === "GET" && path === "/api/watch/coleccion-esenciales") {

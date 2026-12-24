@@ -37,6 +37,11 @@ const schema = z.object({
   // Cifra las claves de IA que pegan las tiendas (AES-256-GCM). Obligatoria para conectar proveedores. Mínimo 32 caracteres.
   // Un valor vacío (Docker lo pasa así cuando no está definido) equivale a no configurado.
   AI_KEYS_SECRET: z.string().min(32, "AI_KEYS_SECRET debe tener al menos 32 caracteres").optional().or(z.literal("").transform(() => undefined)),
+  // Almacenamiento de logo, favicon y portada en Supabase (Módulo 3). Sin estas variables la subida responde 503.
+  SUPABASE_URL: z.string().url().optional().or(z.literal("").transform(() => undefined)),
+  SUPABASE_SERVICE_KEY: z.string().min(20).optional().or(z.literal("").transform(() => undefined)),
+  SUPABASE_BUCKET: z.string().regex(/^[a-z0-9-]{3,63}$/).default("liveshopping"),
+  SUPABASE_PUBLIC_URL: z.string().url().optional().or(z.literal("").transform(() => undefined)),
   CNAME_TARGET: z
     .string()
     .trim()
@@ -64,6 +69,7 @@ export const config = Object.freeze({
   sessionTtlHours: parsed.data.SESSION_TTL_HOURS,
   cnameTarget: parsed.data.CNAME_TARGET,
   aiKeysSecret: parsed.data.AI_KEYS_SECRET,
+  supabase: Object.freeze({ url: parsed.data.SUPABASE_URL, serviceKey: parsed.data.SUPABASE_SERVICE_KEY, bucket: parsed.data.SUPABASE_BUCKET, publicUrl: parsed.data.SUPABASE_PUBLIC_URL }),
   // La cookie lleva Secure (y prefijo __Host-) cuando la app corre con HTTPS o en producción.
   secureCookies: parsed.data.NODE_ENV === "production" || parsed.data.APP_URL.startsWith("https://"),
 });
