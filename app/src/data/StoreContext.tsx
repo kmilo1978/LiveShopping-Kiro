@@ -14,6 +14,8 @@ interface StoreInfo {
   pickupAddress: string;
   timezone: string;
   logo?: string;
+  favicon?: string;
+  cover?: string;
 }
 
 interface StoreContextValue {

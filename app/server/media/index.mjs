@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { HttpError, sendJson } from "../auth/http.mjs";
 import { audit } from "../auth/audit.mjs";
 import { MEDIA_KINDS, MEDIA_RULES, extensionFor, formatBytes, sniffImage } from "./rules.mjs";
+import { prepareImage } from "./prepare.mjs";
 
 const PATH_RE = /^\/api\/store\/media\/([a-z]+)$/;
 
@@ -81,15 +82,21 @@ export function createMediaApi({ auth, pool, storage }) {
         const allowed = rule.mimes.map((m) => extensionFor(m).toUpperCase()).join(", ");
         throw new HttpError(415, "UNSUPPORTED_MEDIA", `Formato no permitido para la ${rule.label}. Usa ${allowed}.`);
       }
-      if (buffer.length > rule.maxSavedBytes) {
-        throw new HttpError(413, "FILE_TOO_HEAVY", `La ${rule.label} pesa ${formatBytes(buffer.length)} y el máximo es ${formatBytes(rule.maxSavedBytes)}. Reduce su resolución o su peso y vuelve a subirla.`);
+      let prepared;
+      try {
+        prepared = await prepareImage(buffer, kind);
+      } catch {
+        throw new HttpError(415, "UNSUPPORTED_MEDIA", `No pudimos leer la ${rule.label}. Revisa que el archivo no esté dañado.`);
+      }
+      if (!prepared) {
+        throw new HttpError(413, "FILE_TOO_HEAVY", `La ${rule.label} sigue pesando más de ${formatBytes(rule.maxSavedBytes)} aunque la reducimos. Usa una imagen más sencilla, con menos detalle o más pequeña.`);
       }
       if (!storage) throw new HttpError(503, "STORAGE_NOT_CONFIGURED", "El almacenamiento de imágenes no está configurado. Revisa SUPABASE_URL y SUPABASE_SERVICE_KEY.");
 
-      const objectPath = `${ctx.storeId}/branding/${kind}-${randomUUID()}.${extensionFor(mime)}`;
+      const objectPath = `${ctx.storeId}/branding/${kind}-${randomUUID()}.${prepared.ext}`;
       let publicUrl;
       try {
-        publicUrl = await storage.upload(objectPath, buffer, mime);
+        publicUrl = await storage.upload(objectPath, prepared.buffer, prepared.mime);
       } catch {
         throw new HttpError(502, "STORAGE_ERROR", "No se pudo guardar la imagen. Intenta de nuevo en unos minutos.");
       }
@@ -101,7 +108,7 @@ export function createMediaApi({ auth, pool, storage }) {
         [ctx.storeId, key, publicUrl],
       );
       try {
-        await audit(db(), { storeId: ctx.storeId, userId: ctx.user.id, action: "media.upload", entityType: "store_media", entityId: kind, payload: { bytes: buffer.length, mime }, ip: ctx.ip });
+        await audit(db(), { storeId: ctx.storeId, userId: ctx.user.id, action: "media.upload", entityType: "store_media", entityId: kind, payload: { bytes: prepared.buffer.length, originalBytes: buffer.length, mime: prepared.mime }, ip: ctx.ip });
       } catch {
         /* la auditoría nunca bloquea */
       }

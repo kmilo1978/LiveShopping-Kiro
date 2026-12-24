@@ -6,6 +6,7 @@ import { useStore } from "../data/StoreContext";
 import { DateRangePicker } from "../components/DateRangePicker";
 import { Switch } from "../components/Switch";
 import { CtaUrlField } from "../components/CtaUrlField";
+import { ImageUploadField } from "../components/ImageUploadField";
 import { promoQrTarget } from "../components/PromoQrPopup";
 import { MediaSpecsButton } from "../components/MediaSpecsButton";
 import { parseCtaUrl } from "../data/links";
@@ -1466,40 +1467,10 @@ export function SettingsPage() {
       {/* Personalizar la tienda */}
       <div className={settingsTab === "general" ? "bg-white border border-[#E3E3E3] rounded-[12px] p-5 flex flex-col gap-4" : "hidden"}>
         <h2 className="text-[16px] font-semibold">{ui.customizeStore}</h2>
-        <div className="flex flex-wrap items-center gap-4 pb-2 border-b border-[#E3E3E3]">
-          {storeInfo.logo ? (
-            <img src={storeInfo.logo} alt="Logo de la tienda" className="w-14 h-14 rounded-[10px] object-cover border border-[#E3E3E3]" />
-          ) : (
-            <div className="w-14 h-14 rounded-[10px] bg-[#141414] text-white text-[20px] font-bold flex items-center justify-center">
-              {(storeInfo.name || "M").charAt(0).toUpperCase()}
-            </div>
-          )}
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex items-center min-h-[40px] px-3.5 rounded-[8px] border border-[#141414] bg-white text-[13px] font-medium cursor-pointer hover:bg-[#EBEBEB]">
-              Subir logo
-              <input
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (!f) return;
-                  const reader = new FileReader();
-                  reader.onload = () => updateStoreInfo({ logo: String(reader.result || "") });
-                  reader.readAsDataURL(f);
-                }}
-              />
-            </label>
-            {storeInfo.logo && (
-              <button
-                type="button"
-                onClick={() => updateStoreInfo({ logo: "" })}
-                className="min-h-[40px] px-3 text-[13px] text-[#565656] underline hover:text-[#141414]"
-              >
-                Quitar logo
-              </button>
-            )}
-          </div>
+        <div className="flex flex-col gap-4 pb-2 border-b border-[#E3E3E3]">
+          <ImageUploadField kind="logo" label="Logo" value={storeInfo.logo} onChange={(url) => updateStoreInfo({ logo: url })} />
+          <ImageUploadField kind="favicon" label="Favicon (ícono de la pestaña)" value={storeInfo.favicon} onChange={(url) => updateStoreInfo({ favicon: url })} />
+          <ImageUploadField kind="cover" label="Portada" value={storeInfo.cover} onChange={(url) => updateStoreInfo({ cover: url })} />
         </div>
         <div className="grid sm:grid-cols-2 gap-4">
           <div className="flex flex-col gap-1">
