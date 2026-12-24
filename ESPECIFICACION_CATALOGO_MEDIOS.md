@@ -74,3 +74,16 @@ Estado: **confirmado en los límites de video.** Pendiente la decisión de almac
 - **Opción C:** servicio en la nube (Cloudflare R2 o Supabase en la nube). Tiene costo mensual pequeño y permite que otras personas vean la tienda.
 
 Hasta que se decida, no se suben archivos a la tienda.
+
+---
+
+## 5. Decisión: inventario por color y talla
+
+Cada combinación de color y talla tiene su propia cantidad. Motivo, pensando en la compra desde el celular:
+
+- El comprador elige primero el color y después la talla. Si no ve la disponibilidad de esa talla, puede comprar algo agotado.
+- Las tallas se muestran como botones de al menos 44 px. Una talla agotada aparece tachada y no se puede tocar.
+- Con 3 o menos unidades aparece "Quedan N" junto a la talla.
+- El máximo de 60 combinaciones (6 colores × 10 tallas) cabe en una lista vertical sin desplazamiento horizontal.
+
+Cantidad solo por color se descarta porque permite vender tallas que no existen.
