@@ -15,7 +15,7 @@ git remote -v   # origin debe ser https://github.com/kmilo1978/LiveShopping-Kiro
 Set-Location app
 pnpm db:up      # levanta PostgreSQL (Docker Desktop debe estar abierto)
 pnpm db:status  # debe mostrar 0001_base como aplicada
-pnpm test       # 48 pruebas (base de datos + autenticación)
+pnpm test       # 85 pruebas (base de datos, autenticación, configuración y analítica)
 ```
 Si es una instalación nueva: copiar `.env.example` a `.env`, poner una clave en `POSTGRES_PASSWORD` (la misma dentro de `DATABASE_URL`) y un `AUTH_SECRET` aleatorio de 32+ caracteres; luego `pnpm install`, `pnpm db:up`, `pnpm db:migrate`, `pnpm db:seed` y `pnpm auth:create-owner`.
 
@@ -52,3 +52,10 @@ Según `PLAN_MAESTRO_BACKEND.md`:
 2. Al añadir o cambiar cualquier función visible: actualizar la Guía de inicio (`/onboarding`) con los nombres reales de la interfaz y mantener sus CTA con campo de URL.
 3. Los controles bloqueados (credenciales de pago, Integraciones) se activan en los Módulos 13, 7 y 19: quitar el aviso y el `disabled` solo cuando exista el backend.
 4. Pendiente de ofrecer: enlace público a internet (requiere hosting o túnel).
+
+## Pendiente tras Inicio y Módulo 3 (2026-12-24)
+1. **Cerrar el Módulo 3:** `POST /api/store/assets` (logo, favicon, portada) con almacenamiento (`STORAGE_*` o carpeta local en desarrollo) y guardar nombre y logo de la tienda en `branding_json`.
+2. **Módulo 4 (productos, variantes e inventario):** el Inicio ya calcula inventario y margen; falta que los productos vivan en la base de datos (hoy `localStorage`).
+3. Definir `CNAME_TARGET` en `.env` cuando exista hosting; hasta entonces "Verificar conexión DNS" responde que falta configurarlo.
+4. Al aplicar la migración en otra máquina: `pnpm db:migrate` (`0002_policy_types`). La primera vez que el dueño abre el panel, la configuración que ya tenía en su navegador se sube al servidor.
+5. Pendiente de ofrecer: enlace público por internet (requiere hosting o túnel).

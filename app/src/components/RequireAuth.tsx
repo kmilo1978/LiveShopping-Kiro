@@ -1,14 +1,31 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../data/AuthContext";
+import { installSettingsSync, pullSettings } from "../data/settingsSync";
 
 /** Protege las pantallas del panel: sin sesión envía a /login y recuerda a dónde quería ir. */
 export function RequireAuth() {
   const { status, refresh, ensureLoaded } = useAuth();
   const location = useLocation();
   useEffect(() => ensureLoaded(), [ensureLoaded]);
+  // Configuración: el servidor manda. Se baja una vez por sesión antes de mostrar el panel (máximo 4 s de espera).
+  const [settingsReady, setSettingsReady] = useState(false);
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    let alive = true;
+    installSettingsSync();
+    const fallback = window.setTimeout(() => alive && setSettingsReady(true), 4000);
+    void pullSettings().finally(() => {
+      window.clearTimeout(fallback);
+      if (alive) setSettingsReady(true);
+    });
+    return () => {
+      alive = false;
+      window.clearTimeout(fallback);
+    };
+  }, [status]);
 
-  if (status === "loading") {
+  if (status === "loading" || (status === "authenticated" && !settingsReady)) {
     return (
       <div className="min-h-screen bg-[#F6F6F6] flex items-center justify-center text-[14px] text-[#565656]" role="status">
         Cargando…

@@ -79,3 +79,15 @@ Leyenda: `[x]` Completo en frontend demo · `[~]` Parcial · `[ ]` Pendiente de 
 - [ ] Credenciales de pago reales y webhooks (Módulo 13)
 - [ ] Integraciones IA / MCP / Shopify / MercadoLibre / Composio (Módulos 7 y 19)
 - [ ] Persistir Configuración en base de datos (Módulo 3)
+
+## Inicio y Módulo 3 (2026-12-24)
+- [x] Inicio con ventas, pedidos, ticket, conversión, espectadores, aprobación, descuentos y margen calculados de pedidos reales
+- [x] Embudo, productos, transmisiones, métodos de pago, fuentes UTM y cupones desde datos reales
+- [x] Alertas de control: pagos pendientes, por entregar, agotados, stock bajo, carritos abandonados, transmisión, tracking
+- [x] Carritos abandonados reales con recuperación por WhatsApp
+- [x] Configuración guardada en base de datos y visible desde otro navegador
+- [x] Sala pública con la configuración publicada (sin datos privados)
+- [x] Verificación DNS real del dominio propio (requiere `CNAME_TARGET`)
+- [x] Restablecer demo en servidor (solo dueño, solo tienda demo)
+- [ ] Subir logo, favicon y portada (almacenamiento) — pendiente del Módulo 3
+- [ ] Inicio y carritos desde la API con eventos deduplicados — Módulo 17

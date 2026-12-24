@@ -7,6 +7,7 @@ import { ProductsPage, OrdersPage, SettingsPage } from "./pages/AdminSimplePages
 import { HomePage } from "./pages/DashboardPage";
 import { OffersPage } from "./pages/OffersPage";
 import { BuyerRoomPage } from "./pages/BuyerRoomPage";
+import { BuyerRoomGate } from "./components/BuyerRoomGate";
 import { OnboardingPage } from "./pages/OnboardingPage";
 import { LoginPage } from "./pages/LoginPage";
 import { RequireAuth } from "./components/RequireAuth";
@@ -32,7 +33,7 @@ export default function App() {
       </Route>
 
       {/* Mundo 2: Sala pública del comprador (sin menús administrativos) */}
-      <Route path="/v/:slug" element={<BuyerRoomPage />} />
+      <Route path="/v/:slug" element={<BuyerRoomGate><BuyerRoomPage /></BuyerRoomGate>} />
 
       <Route path="*" element={<Navigate to="/transmisiones" replace />} />
     </Routes>

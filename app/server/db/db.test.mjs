@@ -49,7 +49,7 @@ const count = async (table) => Number((await pool.query(`SELECT count(*) FROM ${
 describe("migraciones", () => {
   test("corren desde cero y crean las tablas del módulo 1", async () => {
     const applied = await migrateUp(pool);
-    assert.deepEqual(applied, ["0001_base"]);
+    assert.deepEqual(applied, ["0001_base", "0002_policy_types"]);
     assert.deepEqual(await tableNames(), [
       "audit_logs",
       "migrations_meta",
@@ -68,14 +68,19 @@ describe("migraciones", () => {
     const status = await migrationStatus(pool);
     assert.deepEqual(
       status.map((s) => [s.name, s.applied, s.reversible]),
-      [["0001_base", true, true]],
+      [
+        ["0001_base", true, true],
+        ["0002_policy_types", true, true],
+      ],
     );
   });
 
   test("son reversibles y se pueden aplicar otra vez", async () => {
+    assert.deepEqual(await migrateDown(1, pool), ["0002_policy_types"]);
+    assert.equal((await tableNames()).includes("stores"), true); // 0001 sigue aplicada
     assert.deepEqual(await migrateDown(1, pool), ["0001_base"]);
     assert.deepEqual(await tableNames(), ["migrations_meta"]);
-    assert.deepEqual(await migrateUp(pool), ["0001_base"]);
+    assert.deepEqual(await migrateUp(pool), ["0001_base", "0002_policy_types"]);
   });
 
   test("rechazan una migración ya aplicada que fue modificada", async () => {
@@ -94,8 +99,8 @@ describe("migraciones", () => {
     const tmp = await mkdtemp(path.join(os.tmpdir(), "mig-"));
     try {
       await cp(MIGRATIONS, tmp, { recursive: true });
-      await writeFile(path.join(tmp, "0002_rota.up.sql"), "CREATE TABLE tabla_a (id int); SELECT * FROM no_existe;");
-      await assert.rejects(migrateUp(pool, tmp), /0002_rota/);
+      await writeFile(path.join(tmp, "0003_rota.up.sql"), "CREATE TABLE tabla_a (id int); SELECT * FROM no_existe;");
+      await assert.rejects(migrateUp(pool, tmp), /0003_rota/);
       assert.ok(!(await tableNames()).includes("tabla_a"));
     } finally {
       await rm(tmp, { recursive: true, force: true });

@@ -48,3 +48,14 @@ Enlace directo a una pestaña: `/configuracion?tab=<general|live|banners|pagos|e
 
 ## 5. Guía de inicio (`/onboarding`)
 Siempre arranca desde la configuración real (`realSnapshot`); cada edición se guarda en la configuración real (`syncToReal`) y los datos del evento se copian a la transmisión en los pasos 3 y 5. El paso 1 muestra la cuenta y el rol reales, el paso 6 los pedidos reales y los enlaces de la sala y del control, y el paso 7 una lista de verificación (`GuideChecklist`) calculada con datos reales.
+
+## 6. Inicio y Configuración en servidor (actualización 2026-12-24)
+| Elemento | Estado |
+| --- | --- |
+| Inicio: KPIs, gráfica de ventas, embudo, por transmisión, productos, pagos, UTM, cupones, estado de pedidos, inventario, alertas | Conectado a pedidos y eventos reales (`analytics.ts`) |
+| Inicio: margen estimado | Conectado; muestra `—` hasta que los productos tengan costo |
+| Pedidos → Carritos abandonados | Conectado a eventos reales; antes eran datos fijos |
+| Configuración: General, En vivo, Pagos, flujo de compra, Tracking, Políticas | Guardadas en PostgreSQL (`/api/store/settings`) |
+| Configuración → Dominio: Verificar conexión DNS | Real; responde "falta CNAME_TARGET" mientras no esté definido |
+| Configuración → Avanzada: Restaurar valores por defecto | Real en tienda demo (dueño); en tienda real no toca la configuración |
+| Configuración: nombre y logo de la tienda | Local; pendiente de almacenamiento (Módulo 3) |

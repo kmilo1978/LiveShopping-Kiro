@@ -5,6 +5,8 @@ import { useAuth } from "../data/AuthContext";
 import { isPackOffer, loadOffers } from "../data/offers";
 import { PAYMENT_METHODS, POLICY_TITLES, loadCheckoutFlow, loadLetyUrl, loadPayments, loadPolicies, shippingFromPrefs } from "../data/settings";
 import { parseCtaUrl, resolveCtaLink } from "../data/links";
+import { useSettingsSync } from "../data/settingsSync";
+import { loadEvents } from "../data/events";
 import { isValidClarity, isValidGa4, isValidMeta, isValidTiktok, loadTrackingConfig } from "../data/tracking";
 
 interface Item {
@@ -28,6 +30,8 @@ function readJson<T>(key: string, fallback: T): T {
 export function GuideChecklist() {
   const { storeInfo, products } = useStore();
   const { user, membership } = useAuth();
+  const sync = useSettingsSync();
+  const visits = new Set(loadEvents().filter((e) => e.type === "view").map((e) => e.sid)).size;
 
   const prefs = readJson<Record<string, unknown>>("mi_tienda_live_prefs_v1", {});
   const extra = readJson<Record<string, string>>("mi_tienda_extra_settings_v1", {});
@@ -130,6 +134,27 @@ export function GuideChecklist() {
       detail: pixels.length ? `Activos: ${pixels.join(", ")}` : "Sin píxeles (opcional)",
       to: "/configuracion?tab=tracking",
       cta: "Configuración → Tracking",
+    },
+    {
+      label: "Dominio propio",
+      ok: Boolean(sync.domain?.verified),
+      detail: sync.domain ? `${sync.domain.domain} · ${sync.domain.verified ? "conectado" : "pendiente de verificar el CNAME"}` : "Sin dominio propio (opcional)",
+      to: "/configuracion?tab=dominio",
+      cta: "Configuración → Dominio",
+    },
+    {
+      label: "Copia en el servidor",
+      ok: sync.state === "saved",
+      detail: sync.state === "saved" ? "Tu configuración está guardada y la ves igual desde cualquier navegador" : sync.message || "Aún no se ha sincronizado con el servidor",
+      to: "/configuracion",
+      cta: "Abrir Configuración",
+    },
+    {
+      label: "Visitas medidas en Inicio",
+      ok: visits > 0,
+      detail: visits > 0 ? `${visits} visita(s) registrada(s) en la sala pública` : "Aún no hay visitas: abre la sala pública y haz una compra de prueba",
+      to: "/inicio",
+      cta: "Ver Inicio",
     },
   ];
 

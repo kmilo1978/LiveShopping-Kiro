@@ -235,5 +235,5 @@ export function createAuth({ pool, authSecret, sessionTtlHours, secureCookies, a
     }
   }
 
-  return { handle, authenticate, requireRole, configured };
+  return { handle, authenticate, requireRole, configured, fail };
 }

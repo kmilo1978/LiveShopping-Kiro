@@ -733,7 +733,7 @@ export function OnboardingPage() {
                 Publicar evento <ExternalLink className="w-4 h-4" />
               </Link>
               <button type="button" onClick={() => navigate("/inicio")} className="min-h-[40px] px-4 rounded-[8px] border border-[#141414] text-[13px] font-medium">
-                Ir al dashboard
+                Ir a Inicio (ventas y analítica)
               </button>
               <button
                 type="button"

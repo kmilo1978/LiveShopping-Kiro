@@ -1,5 +1,26 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
 
+## 2026-12-24 — Inicio con datos reales y Módulo 3 del backend (Configuración en base de datos)
+### Inicio (dashboard)
+- **Antes:** ventas, embudo, productos, métodos de pago, fuentes y carritos abandonados eran cifras escritas a mano; solo "por despachar" y "pendientes" eran reales.
+- **Ahora todo se calcula** de los pedidos y de los eventos de la sala pública (`app/src/data/analytics.ts`, 12 pruebas). Periodos Hoy / 7 días / 30 días, comparados con el periodo anterior.
+- **Cubre:** atención ahora (pagos pendientes, pedidos por entregar, agotados, stock bajo, carritos abandonados, transmisión activa, tracking sin configurar), ventas, pedidos, ticket promedio, conversión, espectadores únicos, tasa de aprobación, descuentos, margen estimado (solo con costo cargado), embudo, ventas por transmisión, productos más vendidos, métodos de pago, fuentes UTM, cupones, estado de pedidos e inventario.
+- **Sin datos no se inventa nada:** aparece `—` o un aviso que explica qué hacer. Si hay pedidos de demostración en el periodo, se avisa.
+- **Eventos de la sala (`mi_tienda_events_v1`):** visita, clic en producto, carrito, checkout (con nombre y teléfono si llegó al paso de datos) y compra. Los pedidos guardan ahora hora exacta, fuente UTM (`?utm_source=...&utm_medium=...`) y cantidades. La fecha del pedido usa la hora local (antes usaba UTC y a las 7 p. m. ya marcaba el día siguiente).
+- **Carritos abandonados reales** en `/pedidos` → Carritos abandonados (antes eran dos personas fijas). Cuenta a quien lleva más de 30 minutos sin comprar; con teléfono se abre WhatsApp. El Inicio los enlaza con `/pedidos?tab=carritos`.
+- El Inicio se actualiza solo (otra pestaña, volver a la pestaña o cada minuto).
+### Módulo 3 — Configuración en base de datos
+- **Migración `0002_policy_types`:** la tabla de políticas ahora admite los 7 textos de la pantalla (antes 5). Reversible.
+- **API:** `GET/PUT /api/store/settings` (lector lee, administrador guarda), `POST /api/store/domains/verify` (administrador), `POST /api/store/demo/reset` (solo dueño, solo tiendas demo, pide escribir RESTABLECER) y `GET /api/public/stores/:slug/settings` (sin sesión, sin NIT, razón social ni correo).
+- **Validaciones:** correo, NIT, WhatsApp, redes (@usuario o https), IDs de GA4/Meta/TikTok/Clarity, dominio (formato, único entre tiendas), políticas conocidas, claves y tamaños de las preferencias. Guardar es transaccional y bloquea la fila: dos guardados a la vez no se mezclan.
+- **Dominio propio:** se guarda normalizado (sin https ni mayúsculas) y `Verificar conexión DNS` consulta el CNAME de verdad. El destino lo define `CNAME_TARGET` en `.env`; sin él responde que falta configurarlo (ya no hay verificación simulada ni el destino inventado `live.mitienda.co`). Cambiar el dominio reinicia la verificación.
+- **Panel:** al iniciar sesión baja la configuración del servidor; si el servidor está vacío, sube la que ya había en el navegador. Cada cambio se guarda solo 0,8 s después, por secciones (un correo mal escrito no impide guardar lo demás). Aviso visible: "Guardado en el servidor", "No se guardó: …", "Sin conexión…" o "Tu rol no permite guardar".
+- **Sala pública:** antes de dibujarse baja la configuración publicada (pagos, envíos, políticas, tracking, WhatsApp); si el servidor tarda más de 2,5 s se muestra con lo local.
+- **Restablecer demo:** en la tienda demo restablece también el servidor (solo el dueño); en una tienda real nunca toca la configuración.
+- **Guía de inicio:** el paso 7 suma Dominio propio, Copia en el servidor y Visitas medidas en Inicio.
+- **Pruebas:** 85 de servidor (analítica 12, base de datos 14, autenticación 34, configuración 25) y 60 comprobaciones en navegador real (Inicio 37, Configuración 23). `pnpm run build` sin errores.
+- **Pendiente del Módulo 3:** subir logo, favicon y portada (`POST /api/store/assets` y almacenamiento); nombre y logo de la tienda siguen locales.
+
 ## 2026-12-24 — Auditoría de conectividad: ningún control decorativo
 - **Revisión:** se auditó cada campo y botón (análisis estático + recorrido en navegador real). Resultado completo en `AUDITORIA_CONECTIVIDAD.md`.
 - **CTA con enlace:** además de la promo y los banners, ahora el **pack** y el **producto** aceptan URL `https://`, y el **Promo QR** se muestra en la sala pública (minuto, duración, posición y cierre configurables; el QR lleva a una URL validada).

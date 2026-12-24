@@ -24,6 +24,14 @@ import QRCode from "qrcode";
 import { SAMPLE_ORDERS, getIsoOffset, loadAllOrders, type DemoOrder } from "../data/orders";
 import { ABANDON_AFTER_MIN, abandonedCarts } from "../data/analytics";
 import { loadEvents } from "../data/events";
+import { useAuth } from "../data/AuthContext";
+import {
+  pullSettings,
+  resetDemoStore,
+  useSettingsSync,
+  verifyCustomDomain,
+  type DomainCheck,
+} from "../data/settingsSync";
 import { UI_TEXT, setAppLangEvent, useAppLang, type AppLang } from "../data/i18n";
 
 const CATEGORIES: Array<NonNullable<Product["category"]>> = ["Hombre", "Mujer", "Niño", "Niña", "Unisex"];
@@ -1326,7 +1334,11 @@ export function SettingsPage() {
   });
   const lang = useAppLang();
   const ui = UI_TEXT[lang];
-  const [dnsStatus, setDnsStatus] = useState<"idle" | "checking" | "demo">("idle");
+  const [dnsStatus, setDnsStatus] = useState<"idle" | "checking">("idle");
+  const [dnsResult, setDnsResult] = useState<DomainCheck | null>(null);
+  const sync = useSettingsSync();
+  const { membership } = useAuth();
+  const [resetMessage, setResetMessage] = useState("");
   const SETTINGS_TABS = [
     { id: "general", label: ui.tabs.general },
     { id: "live", label: ui.tabs.live },
@@ -1374,6 +1386,13 @@ export function SettingsPage() {
           <h1 className="text-[26px] leading-[32px] font-semibold tracking-[-0.02em]">{ui.settingsTitle}</h1>
           <p className="text-[13px] text-[#565656]">{ui.settingsSubtitle}</p>
         </div>
+        <p
+          role="status"
+          aria-live="polite"
+          className={`text-[12px] ${sync.state === "error" || sync.state === "forbidden" || sync.state === "offline" ? "text-[#141414] font-medium" : "text-[#565656]"}`}
+        >
+          {sync.state === "idle" ? "" : sync.message}
+        </p>
       </div>
 
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-[#E3E3E3] pb-2">
@@ -2460,7 +2479,7 @@ export function SettingsPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-[14px] font-semibold">2. Conectar dominio propio</p>
             <span className="px-2 py-0.5 rounded-full bg-[#EBEBEB] text-[11px] font-medium">
-              {dnsStatus === "demo" ? "Simulado · Pendiente backend" : "Pendiente de verificación"}
+              {sync.domain?.verified ? "Conectado" : "Pendiente de verificación"}
             </span>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -2468,18 +2487,20 @@ export function SettingsPage() {
               value={extraSettings.customDomain}
               onChange={(e) => {
                 updateExtra({ customDomain: e.target.value.trim() });
-                setDnsStatus("idle");
+                setDnsResult(null);
               }}
               placeholder="ej. live.tudominio.com"
               className="flex-1 min-w-[220px] min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]"
             />
             <button
               type="button"
-              onClick={() => {
+              disabled={dnsStatus === "checking" || !extraSettings.customDomain}
+              onClick={async () => {
                 setDnsStatus("checking");
-                setTimeout(() => setDnsStatus("demo"), 600);
+                setDnsResult(await verifyCustomDomain());
+                setDnsStatus("idle");
               }}
-              className="min-h-[42px] px-4 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium hover:opacity-90"
+              className="min-h-[42px] px-4 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {dnsStatus === "checking" ? "Verificando..." : "Verificar conexión DNS"}
             </button>
@@ -2496,20 +2517,26 @@ export function SettingsPage() {
               <span className="font-semibold">CNAME</span>
               <span className="truncate font-mono text-[12px]">{extraSettings.customDomain ? extraSettings.customDomain.split(".")[0] : "live"}</span>
               <div className="flex items-center gap-2 min-w-0">
-                <code className="text-[12px] truncate">live.mitienda.co</code>
+                <code className="text-[12px] truncate">{sync.cnameTarget ?? "Sin definir en el servidor"}</code>
                 <button
                   type="button"
-                  onClick={() => navigator.clipboard?.writeText("live.mitienda.co")}
-                  className="text-[11px] underline text-[#565656] hover:text-[#141414] shrink-0"
+                  disabled={!sync.cnameTarget}
+                  onClick={() => sync.cnameTarget && navigator.clipboard?.writeText(sync.cnameTarget)}
+                  className="text-[11px] underline text-[#565656] hover:text-[#141414] shrink-0 disabled:opacity-40 disabled:no-underline"
                 >
                   Copiar
                 </button>
               </div>
-              <span className="text-[#565656]">Automático</span>
+              <span className="text-[#565656]">Al desplegar</span>
             </div>
           </div>
+          {dnsResult && (
+            <p role="status" className="text-[13px] font-medium text-[#141414] bg-[#F6F6F6] rounded-[8px] px-3 py-2">
+              {dnsResult.message}
+            </p>
+          )}
           <p className="text-[12px] text-[#565656]">
-            Crea ese registro en tu proveedor DNS (Cloudflare, GoDaddy, Hostinger, etc.). La verificación real y el certificado SSL se activarán al conectar el backend.
+            Crea ese registro en tu proveedor DNS (Cloudflare, GoDaddy, Hostinger, etc.) y pulsa «Verificar conexión DNS». El certificado SSL se activa al desplegar en producción (Módulo 20).
           </p>
         </div>
       </div>
@@ -2849,28 +2876,40 @@ export function SettingsPage() {
           </div>
           <button
             type="button"
-            onClick={() => {
+            onClick={async () => {
               if (!window.confirm("¿Restaurar todos los datos de demostración a sus valores iniciales?")) return;
               resetDefaults();
               localStorage.removeItem("mi_tienda_orders_v1");
-              localStorage.removeItem("mi_tienda_extra_settings_v1");
-              setExtraSettings({
-                legalName: "",
-                taxId: "",
-                whatsapp: "",
-                email: "",
-                customDomain: "",
-                instagram: "",
-                tiktok: "",
-                facebook: "",
-                youtube: "",
-              });
+              localStorage.removeItem("mi_tienda_events_v1");
+              // La configuración vive en el servidor: solo se restablece en una tienda de demostración y por su dueño.
+              if (!membership?.isDemo) {
+                setResetMessage("Catálogo y pedidos locales restablecidos. La configuración de una tienda real no se toca.");
+                return;
+              }
+              if (membership.role !== "owner") {
+                setResetMessage("Catálogo y pedidos locales restablecidos. Solo el dueño puede restablecer la configuración del servidor.");
+                return;
+              }
+              const r = await resetDemoStore();
+              if (!r.ok) {
+                setResetMessage(r.message);
+                return;
+              }
+              // Se limpia lo local y se vuelve a bajar del servidor; la pantalla se recarga para mostrar los valores iniciales.
+              for (const k of ["mi_tienda_extra_settings_v1", "mi_tienda_live_prefs_v1", "mi_tienda_payments_v1", "mi_tienda_policies_v1", "mi_tienda_tracking_v1", "mi_tienda_checkout_flow_v1", "mi_tienda_checkout_lety_url_v1"]) localStorage.removeItem(k);
+              await pullSettings();
+              window.location.reload();
             }}
             className="min-h-[38px] px-3.5 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px] font-medium text-[#565656] hover:text-[#141414] hover:border-[#141414]"
           >
             Restaurar valores por defecto
           </button>
         </div>
+        {resetMessage && (
+          <p role="status" className="text-[12px] text-[#565656]">
+            {resetMessage}
+          </p>
+        )}
       </div>
     </div>
   );

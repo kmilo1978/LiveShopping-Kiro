@@ -15,8 +15,9 @@
     "auth:create-owner": "node server/auth/create-owner.mjs",
     "test:db": "node --test server/db/db.test.mjs",
     "test:auth": "node --test server/auth/auth.test.mjs",
+    "test:store": "node --test server/store/store.test.mjs",
     "test:analytics": "node --test tests/analytics.test.mjs",
-    "test": "node --test server/db/db.test.mjs server/auth/auth.test.mjs tests/analytics.test.mjs",
+    "test": "node --test server/db/db.test.mjs server/auth/auth.test.mjs server/store/store.test.mjs tests/analytics.test.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview --port 5180"
   },

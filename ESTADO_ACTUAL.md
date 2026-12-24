@@ -1,7 +1,7 @@
 # ESTADO_ACTUAL.md — Auditoría del Estado Actual
 
 - **Fecha de corte:** 2026-12-24
-- **Último hito:** Auditoría de conectividad del frontend (CTA con URL, Configuración conectada, Guía de inicio con datos reales), sobre los Módulos 1 y 2 y los packs. Ver `AUDITORIA_CONECTIVIDAD.md` y `CHANGELOG.md`.
+- **Último hito:** Inicio con datos reales (analítica y control del negocio) y Módulo 3 (Configuración en base de datos) implementados y probados, sobre los Módulos 1 y 2. Ver `CHANGELOG.md`.
 - **Repositorio de trabajo:** `https://github.com/kmilo1978/LiveShopping-Kiro` (rama `main`). El repositorio original `kmilo1978/liveshopping` es solo referencia y no se modifica.
 - **Directorio de la app:** `C:\Users\Usuario\Documents\LiveShopping-Kiro\app`
 - **Estado del build (`tsc -b && vite build`):** Aprobado (0 errores, bundle JS ~557 kB / gzip 151 kB).
@@ -55,3 +55,10 @@ En `docs/` siguen disponibles: `OBJETIVO.md`, `DECISIONES.md`, `DISENO_FINAL.md`
 - Bloqueado a propósito: credenciales de pago e Integraciones (Módulos 13, 7 y 19).
 - La Guía de inicio parte de la configuración real y se mantiene al día con cada función nueva.
 - Detalle por control: `AUDITORIA_CONECTIVIDAD.md`.
+
+## Inicio y Módulo 3 (2026-12-24)
+- **Inicio (`/inicio`):** todo sale de pedidos y eventos reales (`analytics.ts`). Sigue guardándose en `localStorage` hasta los Módulos 14 y 17, que lo moverán a `/api/analytics/*` sin cambiar los cálculos.
+- **Configuración en servidor:** secciones General, En vivo, Pagos, flujo de compra, Tracking y Políticas se guardan en PostgreSQL y se ven igual desde otro navegador. La sala pública lee la versión pública.
+- **Dominio propio:** verificación CNAME real; necesita `CNAME_TARGET` en `.env` (hoy vacío).
+- **Aún local:** nombre y logo de la tienda, banners, cupones, productos, pedidos, eventos y la promo QR.
+- **Migración aplicada a la base local:** `0002_policy_types` (`pnpm db:status`).

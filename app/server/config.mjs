@@ -30,6 +30,14 @@ const schema = z.object({
     .refine((v) => !v.startsWith("reemplazar"), "AUTH_SECRET sigue con el valor de ejemplo; genera uno aleatorio")
     .optional(),
   SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(720).default(24),
+  // Destino al que deben apuntar (CNAME) los dominios propios de las tiendas. Sin él, verificar dominios responde 503.
+  CNAME_TARGET: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^([a-z0-9-]+\.)+[a-z]{2,63}$/, "CNAME_TARGET debe ser un dominio, por ejemplo stores.midominio.com")
+    .optional()
+    .or(z.literal("").transform(() => undefined)),
 });
 
 const parsed = schema.safeParse(process.env);
@@ -47,6 +55,7 @@ export const config = Object.freeze({
   databaseSsl: parsed.data.DATABASE_SSL,
   authSecret: parsed.data.AUTH_SECRET,
   sessionTtlHours: parsed.data.SESSION_TTL_HOURS,
+  cnameTarget: parsed.data.CNAME_TARGET,
   // La cookie lleva Secure (y prefijo __Host-) cuando la app corre con HTTPS o en producción.
   secureCookies: parsed.data.NODE_ENV === "production" || parsed.data.APP_URL.startsWith("https://"),
 });

@@ -3,7 +3,9 @@ import { randomUUID } from "node:crypto";
 
 import { config } from "./config.mjs";
 import { checkDatabase, getPool } from "./db/pool.mjs";
+import dns from "node:dns/promises";
 import { createAuth } from "./auth/index.mjs";
+import { createStoreApi } from "./store/index.mjs";
 const PORT = config.apiPort;
 // Autenticación: sesiones con cookie HttpOnly y roles por tienda (Módulo 2).
 const auth = createAuth({
@@ -14,6 +16,13 @@ const auth = createAuth({
   appOrigin: new URL(config.appUrl).origin,
 });
 
+// Configuración de la tienda en base de datos (Módulo 3).
+const storeApi = createStoreApi({
+  pool: getPool,
+  auth,
+  cnameTarget: config.cnameTarget,
+  resolveCname: (host) => dns.resolveCname(host),
+});
 const COUPONS = {
   BIENVENIDO10: 10,
   LIVE15: 15,
@@ -113,6 +122,8 @@ const server = http.createServer(async (req, res) => {
 
   // Autenticación y equipo: /api/auth/* y /api/members*
   if (await auth.handle(req, res, url)) return;
+  // Configuración de la tienda: /api/store/* y /api/public/stores/*
+  if (await storeApi.handle(req, res, url)) return;
   // Snapshot público de la sala
   if (req.method === "GET" && path === "/api/watch/coleccion-esenciales") {
     return sendJson(res, 200, {

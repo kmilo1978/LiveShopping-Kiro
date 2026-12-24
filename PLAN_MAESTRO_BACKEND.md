@@ -31,7 +31,7 @@ Objetivo: convertir **cada funcionalidad visible en el frontend** en una funció
 - **Validaciones:** ningún endpoint admin queda público; rate limiting en login.
 - **Criterios de aceptación:** sin sesión retorna `401`; con rol insuficiente retorna `403`.
 
-### Módulo 3 — Configuración y personalización de tiendas
+### Módulo 3 — Configuración y personalización de tiendas  🟡 PARCIAL (2026-12-24)
 - **Objetivo:** persistir las 10 pestañas de `/configuracion` (identidad, branding, contacto, redes, NIT, idioma, dominio, switches ON/OFF).
 - **Frontend existente:** `Configuración` con 10 pestañas (`General`, `En vivo`, `Banners`, `Pagos`, `Envíos`, `Políticas`, `Tracking`, `IA y MCP`, `Dominio`, `Avanzada`).
 - **Simulado → real:** guardar en BD, subir logo/favicon/portada, verificación DNS `CNAME` para dominio propio.
@@ -41,6 +41,7 @@ Objetivo: convertir **cada funcionalidad visible en el frontend** en una funció
 - **Env:** `STORAGE_BUCKET_URL`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`.
 - **Validaciones:** colores hex válidos, dominio único, confirmación explícita para restablecer demo.
 - **Criterios de aceptación:** recargar en otro navegador mantiene logo, idioma, colores, políticas y dominio.
+- **Estado (2026-12-24):** hecho — `GET/PUT /api/store/settings`, `POST /api/store/domains/verify` (CNAME real con `CNAME_TARGET`), `POST /api/store/demo/reset`, versión pública `GET /api/public/stores/:slug/settings`, migración `0002`, sincronización del panel y de la sala. **Falta:** `POST /api/store/assets` (logo, favicon, portada) con almacenamiento, y guardar nombre/logo/colores de la tienda en `branding_json`.
 
 ### Módulo 4 — Productos, variantes e inventario
 - **Objetivo:** CRUD real de catálogo, variantes, galería (hasta 5 imágenes), tipos (`físico/digital/servicio/curso`), estados e importación CSV.
