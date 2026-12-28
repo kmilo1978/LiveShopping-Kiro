@@ -185,6 +185,7 @@ Objetivo: convertir **cada funcionalidad visible en el frontend** en una funció
 - **Endpoints:** `POST /api/public/events`, `GET /api/analytics/summary`, `GET /api/analytics/funnel`.
 - **Dependencias:** Módulos 5, 13 y 14.
 - **Criterios de aceptación:** los 4 KPIs de `/inicio` coinciden al peso con los pedidos aprobados del periodo.
+- **Propuesta de ampliación (sin aprobar):** retención por minuto, segmentos de video, ROAS y conversión por presentador. Ver `ANALISIS_ANALITICA_AGENTES.md`, sección 1.
 
 ### Módulo 18 — Informes personalizados y envíos automáticos
 - **Objetivo:** generar CSV reales con columnas configurables y programar envíos periódicos por correo.
