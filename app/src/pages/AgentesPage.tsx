@@ -3,8 +3,9 @@ import { Link } from "react-router-dom";
 import { useStore } from "../data/StoreContext";
 import { SalesAgentPanel, ReportAnalysisPanel } from "../components/AgentAssistants";
 import { AiConnections } from "../components/AiConnections";
+import { AgentSettings } from "../components/AgentSettings";
 
-type Tab = "conexiones" | "ventas" | "analisis";
+type Tab = "conexiones" | "modelos" | "ventas" | "analisis";
 interface ProvidersResponse {
   providers: Array<{ id: string; label: string; active: boolean; model: string | null; configured: boolean }>;
 }
@@ -62,6 +63,7 @@ export function AgentesPage() {
 
   const tabs: Array<{ id: Tab; label: string; help: string }> = [
     { id: "conexiones", label: "Conexiones", help: "Pega aquí la clave de tu proveedor de IA." },
+    { id: "modelos", label: "Modelos y consumo", help: "Elige el modelo de cada agente, pon límites y mira cuánto consumen." },
     { id: "ventas", label: "Agente de ventas", help: "Prepara el agente para Lety, el guion y el teleprompter." },
     { id: "analisis", label: "Revisar informes", help: "Revisa tus cifras y te dice qué cambiar." },
   ];
@@ -71,7 +73,7 @@ export function AgentesPage() {
     <div className="flex flex-col gap-5 max-w-[1060px]">
       <div className="flex flex-col gap-2">
         <h1 className="text-[26px] leading-[32px] font-semibold tracking-[-0.02em]">Agentes IA</h1>
-        <p className="text-[13px] text-[#565656]">Tres herramientas: conectas un modelo, preparas el agente de ventas y revisas tus informes.</p>
+        <p className="text-[13px] text-[#565656]">Conectas un modelo, eliges cuál usa cada agente y cuánto puede gastar, preparas el agente de ventas y revisas tus informes.</p>
         <AiStatus onConnect={() => setTab("conexiones")} />
       </div>
       <div className="flex items-center gap-1.5 border-b border-[#E3E3E3] pb-2" role="tablist" aria-label="Agentes">
@@ -94,6 +96,7 @@ export function AgentesPage() {
           <p className="text-[12.5px] text-[#565656]">{current.help}</p>
         </div>
         {tab === "conexiones" && <AiConnections />}
+        {tab === "modelos" && <AgentSettings />}
         {tab === "ventas" && <SalesAgentPanel storeName={storeInfo.name} products={products} liveTitle={live?.title ?? ""} />}
         {tab === "analisis" && <ReportAnalysisPanel products={products} broadcasts={broadcasts} />}
       </div>

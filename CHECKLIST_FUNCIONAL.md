@@ -51,6 +51,7 @@ Leyenda: `[x]` Completo en frontend demo · `[~]` Parcial · `[ ]` Pendiente de 
 ## Checkout, Pedidos e Informes
 - [x] Checkout de 4 pasos en panel derecho escritorio / bottom sheet móvil
 - [x] Checkout Paso 2: Departamento y Municipio dependientes (Colombia, DANE) y casilla obligatoria de autorización de datos (Ley 1581 de 2012) guardada en el pedido
+- [x] Agentes IA → Modelos y consumo: proveedor y modelo por agente, interruptor, límites diario y mensual de tokens y registro de consumo (solo productor y vendedor usan modelo hoy; los otros 4 explican qué les falta)
 - [~] Eventos de la sala guardados en el servidor (`POST /api/public/events`, tabla `analytics_events`, demo separado, sin datos personales). Pendiente: que el Inicio los lea del servidor
 - [x] Paso 3 con 4 escenarios (`Aprobado / Pendiente / Rechazado / Vencido`)
 - [x] Paso 4 con NIT, redes sociales, `Copiar` referencia y `Compartir`

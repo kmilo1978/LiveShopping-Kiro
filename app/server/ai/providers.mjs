@@ -85,6 +85,28 @@ export function buildRequest(providerId, { apiKey, model, system, user, maxToken
   };
 }
 
+/**
+ * Saca de la respuesta los tokens que el proveedor dice haber contado.
+ * Devuelve null si no los informa (entonces el servidor los estima).
+ */
+export function readUsage(providerId, data) {
+  const family = PROVIDERS[providerId]?.family;
+  const n = (v) => (Number.isFinite(v) && v >= 0 ? Math.round(v) : null);
+  let input = null;
+  let output = null;
+  if (family === "openai") {
+    input = n(data?.usage?.prompt_tokens);
+    output = n(data?.usage?.completion_tokens);
+  } else if (family === "anthropic") {
+    input = n(data?.usage?.input_tokens);
+    output = n(data?.usage?.output_tokens);
+  } else if (family === "gemini") {
+    input = n(data?.usageMetadata?.promptTokenCount);
+    output = n(data?.usageMetadata?.candidatesTokenCount);
+  }
+  if (input === null && output === null) return null;
+  return { inputTokens: input ?? 0, outputTokens: output ?? 0 };
+}
 /** Saca el texto de la respuesta según la familia. Lanza si no hay texto. */
 export function readText(providerId, data) {
   const family = PROVIDERS[providerId]?.family;
@@ -109,6 +131,10 @@ export function scrub(message, apiKey) {
  * `fetchImpl` se inyecta para poder probarlo sin red.
  */
 export async function callProvider(providerId, opts, fetchImpl = fetch) {
+  return (await callProviderDetailed(providerId, opts, fetchImpl)).text;
+}
+/** Igual que callProvider, pero además devuelve los tokens usados (`usage`, o null si el proveedor no los informa). */
+export async function callProviderDetailed(providerId, opts, fetchImpl = fetch) {
   const req = buildRequest(providerId, opts);
   let res;
   try {
@@ -122,7 +148,7 @@ export async function callProvider(providerId, opts, fetchImpl = fetch) {
   }
   const data = await res.json().catch(() => null);
   try {
-    return readText(providerId, data);
+    return { text: readText(providerId, data), usage: readUsage(providerId, data) };
   } catch {
     throw new Error(`${PROVIDERS[providerId].label}: la respuesta no tiene texto utilizable`);
   }
