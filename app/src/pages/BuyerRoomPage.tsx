@@ -19,6 +19,11 @@ import { initTracking, loadTrackingConfig, track } from "../data/tracking";
 import { captureUtm, recordEvent, recordOnce } from "../data/events";
 import { localIsoDate } from "../data/orders";
 import { DEFAULT_PACK_CTA, isPackOffer, loadOffers, packBadgeText, resolvePack, type OfferRule } from "../data/offers";
+import { COLOMBIA_DEPARTMENTS } from "../data/colombia";
+
+// Texto del consentimiento de tratamiento de datos (Ley 1581 de 2012). Debe aceptarse de forma expresa para continuar.
+const CONSENT_TEXT = "Autorizo a tratar mis datos para gestionar y entregar mi pedido, para contactarme por WhatsApp para confirmarlo y para medir sus anuncios con Meta, TikTok y Google (datos cifrados), según su política de tratamiento de datos (Ley 1581 de 2012).";
+const CONSENT_VERSION = "2026-12-24";
 
 interface Comment {
   id: number;
@@ -504,8 +509,9 @@ export function BuyerRoomPage() {
   const allowStorePickup = livePrefs.allowStorePickup ?? true;
   const [pickupInStore, setPickupInStore] = useState(!allowHomeDelivery && allowStorePickup);
   const effectivePickup = allowStorePickup && (pickupInStore || !allowHomeDelivery);
-  const [buyerDepartment, setBuyerDepartment] = useState("Cundinamarca");
+  const [buyerDepartment, setBuyerDepartment] = useState("Bogotá D.C.");
   const [buyerCity, setBuyerCity] = useState("Bogotá");
+  const [buyerConsent, setBuyerConsent] = useState(false);
   const [buyerAddress, setBuyerAddress] = useState("");
   const [buyerApt, setBuyerApt] = useState("");
   const [buyerNeighborhood, setBuyerNeighborhood] = useState("");
@@ -787,6 +793,7 @@ export function BuyerRoomPage() {
         totalCOP: payableTotal,
         paymentStatus: statusMap[outcome].payment,
         pickupStatus: statusMap[outcome].pickup,
+        dataConsent: { accepted: buyerConsent, version: CONSENT_VERSION, text: CONSENT_TEXT, acceptedAt: new Date().toISOString() },
       };
       localStorage.setItem("mi_tienda_orders_v1", JSON.stringify([newOrder, ...(Array.isArray(existing) ? existing : [])]));
     } catch { /* ignore */ }
@@ -1999,7 +2006,7 @@ export function BuyerRoomPage() {
                         setBuyerName("Laura Gómez");
                         setBuyerPhone("+57 300 555 0142");
                         setBuyerEmail("laura.demo@ejemplo.co");
-                        setBuyerDepartment("Cundinamarca");
+                        setBuyerDepartment("Bogotá D.C.");
                         setBuyerCity("Bogotá");
                         setBuyerAddress("Calle 72 #10-34");
                         setBuyerApt("Apto 302");
@@ -2064,22 +2071,38 @@ export function BuyerRoomPage() {
                   {!effectivePickup && (
                     <div className="grid grid-cols-2 gap-2.5">
                       <div className="flex flex-col gap-1">
-                        <label className="text-[12px] font-medium text-[#565656]">Departamento</label>
-                        <input
+                        <label htmlFor="buyer-department" className="text-[12px] font-medium text-[#565656]">Departamento</label>
+                        <select
+                          id="buyer-department"
                           value={buyerDepartment}
-                          onChange={(e) => setBuyerDepartment(e.target.value)}
-                          placeholder="Ej. Antioquia"
-                          className="min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]"
-                        />
+                          onChange={(e) => {
+                            const next = e.target.value;
+                            setBuyerDepartment(next);
+                            const cities = COLOMBIA_DEPARTMENTS.find((d) => d.name === next)?.cities ?? [];
+                            setBuyerCity(cities.length === 1 ? cities[0] : "");
+                          }}
+                          className="min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px] bg-white"
+                        >
+                          <option value="">Elige un departamento</option>
+                          {COLOMBIA_DEPARTMENTS.map((d) => (
+                            <option key={d.name} value={d.name}>{d.name}</option>
+                          ))}
+                        </select>
                       </div>
                       <div className="flex flex-col gap-1">
-                        <label className="text-[12px] font-medium text-[#565656]">Ciudad</label>
-                        <input
+                        <label htmlFor="buyer-city" className="text-[12px] font-medium text-[#565656]">Municipio o ciudad</label>
+                        <select
+                          id="buyer-city"
                           value={buyerCity}
                           onChange={(e) => setBuyerCity(e.target.value)}
-                          placeholder="Ej. Medellín"
-                          className="min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px]"
-                        />
+                          disabled={!buyerDepartment}
+                          className="min-h-[42px] px-3 rounded-[8px] border border-[#E3E3E3] text-[14px] bg-white disabled:bg-[#F6F6F6] disabled:text-[#565656]"
+                        >
+                          <option value="">{buyerDepartment ? "Elige un municipio" : "Primero elige un departamento"}</option>
+                          {(COLOMBIA_DEPARTMENTS.find((d) => d.name === buyerDepartment)?.cities ?? []).map((c) => (
+                            <option key={c} value={c}>{c}</option>
+                          ))}
+                        </select>
                       </div>
                       <div className="col-span-2 flex flex-col gap-1">
                         <label className="text-[12px] font-medium text-[#565656]">Dirección</label>
@@ -2141,6 +2164,15 @@ export function BuyerRoomPage() {
                       {formError}
                     </p>
                   )}
+                  <label className="flex items-start gap-2.5 p-3 rounded-[12px] bg-[#F6F6F6] border border-[#E3E3E3] cursor-pointer text-[12.5px] text-[#141414]">
+                    <input
+                      type="checkbox"
+                      checked={buyerConsent}
+                      onChange={(e) => { setBuyerConsent(e.target.checked); if (e.target.checked) setFormError(""); }}
+                      className="mt-0.5 w-4 h-4 accent-[#141414] shrink-0"
+                    />
+                    <span>{CONSENT_TEXT}</span>
+                  </label>
                   <div className="flex gap-2">
                     <button
                       type="button"
@@ -2158,6 +2190,10 @@ export function BuyerRoomPage() {
                         }
                         if (!effectivePickup && (!buyerCity.trim() || !buyerAddress.trim())) {
                           setFormError("Completa la ciudad y dirección de entrega, o marca Recoger en tienda.");
+                          return;
+                        }
+                        if (!buyerConsent) {
+                          setFormError("Acepta el tratamiento de tus datos para continuar.");
                           return;
                         }
                         setFormError("");
