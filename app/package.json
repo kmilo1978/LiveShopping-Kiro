@@ -20,7 +20,8 @@
     "test:analytics": "node --test tests/analytics.test.mjs",
     "test:events": "node --test server/analytics/analytics.test.mjs",
     "test:agents": "node --test server/ai/agents.test.mjs",
-    "test": "node --test server/db/db.test.mjs server/auth/auth.test.mjs server/store/store.test.mjs server/ai/ai.test.mjs server/ai/providers.test.mjs server/static.test.mjs server/products/products.test.mjs server/media/media.test.mjs server/analytics/analytics.test.mjs server/ai/agents.test.mjs tests/analytics.test.mjs tests/colombia.test.mjs",
+    "test:models": "node --test server/ai/models.test.mjs",
+    "test": "node --test server/db/db.test.mjs server/auth/auth.test.mjs server/store/store.test.mjs server/ai/ai.test.mjs server/ai/providers.test.mjs server/static.test.mjs server/products/products.test.mjs server/media/media.test.mjs server/analytics/analytics.test.mjs server/ai/agents.test.mjs server/ai/models.test.mjs tests/analytics.test.mjs tests/colombia.test.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview --port 5180"
   },

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, KeyRound } from "lucide-react";
+import { ModelPicker } from "./ModelPicker";
 
 interface ProviderState {
   id: string;
@@ -168,6 +169,9 @@ export function AiConnections() {
                 </label>
               </div>
 
+              {p.configured && (
+                <ModelPicker providerId={p.id} value={models[p.id] || p.model || ""} onChange={(id) => setModels((m) => ({ ...m, [p.id]: id }))} disabled={working} />
+              )}
               <div className="flex flex-wrap gap-2">
                 <button type="button" disabled={working || !data.secretConfigured} onClick={() => save(p)} className="min-h-[38px] px-3.5 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium disabled:opacity-40">
                   {working ? "Guardando…" : "Guardar"}
