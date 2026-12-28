@@ -47,6 +47,7 @@ export const PROVIDERS = Object.freeze({
   },
 });
 
+export const ANTHROPIC_VERSION = "2023-06-01";
 export const PROVIDER_IDS = Object.freeze(Object.keys(PROVIDERS));
 
 /** Arma la petición HTTP para el proveedor. Sin red: solo describe qué se enviaría. */
@@ -70,7 +71,7 @@ export function buildRequest(providerId, { apiKey, model, system, user, maxToken
   if (p.family === "anthropic") {
     return {
       url: `${p.baseUrl}/messages`,
-      headers: { "content-type": "application/json", "x-api-key": apiKey, "anthropic-version": "2023-06-01" },
+      headers: { "content-type": "application/json", "x-api-key": apiKey, "anthropic-version": ANTHROPIC_VERSION },
       body: { model, max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] },
     };
   }

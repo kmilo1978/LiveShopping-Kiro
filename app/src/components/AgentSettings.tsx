@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Bot } from "lucide-react";
 import { Switch } from "./Switch";
+import { ModelPicker } from "./ModelPicker";
 import { useAuth } from "../data/AuthContext";
 
 interface ProviderInfo {
@@ -263,6 +264,9 @@ export function AgentSettings() {
                       />
                     </label>
                   </div>
+                  {canEdit && d.provider && connected.some((p) => p.id === d.provider) && (
+                    <ModelPicker providerId={d.provider} value={d.model} onChange={(id) => patch(a.id, { model: id })} disabled={working} />
+                  )}
                   {a.providerMissing && (
                     <p role="alert" className="text-[12.5px] font-medium text-[#141414]">
                       El proveedor elegido para este agente ya no está conectado. Mientras tanto usa el proveedor activo de la tienda.

@@ -5,11 +5,14 @@ import { policyDrafts, reportReview, salesAgentPackage, teleprompterLines } from
 import { PROVIDERS, PROVIDER_IDS, callProvider, callProviderDetailed } from "./providers.mjs";
 import { decryptKey, encryptKey, isUsableSecret, keyHint } from "./vault.mjs";
 import { dbStore } from "./store.mjs";
+import { listModels } from "./models.mjs";
 import { AGENTS, AGENT_BY_KIND, AGENT_IDS, MODEL_KINDS, MODEL_RE, agentSchema, isConfigurable, mergeAgentConfig } from "./agents.mjs";
 
 const KINDS = ["policies", "sales", "report", "teleprompter"];
 const NO_PROVIDER_NOTICE = "No hay ningún proveedor de IA conectado. Conéctalo en Agentes IA → Conexiones para mejorar estos textos.";
 const nf = new Intl.NumberFormat("es-CO");
+const MODELS_TTL_MS = 10 * 60_000;
+const MODELS_CACHE_MAX = 60;
 /** Estimación cuando el proveedor no informa los tokens: unos 4 caracteres por token. */
 const estimateTokens = (text) => Math.ceil(String(text ?? "").length / 4);
 
@@ -41,6 +44,7 @@ const testSchema = z.object({ apiKey: z.string().trim().min(10).max(300).optiona
  *   DELETE /api/ai/providers/:id             (admin)   quita la conexión
  *   POST   /api/ai/providers/:id/activate    (admin)   usa este proveedor para los agentes
  *   POST   /api/ai/providers/:id/test        (admin)   prueba la conexión (con la clave guardada o la que se pegue)
+ *   GET    /api/ai/providers/:id/models      (admin)   catálogo de modelos del proveedor con sus características (caché de 10 min; ?refresh=1 lo renueva)
  *   POST   /api/ai/generate                  (operator) genera con el modelo del agente, o con plantilla si no hay o está bloqueado
  *   GET    /api/ai/agents                    (viewer)  los 6 agentes con su configuración, modelo efectivo y consumo de hoy y del mes
  *   PUT    /api/ai/agents/:id                (admin)   interruptor, proveedor, modelo y límites diario y mensual (en tokens)
@@ -107,6 +111,7 @@ export function createAiApi({ auth, pool, vaultSecret, fetchImpl = fetch, store 
     if (!MODEL_RE.test(model)) throw new HttpError(400, "VALIDATION_ERROR", "El nombre del modelo no es válido.");
     if (parsed.data.apiKey) {
       await repo.save(ctx.storeId, id, { ciphertext: encryptKey(parsed.data.apiKey, vaultSecret), hint: keyHint(parsed.data.apiKey), model });
+      modelCache.delete(`${ctx.storeId}:${id}`); // otra clave puede ver otros modelos
       await safeAudit(ctx, "ai.provider_saved", id, { model, keyChanged: true });
     } else if (existing) {
       await repo.updateModel(ctx.storeId, id, model);
@@ -117,8 +122,29 @@ export function createAiApi({ auth, pool, vaultSecret, fetchImpl = fetch, store 
     return listProviders(ctx);
   }
 
+  /** Lista de modelos por tienda y proveedor (solo la lista del proveedor, nunca claves). Se renueva a los 10 minutos. */
+  const modelCache = new Map();
+  async function providerModels(ctx, id, refresh) {
+    const row = await repo.get(ctx.storeId, id);
+    if (!row) throw new HttpError(409, "PROVIDER_NOT_CONFIGURED", "Primero conecta este proveedor con su clave.");
+    const cacheKey = `${ctx.storeId}:${id}`;
+    const hit = modelCache.get(cacheKey);
+    const label = PROVIDERS[id].label;
+    if (!refresh && hit && Date.now() - hit.at < MODELS_TTL_MS) return { provider: id, label, current: row.model, fetchedAt: new Date(hit.at).toISOString(), cached: true, ...hit.result };
+    requireSecret();
+    let result;
+    try {
+      result = await listModels(id, decryptKey(row.key_ciphertext, vaultSecret), fetchImpl);
+    } catch (err) {
+      throw new HttpError(502, "PROVIDER_ERROR", err.message);
+    }
+    if (modelCache.size >= MODELS_CACHE_MAX) modelCache.delete(modelCache.keys().next().value);
+    modelCache.set(cacheKey, { at: Date.now(), result });
+    return { provider: id, label, current: row.model, fetchedAt: new Date().toISOString(), cached: false, ...result };
+  }
   async function removeProvider(ctx, id) {
     await repo.remove(ctx.storeId, id);
+    modelCache.delete(`${ctx.storeId}:${id}`);
     await safeAudit(ctx, "ai.provider_removed", id);
     return listProviders(ctx);
   }
@@ -328,7 +354,7 @@ export function createAiApi({ auth, pool, vaultSecret, fetchImpl = fetch, store 
 
   async function handle(req, res, url) {
     const path = url.pathname;
-    const providersMatch = path.match(/^\/api\/ai\/providers(?:\/([a-z]+)(?:\/(activate|test))?)?$/);
+    const providersMatch = path.match(/^\/api\/ai\/providers(?:\/([a-z]+)(?:\/(activate|test|models))?)?$/);
     const agentsMatch = path.match(new RegExp("^/api/ai/agents(?:/([a-z]+))?$"));
     if (path !== "/api/ai/generate" && path !== "/api/ai/usage" && !providersMatch && !agentsMatch) return false;
     try {
@@ -382,6 +408,7 @@ export function createAiApi({ auth, pool, vaultSecret, fetchImpl = fetch, store 
       if (!action && req.method === "PUT") sendJson(res, 200, await saveProvider(ctx, id, await readJson(req)));
       else if (!action && req.method === "DELETE") sendJson(res, 200, await removeProvider(ctx, id));
       else if (action === "activate" && req.method === "POST") sendJson(res, 200, await activateProvider(ctx, id));
+      else if (action === "models" && req.method === "GET") sendJson(res, 200, await providerModels(ctx, id, url.searchParams.get("refresh") === "1"));
       else if (action === "test" && req.method === "POST") sendJson(res, 200, await testProvider(ctx, id, await readJson(req).catch(() => ({}))));
       else throw new HttpError(405, "METHOD_NOT_ALLOWED", "Método no permitido.");
       return true;
