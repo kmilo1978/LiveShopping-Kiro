@@ -138,8 +138,10 @@ Estimaciones de complejidad: criterio de revisión, no medición.
 | Subastas | Alta | Pagos y aspectos legales | Posponer |
 | Recomendación de tallas | Media | Medidas de las prendas | Choca con la decisión del dueño de no guardar medidas de la prenda. Requiere reabrirla |
 
-## 4. Decisiones pendientes del dueño
-1. La analítica mantiene siempre los datos demo separados de los reales (propuesta).
-2. El gasto en anuncios se ingresa manualmente al inicio. Conectar Meta o Google se evalúa después.
-3. Reabrir o no la decisión "sin medidas de la prenda" para la recomendación de tallas.
-4. Aprobar el orden de las secciones 1.4 y 2.4 antes de implementar.
+## 4. Decisiones del dueño (2026-12-28)
+1. **Aprobada:** la analítica mantiene siempre los datos demo separados de los reales.
+2. **Aprobada:** el gasto en anuncios se ingresa manualmente al inicio. Conectar Meta o Google se evalúa después.
+3. **Reabierta:** la decisión "sin peso ni medidas de la prenda" se reabre solo para evaluar la recomendación de tallas. No hay una nueva decisión todavía. Hasta definirla, el catálogo sigue sin medidas de la prenda y la recomendación de tallas no se desarrolla.
+4. **Aprobado:** el orden de las secciones 1.4 y 2.4. Cada paso se implementa en su propia rama y Pull Request, y solo después de la Fase 1 cuando dependa de ella.
+
+**Primera tarea derivada:** persistir los eventos en el servidor y corregir `product_click` para que incluya el producto (sección 1.4, paso 1).
