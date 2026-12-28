@@ -13,7 +13,7 @@ interface ProvidersResponse {
 type AiState = "loading" | "none" | "error" | { label: string; model: string | null };
 
 /** Dice con qué se generan los textos: con un proveedor conectado o con plantillas. */
-function AiStatus({ onConnect }: { onConnect: () => void }) {
+function AiStatus({ onConnect, refreshKey }: { onConnect: () => void; refreshKey: string }) {
   const [state, setState] = useState<AiState>("loading");
   useEffect(() => {
     let alive = true;
@@ -28,7 +28,7 @@ function AiStatus({ onConnect }: { onConnect: () => void }) {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [refreshKey]);
 
   if (state === "loading") return null;
   if (state === "error") {
@@ -59,6 +59,8 @@ function AiStatus({ onConnect }: { onConnect: () => void }) {
 export function AgentesPage() {
   const { products, broadcasts, storeInfo } = useStore();
   const [tab, setTab] = useState<Tab>("ventas");
+  /** Sube cada vez que cambian las conexiones, para que el aviso de arriba se vuelva a consultar. */
+  const [providersVersion, setProvidersVersion] = useState(0);
   const live = broadcasts.find((b) => b.status === "En vivo" || b.status === "Pregrabada activa") ?? broadcasts.find((b) => b.status === "Programada") ?? broadcasts[0];
 
   const tabs: Array<{ id: Tab; label: string; help: string }> = [
@@ -74,7 +76,7 @@ export function AgentesPage() {
       <div className="flex flex-col gap-2">
         <h1 className="text-[26px] leading-[32px] font-semibold tracking-[-0.02em]">Agentes IA</h1>
         <p className="text-[13px] text-[#565656]">Conectas un modelo, eliges cuál usa cada agente y cuánto puede gastar, preparas el agente de ventas y revisas tus informes.</p>
-        <AiStatus onConnect={() => setTab("conexiones")} />
+        <AiStatus onConnect={() => setTab("conexiones")} refreshKey={`${tab}-${providersVersion}`} />
       </div>
       <div className="flex items-center gap-1.5 border-b border-[#E3E3E3] pb-2" role="tablist" aria-label="Agentes">
         {tabs.map((t) => (
@@ -95,7 +97,7 @@ export function AgentesPage() {
           <h2 className="text-[16px] font-semibold text-[#141414]">{current.label}</h2>
           <p className="text-[12.5px] text-[#565656]">{current.help}</p>
         </div>
-        {tab === "conexiones" && <AiConnections />}
+        {tab === "conexiones" && <AiConnections onChanged={() => setProvidersVersion((v) => v + 1)} />}
         {tab === "modelos" && <AgentSettings />}
         {tab === "ventas" && <SalesAgentPanel storeName={storeInfo.name} products={products} liveTitle={live?.title ?? ""} />}
         {tab === "analisis" && <ReportAnalysisPanel products={products} broadcasts={broadcasts} />}

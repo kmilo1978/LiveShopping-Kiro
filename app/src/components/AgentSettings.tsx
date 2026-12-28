@@ -183,6 +183,10 @@ export function AgentSettings() {
           const d = drafts[a.id];
           const msg = message[a.id];
           const working = busy === a.id;
+          // Proveedor cuya lista de modelos se muestra: el elegido para este agente o, si no hay, el activo de la tienda.
+          const pickerProvider = d?.provider || data.activeProvider?.id || "";
+          const pickerConnected = connected.some((p) => p.id === pickerProvider);
+          const defaultModel = connected.find((p) => p.id === pickerProvider)?.model ?? "";
           return (
             <li key={a.id} className="p-4 rounded-[12px] border border-[#E3E3E3] bg-white flex flex-col gap-3">
               <div className="flex flex-wrap items-start justify-between gap-2">
@@ -223,7 +227,7 @@ export function AgentSettings() {
                         onChange={(e) => patch(a.id, { provider: e.target.value, model: "" })}
                         className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px] text-[#141414] disabled:bg-[#F6F6F6]"
                       >
-                        <option value="">Proveedor activo de la tienda</option>
+                        <option value="">Proveedor activo de la tienda{data.activeProvider ? ` (${data.activeProvider.label})` : ""}</option>
                         {connected.map((p) => (
                           <option key={p.id} value={p.id}>{p.label}</option>
                         ))}
@@ -234,9 +238,9 @@ export function AgentSettings() {
                       Modelo
                       <input
                         value={d.model}
-                        disabled={!canEdit || working || !d.provider}
-                        onChange={(e) => patch(a.id, { model: e.target.value })}
-                        placeholder={d.provider ? (connected.find((p) => p.id === d.provider)?.model ?? "Modelo del proveedor") : "Elige primero un proveedor"}
+                        disabled={!canEdit || working || !pickerConnected}
+                        onChange={(e) => patch(a.id, { model: e.target.value, provider: d.provider || pickerProvider })}
+                        placeholder={pickerConnected ? (defaultModel || "Modelo del proveedor") : "Conecta primero un proveedor"}
                         maxLength={100}
                         className="min-h-[40px] px-3 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px] text-[#141414] font-mono disabled:bg-[#F6F6F6]"
                       />
@@ -264,8 +268,15 @@ export function AgentSettings() {
                       />
                     </label>
                   </div>
-                  {canEdit && d.provider && connected.some((p) => p.id === d.provider) && (
-                    <ModelPicker providerId={d.provider} value={d.model} onChange={(id) => patch(a.id, { model: id })} disabled={working} />
+                  {pickerConnected && (
+                    <p className="text-[12.5px] text-[#565656]">
+                      {d.model
+                        ? <>Modelo elegido para este agente: <strong className="font-mono text-[12px] text-[#141414]">{d.model}</strong>. Pulsa Guardar para aplicarlo.</>
+                        : <>Usa el modelo predeterminado del proveedor: <strong className="font-mono text-[12px] text-[#141414]">{defaultModel || "no definido"}</strong>. Puedes elegir otro solo para este agente.</>}
+                    </p>
+                  )}
+                  {canEdit && pickerConnected && (
+                    <ModelPicker providerId={pickerProvider} value={d.model || defaultModel} onChange={(id) => patch(a.id, { model: id, provider: d.provider || pickerProvider })} disabled={working} />
                   )}
                   {a.providerMissing && (
                     <p role="alert" className="text-[12.5px] font-medium text-[#141414]">

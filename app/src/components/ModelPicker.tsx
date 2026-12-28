@@ -72,7 +72,20 @@ async function load(providerId: string, refresh: boolean): Promise<{ ok: true; d
  * Lista los modelos que ofrece un proveedor ya conectado, con las características que ese proveedor informa.
  * Elegir uno rellena el campo del modelo. También se puede escribir a mano un modelo que no aparezca.
  */
-export function ModelPicker({ providerId, value, onChange, disabled = false }: { providerId: string; value: string; onChange: (id: string) => void; disabled?: boolean }) {
+export function ModelPicker({
+  providerId,
+  value,
+  onChange,
+  disabled = false,
+  autoOpenKey = 0,
+}: {
+  providerId: string;
+  value: string;
+  onChange: (id: string) => void;
+  disabled?: boolean;
+  /** Cada vez que sube este número (y es mayor que 0) la lista se abre sola. Sirve para abrirla justo después de guardar la clave. */
+  autoOpenKey?: number;
+}) {
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<ModelsResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -100,6 +113,10 @@ export function ModelPicker({ providerId, value, onChange, disabled = false }: {
     setQuery("");
     setOpen(false);
   }, [providerId]);
+  // Va después del efecto que reinicia al cambiar de proveedor, para que el aviso de abrir no se pierda al montar.
+  useEffect(() => {
+    if (autoOpenKey > 0) setOpen(true);
+  }, [autoOpenKey]);
   useEffect(() => {
     if (open && !data && !loading && !error) void fetchList(false);
   }, [open, data, loading, error, fetchList]);
@@ -147,6 +164,9 @@ export function ModelPicker({ providerId, value, onChange, disabled = false }: {
           )}
           {data && (
             <>
+              <p className="text-[12.5px] text-[#141414]">
+                Modelo predeterminado de {data.label}: <strong className="font-mono text-[12px]">{data.current}</strong>
+              </p>
               <p className="text-[12.5px] text-[#565656]">{data.note}</p>
               <div className="flex flex-wrap items-end gap-2">
                 <label className="flex-1 min-w-[200px] flex flex-col gap-1 text-[12px] font-medium text-[#565656]">
