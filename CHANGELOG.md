@@ -1,4 +1,10 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
+## 2026-12-28 — Checkout: departamento, municipio y autorización de datos (Ley 1581)
+- **Qué:** en el Paso 2 del checkout, Departamento y Municipio o ciudad son listas desplegables. Al elegir el departamento, el municipio solo muestra los de ese departamento (33 departamentos, incluido Bogotá D.C., y unos 1.100 municipios, según el DANE). Bogotá D.C. selecciona su único municipio automáticamente.
+- **Autorización:** casilla obligatoria con el texto de tratamiento de datos (gestionar y entregar el pedido, contacto por WhatsApp y medición de anuncios con Meta, TikTok y Google, Ley 1581 de 2012). Sin marcarla no se puede pasar al pago. Aparece también con Recoger en tienda.
+- **Registro:** cada pedido guarda `dataConsent` con aceptación, versión del texto (`2026-12-24`), el texto aceptado y la fecha y hora.
+- **Archivos:** `app/src/data/colombia.ts` (datos), `app/src/pages/BuyerRoomPage.tsx` (checkout), `app/tests/colombia.test.mjs` (4 pruebas nuevas, incluidas en `pnpm test`).
+- **Pendiente:** el pedido sigue en `localStorage` hasta el módulo de pedidos real. Cuando exista, `dataConsent` debe guardarse en la base de datos junto al pedido.
 
 ## 2026-12-24 — Módulo 3 (parte 1): logo, favicon y portada
 - **Qué:** Configuración → Tienda tiene tres campos de subida (logo, favicon y portada). Cada uno tiene el botón "Medidas" con el pop-up de medidas, formatos y pesos.
