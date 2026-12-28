@@ -10,6 +10,7 @@ import { createAiApi } from "./ai/index.mjs";
 import { createStaticHandler } from "./static.mjs";
 import { createProductsApi } from "./products/index.mjs";
 import { createMediaApi, createSupabaseStorage } from "./media/index.mjs";
+import { createAnalyticsApi } from "./analytics/index.mjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 const PORT = config.apiPort;
@@ -35,6 +36,8 @@ const mediaApi = createMediaApi({
     : null,
 });
 
+// Eventos de la sala pública guardados en el servidor (Módulo 17, primera parte).
+const analyticsApi = createAnalyticsApi({ pool: getPool });
 // Agentes IA: políticas, guion de ventas, análisis de informes y teleprompter.
 const aiApi = createAiApi({ auth, pool: getPool, vaultSecret: config.aiKeysSecret });
 
@@ -149,6 +152,7 @@ const server = http.createServer(async (req, res) => {
   if (await productsApi.handle(req, res, url)) return;
   if (await mediaApi.handle(req, res, url)) return;
   if (await aiApi.handle(req, res, url)) return;
+  if (await analyticsApi.handle(req, res, url)) return;
   // Snapshot público de la sala
   if (req.method === "GET" && path === "/api/watch/coleccion-esenciales") {
     return sendJson(res, 200, {
