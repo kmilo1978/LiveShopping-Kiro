@@ -15,6 +15,7 @@
 - Módulo 1 (base de datos), Módulo 2 (sesiones y roles): cerrados.
 - Módulo 3 (tienda): logo, favicon y portada subidos y convertidos. Pendiente: sala del comprador con logo y portada, y carga de URLs guardadas al entrar a Configuración.
 - Módulo 4 (productos): base de datos, API, CSV y sala pública sin costo. Pendiente: colores, tallas por color, fotos y videos del catálogo (requiere migración nueva).
+- Agentes IA, base común (migración `0006`): modelo, interruptor y límites de tokens por agente, y registro de consumo (`/agentes → Modelos y consumo`). Pendiente: que Revisar informes use un modelo (analista), y los agentes de optimización, editor y seguimiento.
 - Módulo 17 (analítica), primera parte: los eventos de la sala se guardan en el servidor (`POST /api/public/events`, tabla `analytics_events`, migración `0005`). Pendiente: `GET /api/analytics/*` y que el Inicio lea del servidor.
 
 **Pruebas**

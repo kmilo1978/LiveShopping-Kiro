@@ -2,13 +2,16 @@ import { z } from "zod";
 import { HttpError, readJson, sendJson } from "../auth/http.mjs";
 import { audit } from "../auth/audit.mjs";
 import { policyDrafts, reportReview, salesAgentPackage, teleprompterLines } from "./templates.mjs";
-import { PROVIDERS, PROVIDER_IDS, callProvider } from "./providers.mjs";
+import { PROVIDERS, PROVIDER_IDS, callProvider, callProviderDetailed } from "./providers.mjs";
 import { decryptKey, encryptKey, isUsableSecret, keyHint } from "./vault.mjs";
 import { dbStore } from "./store.mjs";
+import { AGENTS, AGENT_BY_KIND, AGENT_IDS, MODEL_KINDS, MODEL_RE, agentSchema, isConfigurable, mergeAgentConfig } from "./agents.mjs";
 
 const KINDS = ["policies", "sales", "report", "teleprompter"];
-const MODEL_KINDS = ["policies", "sales"];
-const MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9._\/:\-]{0,99}$/;
+const NO_PROVIDER_NOTICE = "No hay ningún proveedor de IA conectado. Conéctalo en Agentes IA → Conexiones para mejorar estos textos.";
+const nf = new Intl.NumberFormat("es-CO");
+/** Estimación cuando el proveedor no informa los tokens: unos 4 caracteres por token. */
+const estimateTokens = (text) => Math.ceil(String(text ?? "").length / 4);
 
 const connectSchema = z
   .object({
@@ -38,7 +41,10 @@ const testSchema = z.object({ apiKey: z.string().trim().min(10).max(300).optiona
  *   DELETE /api/ai/providers/:id             (admin)   quita la conexión
  *   POST   /api/ai/providers/:id/activate    (admin)   usa este proveedor para los agentes
  *   POST   /api/ai/providers/:id/test        (admin)   prueba la conexión (con la clave guardada o la que se pegue)
- *   POST   /api/ai/generate                  (operator) genera con el proveedor activo, o con plantilla si no hay
+ *   POST   /api/ai/generate                  (operator) genera con el modelo del agente, o con plantilla si no hay o está bloqueado
+ *   GET    /api/ai/agents                    (viewer)  los 6 agentes con su configuración, modelo efectivo y consumo de hoy y del mes
+ *   PUT    /api/ai/agents/:id                (admin)   interruptor, proveedor, modelo y límites diario y mensual (en tokens)
+ *   GET    /api/ai/usage?days=30             (admin)   consumo por día y agente y las últimas 20 llamadas
  *
  * @param {object} options
  * @param {object} options.auth            Resultado de createAuth (requireRole, fail).
@@ -152,20 +158,62 @@ export function createAiApi({ auth, pool, vaultSecret, fetchImpl = fetch, store 
     }
   }
 
-  async function generateWithActive(ctx, kind, built, input) {
-    const active = await repo.getActive(ctx.storeId);
-    if (!active) {
-      return { source: "plantilla", notice: "No hay ningún proveedor de IA conectado. Conéctalo en Agentes IA → Conexiones para mejorar estos textos.", output: built.output };
+  /** Registra el consumo. Un fallo al registrar nunca debe romper la respuesta al usuario. */
+  async function recordUsage(ctx, entry) {
+    try {
+      await repo.logUsage(ctx.storeId, { ...entry, userId: ctx.user?.id ?? null });
+    } catch (err) {
+      console.error(`[ai] no se pudo registrar el consumo: ${err?.message ?? err}`);
     }
-    if (!MODEL_KINDS.includes(kind)) return { source: "plantilla", notice: "", output: built.output };
+  }
+  /** Estado de límites de un agente: devuelve el texto del bloqueo si ya se agotó el diario o el mensual. */
+  async function limitReached(ctx, agentId, cfg) {
+    if (!cfg || (!cfg.daily_token_limit && !cfg.monthly_token_limit)) return null;
+    const totals = (await repo.usageTotals(ctx.storeId)).find((r) => r.agent === agentId);
+    const day = totals?.dayTokens ?? 0;
+    const month = totals?.monthTokens ?? 0;
+    if (cfg.daily_token_limit && day >= cfg.daily_token_limit) return `se alcanzó el límite diario de ${nf.format(cfg.daily_token_limit)} tokens`;
+    if (cfg.monthly_token_limit && month >= cfg.monthly_token_limit) return `se alcanzó el límite mensual de ${nf.format(cfg.monthly_token_limit)} tokens`;
+    return null;
+  }
+  /**
+   * Genera con el modelo del agente que atiende esa tarea. Orden de decisión:
+   * agente apagado → plantilla; sin proveedor → plantilla; límite agotado → plantilla; si no, llama al modelo.
+   * Siempre responde con algo útil (la plantilla) y registra el consumo, sin guardar textos.
+   */
+  async function generateForAgent(ctx, kind, built, input) {
+    const agentId = AGENT_BY_KIND[kind];
+    if (!MODEL_KINDS.includes(kind)) {
+      const active = await repo.getActive(ctx.storeId);
+      return active ? { source: "plantilla", notice: "", output: built.output } : { source: "plantilla", notice: NO_PROVIDER_NOTICE, output: built.output };
+    }
+    const agent = AGENTS[agentId];
+    const cfg = await repo.getAgent(ctx.storeId, agentId);
+    const base = { agent: agentId, kind };
+    if (cfg && !cfg.enabled) {
+      await recordUsage(ctx, { ...base, status: "disabled" });
+      return { source: "plantilla", notice: `${agent.label} está desactivado. Se muestra el borrador de plantilla.`, output: built.output };
+    }
+    // El proveedor propio del agente manda; si no está conectado, se usa el proveedor activo de la tienda.
+    let row = cfg?.provider ? await repo.get(ctx.storeId, cfg.provider) : null;
+    const ownProvider = Boolean(row);
+    if (!row) row = await repo.getActive(ctx.storeId);
+    if (!row) return { source: "plantilla", notice: NO_PROVIDER_NOTICE, output: built.output };
+    const model = ownProvider && cfg.model ? cfg.model : row.model;
+    const label = PROVIDERS[row.provider].label;
+    const where = { ...base, provider: row.provider, model };
+    const blocked = await limitReached(ctx, agentId, cfg);
+    if (blocked) {
+      await recordUsage(ctx, { ...where, status: "limit", error: blocked });
+      return { source: "plantilla", notice: `${agent.label}: ${blocked}. Se muestra el borrador de plantilla.`, output: built.output };
+    }
     let apiKey;
     try {
       requireSecret();
-      apiKey = decryptKey(active.key_ciphertext, vaultSecret);
+      apiKey = decryptKey(row.key_ciphertext, vaultSecret);
     } catch {
       return { source: "plantilla", notice: "No se pudo leer la clave guardada. Vuelve a pegarla en Agentes IA → Conexiones.", output: built.output };
     }
-    const label = PROVIDERS[active.provider].label;
     const draft = kind === "policies" ? built.output : built.output.markdown;
     const system = [
       "Eres un redactor de comercio electrónico en español de Colombia.",
@@ -177,8 +225,19 @@ export function createAiApi({ auth, pool, vaultSecret, fetchImpl = fetch, store 
         : "Devuelve SOLO el texto en markdown con la misma estructura de secciones.",
     ].join("\n");
     const user = `<borrador>\n${typeof draft === "string" ? draft : JSON.stringify(draft)}\n</borrador>`;
+    const started = Date.now();
+    let text;
     try {
-      const text = await callProvider(active.provider, { apiKey, model: active.model, system, user, maxTokens: 4000 }, fetchImpl);
+      const result = await callProviderDetailed(row.provider, { apiKey, model, system, user, maxTokens: 4000 }, fetchImpl);
+      text = result.text;
+      const inputTokens = result.usage ? result.usage.inputTokens : estimateTokens(system) + estimateTokens(user);
+      const outputTokens = result.usage ? result.usage.outputTokens : estimateTokens(text);
+      await recordUsage(ctx, { ...where, status: "ok", inputTokens, outputTokens, tokensEstimated: !result.usage, durationMs: Date.now() - started });
+    } catch (err) {
+      await recordUsage(ctx, { ...where, status: "error", error: err.message, durationMs: Date.now() - started });
+      return { source: "plantilla", notice: `${err.message}. Se muestra el borrador de plantilla.`, output: built.output };
+    }
+    try {
       if (kind === "policies") {
         const parsed = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, ""));
         const expected = Object.keys(draft);
@@ -189,6 +248,75 @@ export function createAiApi({ auth, pool, vaultSecret, fetchImpl = fetch, store 
     } catch (err) {
       return { source: "plantilla", notice: `${err.message}. Se muestra el borrador de plantilla.`, output: built.output };
     }
+  }
+  // --- Agentes: configuración y consumo ---
+  /** Los 6 agentes con su configuración, el modelo que usarían hoy y su consumo. */
+  async function listAgents(ctx) {
+    const [cfgRows, totals, providerRows, active] = await Promise.all([repo.listAgents(ctx.storeId), repo.usageTotals(ctx.storeId), repo.list(ctx.storeId), repo.getActive(ctx.storeId)]);
+    const cfgBy = new Map(cfgRows.map((r) => [r.agent, r]));
+    const totalsBy = new Map(totals.map((r) => [r.agent, r]));
+    const connected = new Set(providerRows.map((r) => r.provider));
+    const modelOf = new Map(providerRows.map((r) => [r.provider, r.model]));
+    return {
+      providers: PROVIDER_IDS.map((id) => ({ id, label: PROVIDERS[id].label, configured: connected.has(id), model: modelOf.get(id) ?? null })),
+      activeProvider: active ? { id: active.provider, label: PROVIDERS[active.provider].label, model: active.model } : null,
+      agents: AGENT_IDS.map((id) => {
+        const def = AGENTS[id];
+        const cfg = cfgBy.get(id);
+        const t = totalsBy.get(id);
+        const configurable = isConfigurable(id);
+        const own = cfg?.provider && connected.has(cfg.provider) ? cfg.provider : null;
+        const effectiveProvider = own ?? active?.provider ?? null;
+        return {
+          id,
+          label: def.label,
+          description: def.description,
+          tools: def.tools,
+          configurable,
+          pendingReason: configurable ? "" : def.pendingReason,
+          enabled: cfg?.enabled ?? true,
+          provider: cfg?.provider ?? null,
+          model: cfg?.model ?? null,
+          dailyTokenLimit: cfg?.daily_token_limit ?? null,
+          monthlyTokenLimit: cfg?.monthly_token_limit ?? null,
+          effective: effectiveProvider
+            ? { provider: PROVIDERS[effectiveProvider].label, model: own && cfg.model ? cfg.model : modelOf.get(effectiveProvider), source: own ? "agente" : "activo" }
+            : null,
+          providerMissing: Boolean(cfg?.provider && !connected.has(cfg.provider)),
+          usage: {
+            todayTokens: t?.dayTokens ?? 0,
+            todayCalls: t?.dayCalls ?? 0,
+            monthTokens: t?.monthTokens ?? 0,
+            monthCalls: t?.monthCalls ?? 0,
+            monthErrors: t?.monthErrors ?? 0,
+            monthBlocked: t?.monthBlocked ?? 0,
+          },
+        };
+      }),
+    };
+  }
+  async function saveAgent(ctx, id, body) {
+    if (!AGENT_IDS.includes(id)) throw new HttpError(404, "AGENT_UNKNOWN", "Agente desconocido.");
+    if (!isConfigurable(id)) throw new HttpError(409, "AGENT_NOT_CONFIGURABLE", `${AGENTS[id].label} todavía no usa un modelo. ${AGENTS[id].pendingReason}`.trim());
+    const parsed = agentSchema.safeParse(body);
+    if (!parsed.success) throw new HttpError(400, "VALIDATION_ERROR", parsed.error.issues[0].message);
+    let next;
+    try {
+      next = mergeAgentConfig(await repo.getAgent(ctx.storeId, id), parsed.data);
+    } catch (err) {
+      throw new HttpError(400, "VALIDATION_ERROR", err.message);
+    }
+    // Solo se exige al elegir un proveedor nuevo; cambiar límites sigue siendo posible aunque ese proveedor se haya quitado después.
+    if (parsed.data.provider && !(await repo.get(ctx.storeId, parsed.data.provider))) {
+      throw new HttpError(409, "PROVIDER_NOT_CONFIGURED", `Primero conecta ${PROVIDERS[parsed.data.provider].label} con su clave en Conexiones.`);
+    }
+    await repo.saveAgent(ctx.storeId, id, next);
+    try {
+      await audit(db(), { storeId: ctx.storeId, userId: ctx.user.id, action: "ai.agent_saved", entityType: "ai_agent", entityId: id, payload: next, ip: ctx.ip });
+    } catch {
+      /* la auditoría nunca bloquea la operación */
+    }
+    return listAgents(ctx);
   }
 
   function build(kind, input) {
@@ -201,8 +329,31 @@ export function createAiApi({ auth, pool, vaultSecret, fetchImpl = fetch, store 
   async function handle(req, res, url) {
     const path = url.pathname;
     const providersMatch = path.match(/^\/api\/ai\/providers(?:\/([a-z]+)(?:\/(activate|test))?)?$/);
-    if (path !== "/api/ai/generate" && !providersMatch) return false;
+    const agentsMatch = path.match(new RegExp("^/api/ai/agents(?:/([a-z]+))?$"));
+    if (path !== "/api/ai/generate" && path !== "/api/ai/usage" && !providersMatch && !agentsMatch) return false;
     try {
+      if (path === "/api/ai/usage") {
+        if (req.method !== "GET") throw new HttpError(405, "METHOD_NOT_ALLOWED", "Método no permitido.", { Allow: "GET" });
+        const ctx = await auth.requireRole(req, res, "admin");
+        if (!ctx) return true;
+        const days = Math.min(90, Math.max(1, Math.trunc(Number(url.searchParams.get("days"))) || 30));
+        sendJson(res, 200, { days, ...(await repo.usageReport(ctx.storeId, days)) });
+        return true;
+      }
+      if (agentsMatch) {
+        const agentId = agentsMatch[1];
+        if (!agentId) {
+          if (req.method !== "GET") throw new HttpError(405, "METHOD_NOT_ALLOWED", "Método no permitido.", { Allow: "GET" });
+          const ctx = await auth.requireRole(req, res, "viewer");
+          if (ctx) sendJson(res, 200, await listAgents(ctx));
+          return true;
+        }
+        if (req.method !== "PUT") throw new HttpError(405, "METHOD_NOT_ALLOWED", "Método no permitido.", { Allow: "PUT" });
+        const ctx = await auth.requireRole(req, res, "admin");
+        if (!ctx) return true;
+        sendJson(res, 200, await saveAgent(ctx, agentId, await readJson(req)));
+        return true;
+      }
       if (path === "/api/ai/generate") {
         if (req.method !== "POST") throw new HttpError(405, "METHOD_NOT_ALLOWED", "Método no permitido.", { Allow: "POST" });
         const ctx = await auth.requireRole(req, res, "operator");
@@ -211,7 +362,7 @@ export function createAiApi({ auth, pool, vaultSecret, fetchImpl = fetch, store 
         if (!KINDS.includes(body.kind)) throw new HttpError(400, "VALIDATION_ERROR", `kind debe ser uno de: ${KINDS.join(", ")}.`);
         const input = body.input && typeof body.input === "object" && !Array.isArray(body.input) ? body.input : {};
         const built = build(body.kind, input);
-        const result = await generateWithActive(ctx, body.kind, built, input);
+        const result = await generateForAgent(ctx, body.kind, built, input);
         sendJson(res, 200, { kind: body.kind, source: result.source, notice: result.notice, provider: result.provider ?? null, output: result.output });
         return true;
       }
