@@ -53,6 +53,11 @@ export interface AnalyticsEvent {
   phone?: string;
   orderRef?: string;
   outcome?: "approved" | "pending" | "declined" | "expired";
+  /** Identificador único del evento. Permite que el servidor ignore reenvíos. Los eventos antiguos no lo tienen. */
+  id?: string;
+  /** Producto tocado (solo en `product_click`). */
+  productId?: string;
+  productSku?: string;
 }
 
 export const LOW_STOCK_UNITS = 3;

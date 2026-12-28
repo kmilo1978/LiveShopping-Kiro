@@ -1,4 +1,13 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
+## 2026-12-28 — Analítica: eventos de la sala guardados en el servidor (Módulo 17, primera parte)
+- **Qué:** cada evento de la sala pública (visita, clic en producto, carrito, checkout y compra) ahora se envía también al servidor. Antes quedaba solo en el `localStorage` del navegador del comprador y el panel no podía verlo desde otro dispositivo.
+- **Servidor:** `POST /api/public/events` (sin sesión). Recibe lotes de hasta 25 eventos y 32 KB. La tienda se identifica por su `slug`. Límite de 120 envíos por minuto por IP (429 con `Retry-After`). Un evento con `id` repetido no se vuelve a guardar. Un lote con un evento inválido se rechaza completo con un mensaje claro. La hora del navegador solo se acepta entre 24 h atrás y 5 min adelante.
+- **Base de datos:** migración `0005_analytics_events` (reversible). `is_demo` lo toma de la tienda: los eventos de `Essentials Store` quedan marcados como demo y el navegador no puede cambiarlo.
+- **Privacidad:** no se envían ni guardan nombre, teléfono ni correo del comprador. Esos datos siguen solo en el navegador para los carritos abandonados. Recuperarlos desde el servidor necesita un diseño con consentimiento (Módulo 16).
+- **Corrección:** `product_click` ahora registra qué producto se tocó (`productId`, `productSku`). Antes no lo guardaba.
+- **Navegador:** `events.ts` envía en segundo plano cada 2,5 s y al cerrar o cambiar de pestaña. Si falla la red, reintenta. Un error de envío nunca afecta la compra.
+- **Pruebas:** 220 pasando (18 nuevas en `server/analytics/analytics.test.mjs`; se actualizaron las listas de migraciones de `db.test.mjs` y `store.test.mjs`). Verificado también con la base real: envío, reenvío duplicado y 404 de tienda inexistente.
+- **Pendiente:** el panel Inicio todavía lee los eventos del `localStorage`. Falta `GET /api/analytics/*` y cambiar el Inicio para leer del servidor. Mientras tanto los indicadores de audiencia no son reales entre dispositivos. Los eventos del navegador no sirven para calcular ventas: las ventas salen de los pedidos.
 
 ## 2026-12-24 — Módulo 3 (parte 1): logo, favicon y portada
 - **Qué:** Configuración → Tienda tiene tres campos de subida (logo, favicon y portada). Cada uno tiene el botón "Medidas" con el pop-up de medidas, formatos y pesos.

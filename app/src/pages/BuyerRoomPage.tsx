@@ -590,7 +590,7 @@ export function BuyerRoomPage() {
     recordOnce(`view_${BROADCAST_NAME}`, { type: "view", broadcast: BROADCAST_NAME });
   }, []);
   useEffect(() => {
-    if (sheet === "size") recordEvent({ type: "product_click", broadcast: BROADCAST_NAME });
+    if (sheet === "size") recordEvent({ type: "product_click", broadcast: BROADCAST_NAME, productId: activeProduct.id, productSku: activeProduct.sku });
     if (sheet === "pago")
       recordEvent({
         type: "checkout_data",

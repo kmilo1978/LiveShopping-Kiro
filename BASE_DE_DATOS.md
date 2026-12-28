@@ -5,7 +5,8 @@ Base de datos objetivo: **PostgreSQL / Supabase**. Todas las entidades de negoci
 ## 0. Estado de implementación
 - **Módulo 1 (implementado):** `stores`, `store_settings`, `store_domains`, `store_policies`, `users`, `store_members`, `sessions`, `audit_logs` y `migrations_meta`. Migración: `app/server/db/migrations/0001_base.up.sql` (y su `.down.sql`).
 - **Detalles de la implementación:** `store_policies.type` admite `terms|privacy|returns|shipping|warranty` (único por tienda). `users.email` es único sin distinguir mayúsculas. `audit_logs` conserva sus filas si se borra la tienda o el usuario. `store_id` en `audit_logs` puede ser nulo (eventos globales).
-- **Pendiente:** las demás tablas se crean en sus módulos (4 en adelante).
+- **`analytics_events` (implementada, migración `0005`):** solo inserción. Campos: `store_id`, `event_id` (UUID del navegador; único por tienda, evita duplicados), `session_id`, `type` (`view|product_click|add_to_cart|begin_checkout|checkout_data|purchase`), `broadcast`, `product_id`, `product_sku`, `utm`, `value_cop`, `items`, `order_ref`, `outcome`, `is_demo` (lo decide la tienda, no el navegador), `occurred_at`, `received_at`. No guarda nombre, teléfono ni correo. Son señales de comportamiento no confiables: las ventas y el dinero salen de los pedidos. Se borran junto con la tienda. `daily_metrics` sigue pendiente.
+- **Pendiente:** las demás tablas se crean en sus módulos.
 - **Comandos (desde `app/`):** `pnpm db:up`, `pnpm db:migrate`, `pnpm db:status`, `pnpm db:rollback`, `pnpm db:seed`, `pnpm test:db`.
 
 ## 1. Núcleo y seguridad

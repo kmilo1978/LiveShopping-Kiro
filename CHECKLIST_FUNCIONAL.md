@@ -50,6 +50,7 @@ Leyenda: `[x]` Completo en frontend demo · `[~]` Parcial · `[ ]` Pendiente de 
 
 ## Checkout, Pedidos e Informes
 - [x] Checkout de 4 pasos en panel derecho escritorio / bottom sheet móvil
+- [~] Eventos de la sala guardados en el servidor (`POST /api/public/events`, tabla `analytics_events`, demo separado, sin datos personales). Pendiente: que el Inicio los lea del servidor
 - [x] Paso 3 con 4 escenarios (`Aprobado / Pendiente / Rechazado / Vencido`)
 - [x] Paso 4 con NIT, redes sociales, `Copiar` referencia y `Compartir`
 - [x] `/pedidos` con `DateRangePicker` de rangos, buscador y exportación CSV real

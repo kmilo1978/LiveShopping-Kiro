@@ -15,6 +15,7 @@
 - Módulo 1 (base de datos), Módulo 2 (sesiones y roles): cerrados.
 - Módulo 3 (tienda): logo, favicon y portada subidos y convertidos. Pendiente: sala del comprador con logo y portada, y carga de URLs guardadas al entrar a Configuración.
 - Módulo 4 (productos): base de datos, API, CSV y sala pública sin costo. Pendiente: colores, tallas por color, fotos y videos del catálogo (requiere migración nueva).
+- Módulo 17 (analítica), primera parte: los eventos de la sala se guardan en el servidor (`POST /api/public/events`, tabla `analytics_events`, migración `0005`). Pendiente: `GET /api/analytics/*` y que el Inicio lea del servidor.
 
 **Pruebas**
 - `pnpm test`: 202 pasando.
