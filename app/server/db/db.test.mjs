@@ -50,13 +50,15 @@ const count = async (table) => Number((await pool.query(`SELECT count(*) FROM ${
 describe("migraciones", () => {
   test("corren desde cero y crean las tablas del módulo 1", async () => {
     const applied = await migrateUp(pool);
-    assert.deepEqual(applied, ["0001_base", "0002_policy_types", "0003_ai_providers", "0004_products", "0005_analytics_events", "0006_ai_agents_usage"]);
+    assert.deepEqual(applied, ["0001_base", "0002_policy_types", "0003_ai_providers", "0004_products", "0005_analytics_events", "0006_ai_agents_usage", "0007_orders"]);
     assert.deepEqual(await tableNames(), [
       "ai_usage_log",
       "analytics_events",
       "audit_logs",
       "inventory_reservations",
       "migrations_meta",
+      "order_items",
+      "orders",
       "product_images",
       "product_variants",
       "products",
@@ -84,11 +86,13 @@ describe("migraciones", () => {
         ["0004_products", true, true],
       ["0005_analytics_events", true, true],
       ["0006_ai_agents_usage", true, true],
+      ["0007_orders", true, true],
       ],
     );
   });
 
   test("son reversibles y se pueden aplicar otra vez", async () => {
+    assert.deepEqual(await migrateDown(1, pool), ["0007_orders"]);
     assert.deepEqual(await migrateDown(1, pool), ["0006_ai_agents_usage"]);
     assert.deepEqual(await migrateDown(1, pool), ["0005_analytics_events"]);
     assert.deepEqual(await migrateDown(1, pool), ["0004_products"]);
@@ -97,7 +101,7 @@ describe("migraciones", () => {
     assert.equal((await tableNames()).includes("stores"), true); // 0001 sigue aplicada
     assert.deepEqual(await migrateDown(1, pool), ["0001_base"]);
     assert.deepEqual(await tableNames(), ["migrations_meta"]);
-    assert.deepEqual(await migrateUp(pool), ["0001_base", "0002_policy_types", "0003_ai_providers", "0004_products", "0005_analytics_events", "0006_ai_agents_usage"]);
+    assert.deepEqual(await migrateUp(pool), ["0001_base", "0002_policy_types", "0003_ai_providers", "0004_products", "0005_analytics_events", "0006_ai_agents_usage", "0007_orders"]);
   });
 
   test("rechazan una migración ya aplicada que fue modificada", async () => {

@@ -25,7 +25,7 @@
 
 ## 2. Estado del repositorio
 
-**Todo está mezclado en `main` (`ddf8655`). No hay ramas pendientes ni trabajo sin subir.**
+**Rama en curso: `feat/pedidos-base-datos`** (Entrega 1 de los pedidos, pendiente de Pull Request). Todo lo anterior está mezclado en `main` (`e1a124d`).
 
 | Pull Request | Qué trajo | Estado |
 |---|---|---|
@@ -36,15 +36,17 @@
 | #11 | Agentes IA: modelo por agente, límites de tokens, consumo (migración `0006`) | Mezclado |
 | #12 | Catálogo de modelos por proveedor (`ModelPicker`) | Mezclado |
 | #14 | Arreglos del selector, `.gitignore` blindado, alias `~latest` | Mezclado |
+| #15 | Traspaso de sesión, auditoría y backlog evaluado (documentación) | Mezclado |
+| — | **Pedidos en base de datos, Entrega 1**: migración `0007`, API y 41 pruebas | Rama `feat/pedidos-base-datos` |
 
 ---
 
 ## 3. Lo que funciona y cómo se verificó
 
 - **Aplicación:** `http://localhost:47915`, `/api/health` responde `ok`. **Es la única URL válida.** El puerto `5180` lo ocupa el Vite de la copia vieja `Live Shoping DEMO`, que no tiene estas funciones.
-- **Base de datos:** PostgreSQL en Docker (`127.0.0.1:5433`), 6 migraciones aplicadas (hasta `0006_ai_agents_usage`), 17 tablas.
-- **Pruebas:** `pnpm test` = **287 pasando**. `pnpm run build` correcto.
-- **Probado con datos reales:** listas públicas de OpenRouter (491 modelos) y NVIDIA (33); eventos de analítica contra la base real; selección de modelos en navegador real (Edge).
+- **Base de datos:** PostgreSQL en Docker (`127.0.0.1:5433`), 7 migraciones aplicadas (hasta `0007_orders`), 19 tablas.
+- **Pruebas:** `pnpm test` = **328 pasando**. `pnpm run build` correcto.
+- **Probado con datos reales:** listas públicas de OpenRouter (491 modelos) y NVIDIA (33); eventos de analítica contra la base real; selección de modelos en navegador real (Edge); **creación de un pedido contra la aplicación que corre en `localhost:47915`**, comprobando que el servidor calcula el total, que repetir el envío no duplica el pedido y que un total enviado por el navegador se rechaza (el pedido de prueba se borró después).
 - **Probado solo con respuestas simuladas:** las listas de modelos de Anthropic, Gemini, OpenAI y Meta. La lectura sigue su documentación y puede necesitar ajustes al primer uso con una clave real.
 
 ---
@@ -54,6 +56,8 @@
 Se midieron endpoints, pruebas, tablas y líneas de código. Resultados:
 
 ### 4.1 Hallazgo crítico: un pedido real nunca llega al vendedor
+
+> **Al 29 de diciembre:** la mitad del servidor ya está resuelta (P0, Entrega 1: el pedido se crea y se guarda en la base de datos). La sala y el panel **todavía** usan `localStorage`, así que el hallazgo sigue vigente para el usuario final hasta terminar las Entregas 2 y 3.
 
 El comprador guarda el pedido en el `localStorage` de **su** navegador (`app/src/pages/BuyerRoomPage.tsx:798`). El panel de Pedidos lo lee del `localStorage` del navegador **del vendedor** (`app/src/pages/AdminSimplePages.tsx`). Son dos navegadores distintos.
 
@@ -117,11 +121,38 @@ Con los puntos 1 a 4 el sistema sirve a un negocio real: transmitir, vender, cob
 
 ## 6. PENDIENTES, en orden
 
-### P0 — Pedidos reales en base de datos (Módulo 14) · NO INICIADO · maxima prioridad
-Hoy el vendedor no ve los pedidos de sus compradores (hallazgo 4.1).
-- Tablas `orders` y `order_items`; el pedido se crea en el servidor, no en el navegador.
-- Guardar ahí la autorización de la Ley 1581 (`dataConsent`), que hoy vive en `localStorage`.
-- **Criterio de aceptación:** un pedido hecho desde un celular aparece en el panel del vendedor abierto en otro equipo.
+### P0 — Pedidos reales en base de datos (Módulo 14) · EN CURSO · máxima prioridad
+
+Se parte en tres entregas. **El criterio de aceptación de todo P0** sigue siendo: un pedido hecho desde un celular aparece en el panel del vendedor abierto en otro equipo.
+
+**Entrega 1 — Base de datos y servidor · HECHA** (rama `feat/pedidos-base-datos`, pendiente de Pull Request)
+- Migración `0007_orders`: tablas `orders` y `order_items`.
+- `POST /api/public/stores/:slug/orders`: la sala crea el pedido. **El servidor calcula todo el dinero** leyendo `products`; del navegador solo se aceptan producto, talla, color y cantidad. Cualquier cifra de dinero en el cuerpo se rechaza.
+- `GET /api/orders` (viewer, con resumen y filtros), `GET /api/orders/:id` (viewer), `PATCH /api/orders/:id` (operator, cambia estado de pago y de entrega).
+- La autorización de la Ley 1581 se guarda con versión, texto, fecha e IP. **Sin ella la base de datos no acepta el pedido** (restricción `orders_consent_required`).
+- Al aprobar un pedido se descuentan las unidades una sola vez; si ya no hay, no se aprueba y el inventario nunca queda negativo.
+- Repetir el envío (doble clic, mala señal) no crea un segundo pedido: se deduplica por `client_ref`.
+- Las líneas guardan copia del producto: borrar un producto del catálogo no cambia lo que la persona compró ni lo que pagó.
+- Se añadió la sección **Envíos** a la configuración (`commercial_json.shipping`) para que el servidor pueda calcular el costo de envío. Antes solo existía en el navegador.
+- Se retiró el prototipo en memoria `POST /api/checkout` y `GET /api/orders` de `app/server/index.mjs`: inventaba precios con un catálogo escrito a mano y nadie lo usaba.
+- 41 pruebas nuevas (328 en total).
+
+**Entrega 2 — Conectar al comprador · PENDIENTE**
+- `app/src/pages/BuyerRoomPage.tsx` (línea ~798) deja de escribir en `localStorage` y envía el pedido al servidor.
+- Si el servidor rechaza el pedido, el comprador lo ve. Hoy se le dice «confirmado» pase lo que pase.
+- Conectar el resultado del pago (Bold sigue simulado) con el estado del pedido. Hoy todo pedido nace «Pendiente» a propósito: el navegador no decide si un pago está aprobado.
+
+**Entrega 3 — Conectar el panel · PENDIENTE**
+- `app/src/pages/AdminSimplePages.tsx` y `BroadcastControlPage.tsx` leen de `GET /api/orders` en vez de `localStorage`.
+- Rescatar los pedidos que hoy estén guardados en el navegador del dueño para que no se pierdan.
+- `app/src/data/orders.ts` deja de ser la fuente de datos (hoy mezcla pedidos guardados con 4 de ejemplo).
+
+**Deudas anotadas de la Entrega 1**
+1. El municipio se valida como texto. El departamento sí se valida contra los 33 de la lista, pero la pareja departamento/municipio no se comprueba en el servidor: la lista de más de 1.100 municipios vive solo en `app/src/data/colombia.ts`. Para validarla habría que compartir esos datos entre la sala y el servidor.
+2. Los cupones (`BIENVENIDO10`, `LIVE15`) son una constante en `app/server/orders/service.mjs`, no una tabla. La sala conoce otros (`LIVE10`, `FIJO5000`) que el servidor no aplica: hay que unificarlos en la Entrega 2.
+3. Las ofertas (upsell, order bump y packs de `app/src/data/offers.ts`) todavía no existen en el servidor. Un pedido con pack hoy se cobraría a precio de lista.
+4. El límite de pedidos por IP usa la IP de la conexión: detrás de Docker o un proxy, varios compradores pueden compartir IP. Es la misma deuda que la analítica.
+5. `inventory_reservations` (migración `0004`) sigue sin usarse: no hay reserva de unidades mientras la persona paga.
 
 ### P1 — Resolver la tienda por URL o dominio · NO INICIADO · el dueño pidió dejarlo para después
 - Hoy `PUBLIC_SLUG = "essentials-store"` está fijo en `app/src/data/productsApi.ts` (lo usa también `app/src/data/events.ts`); `app/server/static.mjs` entrega el mismo panel para cualquier host; `store_domains` existe (migración `0001`, con verificación CNAME) pero no se usa para resolver tiendas.
@@ -162,6 +193,7 @@ Checkout con precios en servidor y reserva de stock (Módulo 11); transmisiones 
 
 | Función | Archivos |
 |---|---|
+| Pedidos (base de datos, API, dinero) | `app/server/orders/index.mjs`, `app/server/orders/service.mjs`, `app/server/orders/schema.mjs`, `app/server/db/migrations/0007_orders.up.sql` |
 | Agentes IA (catálogo, límites, consumo) | `app/server/ai/agents.mjs`, `app/server/ai/index.mjs`, `app/server/ai/store.mjs` |
 | Proveedores de IA y cifrado de claves | `app/server/ai/providers.mjs`, `app/server/ai/vault.mjs` |
 | Catálogo de modelos por proveedor | `app/server/ai/models.mjs`, `app/src/components/ModelPicker.tsx` |
@@ -232,3 +264,12 @@ Panel de Supabase local: `http://localhost:8700`.
 |---|---|---|
 | 2026-12-28 | Checkout con departamento y municipio de Colombia y autorización Ley 1581 (PR #8). Documento de análisis de analítica y agentes (PR #9). Eventos de la sala guardados en el servidor, migración `0005`, `product_click` con producto (PR #10). Agentes IA con modelo por agente, límites de tokens y registro de consumo, migración `0006` (PR #11). Catálogo de modelos por proveedor (PR #12). | Leer analítica desde el servidor; traspaso sin escribir. |
 | 2026-12-29 | **Auditoría del sistema** (sección 4). Configurado `AI_KEYS_SECRET` en el `.env` local a pedido del dueño. `.gitignore` blindado: ninguna copia del `.env` puede subirse. Arreglado el selector de modelos: la lista se abre al guardar la clave, el modelo predeterminado se puede cambiar en «Modelos y consumo», y se aceptan los 29 alias `~latest` de OpenRouter que antes el servidor rechazaba (PR #14). Traspaso escrito. | Las 4 decisiones de la sección 8. Empezar por P0 (pedidos reales) si el dueño aprueba. |
+
+### 2026-12-29 (tarde) — Pedidos en base de datos, Entrega 1
+- **Qué se hizo:** migración `0007_orders`, módulo `app/server/orders/` (validación, cálculo del dinero y rutas), sección Envíos en la configuración, retiro del prototipo de pedidos en memoria. 41 pruebas nuevas: 328 en total, ninguna falla.
+- **Por qué:** es el hallazgo crítico de la auditoría. Sin pedidos reales, la tienda no puede vender.
+- **Decisión de diseño:** el navegador nunca envía dinero. Manda qué producto, talla, color y cuántas unidades; el servidor pone los precios desde la base de datos. Por eso el esquema rechaza `totalCOP` y compañía en lugar de ignorarlos: así un intento de manipular el precio se ve, no se traga en silencio.
+- **Decisión de diseño:** todo pedido nace «Pendiente». El navegador no decide si un pago está aprobado.
+- **Fuera de lo planeado:** hubo que añadir la configuración de Envíos al servidor. Sin ella el servidor no podía calcular el costo de envío y el total no habría sido de verdad autoritativo.
+- **Verificado en local:** pedido real creado contra `http://localhost:47915`, total calculado por el servidor (179.700 − 17.970 de cupón = 161.730), reenvío del mismo pedido devuelto sin duplicar, total inventado por el navegador rechazado, panel sin sesión con 401. El pedido de prueba se borró.
+- **Siguiente paso:** Entrega 2 (conectar la sala del comprador).

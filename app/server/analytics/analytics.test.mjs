@@ -198,7 +198,7 @@ describe("POST /api/public/events (con base de datos)", () => {
   });
 
   test("la migración 0005 se puede revertir y volver a aplicar", async () => {
-    await migrateDown(2, pool); // revierte 0006 y 0005 (la 0005 ya no es la última)
+    await migrateDown(3, pool); // revierte 0007, 0006 y 0005 (la 0005 ya no es la última)
     assert.equal((await pool.query("SELECT to_regclass('analytics_events') AS t")).rows[0].t, null);
     await migrateUp(pool);
     assert.notEqual((await pool.query("SELECT to_regclass('analytics_events') AS t")).rows[0].t, null);

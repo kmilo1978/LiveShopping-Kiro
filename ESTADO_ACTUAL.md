@@ -2,24 +2,27 @@
 
 ## Estado al cierre de la sesión (2026-12-24)
 
-**Repositorio**
-- `main` (GitHub): Módulos 1 a 4, Docker con URL fija, red de Supabase, pop-up de medidas, documentos de Lety.
-- `feat/modulo-3-medios`: logo, favicon y portada (backend, pantalla de Configuración y conversión con sharp). Pendiente de Pull Request y merge.
+> **Lo de abajo quedó desactualizado.** El estado vigente está en `RESUMEN_PARA_AGENTE.md`, que se actualiza al cerrar cada sesión. Esta sección se conserva como historial del 24 de diciembre, con el estado real añadido arriba.
+
+**Repositorio (al 2026-12-29)**
+- `main` = `e1a124d`. Módulos 1 a 4, Docker con URL fija, agentes IA, eventos de analítica en el servidor y la documentación de la auditoría.
+- `feat/pedidos-base-datos`: pedidos reales en base de datos, Entrega 1 de 3. Pendiente de Pull Request.
 
 **Aplicación**
 - Panel y API en `http://localhost:47915`, con `/api/health` en `ok`.
-- Base de datos PostgreSQL sana. Migraciones hasta `0004_products`.
+- Base de datos PostgreSQL sana. Migraciones hasta `0007_orders` (19 tablas).
 - Almacenamiento: Supabase local, bucket `liveshopping` público, con subida verificada.
 
 **Módulos**
 - Módulo 1 (base de datos), Módulo 2 (sesiones y roles): cerrados.
-- Módulo 3 (tienda): logo, favicon y portada subidos y convertidos. Pendiente: sala del comprador con logo y portada, y carga de URLs guardadas al entrar a Configuración.
+- Módulo 3 (tienda): logo, favicon y portada subidos y convertidos; la sección Envíos ya se guarda en el servidor. Pendiente: sala del comprador con logo y portada, y carga de URLs guardadas al entrar a Configuración.
 - Módulo 4 (productos): base de datos, API, CSV y sala pública sin costo. Pendiente: colores, tallas por color, fotos y videos del catálogo (requiere migración nueva).
+- Módulo 14 (pedidos), primera parte: tablas `orders` y `order_items` (migración `0007`), el servidor crea el pedido y calcula todo el dinero, guarda la autorización de la Ley 1581 y descuenta inventario al aprobar. **Pendiente: conectar la sala del comprador y el panel, que siguen usando `localStorage`.**
 - Agentes IA, base común (migración `0006`): modelo, interruptor y límites de tokens por agente, y registro de consumo (`/agentes → Modelos y consumo`). Pendiente: que Revisar informes use un modelo (analista), y los agentes de optimización, editor y seguimiento.
 - Módulo 17 (analítica), primera parte: los eventos de la sala se guardan en el servidor (`POST /api/public/events`, tabla `analytics_events`, migración `0005`). Pendiente: `GET /api/analytics/*` y que el Inicio lea del servidor.
 
 **Pruebas**
-- `pnpm test`: 202 pasando.
+- `pnpm test`: 328 pasando.
 - `pnpm run build`: correcto.
 
 **Secretos (no están en el repositorio)**
