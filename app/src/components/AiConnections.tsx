@@ -37,13 +37,15 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<{ 
  * Conexiones a proveedores de IA. La clave se pega aquí, viaja cifrada al servidor y nunca vuelve a mostrarse:
  * después solo aparecen los últimos 4 caracteres.
  */
-export function AiConnections() {
+export function AiConnections({ onChanged }: { onChanged?: () => void } = {}) {
   const [data, setData] = useState<ListResponse | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<Record<string, { ok: boolean; text: string }>>({});
   const [keys, setKeys] = useState<Record<string, string>>({});
   const [models, setModels] = useState<Record<string, string>>({});
+  /** Sube cuando hay que abrir la lista de modelos de un proveedor (por ejemplo, justo después de guardar su clave). */
+  const [openKey, setOpenKey] = useState<Record<string, number>>({});
 
   const load = useCallback(async () => {
     const r = await call<ListResponse>("GET", "/api/ai/providers");
@@ -68,7 +70,26 @@ export function AiConnections() {
     if (!r.ok) return say(p.id, false, r.message);
     setKeys((k) => ({ ...k, [p.id]: "" }));
     setData(r.data);
-    say(p.id, true, apiKey ? "Clave guardada cifrada en el servidor." : "Modelo actualizado.");
+    onChanged?.();
+    if (apiKey) {
+      say(p.id, true, "Clave guardada cifrada en el servidor. Abajo puedes elegir el modelo predeterminado.");
+      setOpenKey((k) => ({ ...k, [p.id]: (k[p.id] ?? 0) + 1 }));
+    } else {
+      say(p.id, true, "Modelo actualizado.");
+    }
+  }
+
+  /** Elegir un modelo de la lista lo deja guardado como el predeterminado de ese proveedor, sin otro clic. */
+  async function choose(p: ProviderState, model: string) {
+    setModels((m) => ({ ...m, [p.id]: model }));
+    setBusy(p.id);
+    const r = await call<ListResponse>("PUT", `/api/ai/providers/${p.id}`, { model });
+    setBusy(null);
+    if (!r.ok) return say(p.id, false, r.message);
+    setData(r.data);
+    setModels((m) => ({ ...m, [p.id]: "" }));
+    onChanged?.();
+    say(p.id, true, `Modelo predeterminado de ${p.label}: ${model}.`);
   }
 
   async function test(p: ProviderState) {
@@ -86,6 +107,7 @@ export function AiConnections() {
     setBusy(null);
     if (!r.ok) return say(p.id, false, r.message);
     setData(r.data);
+    onChanged?.();
     say(p.id, true, `${p.label} es ahora el proveedor de los agentes.`);
   }
 
@@ -96,6 +118,7 @@ export function AiConnections() {
     setBusy(null);
     if (!r.ok) return say(p.id, false, r.message);
     setData(r.data);
+    onChanged?.();
     say(p.id, true, "Conexión quitada.");
   }
 
@@ -116,9 +139,12 @@ export function AiConnections() {
           Pega la clave de cada proveedor y guárdala. La clave se cifra en el servidor y no se vuelve a mostrar: solo ves los últimos 4 caracteres. Luego elige qué proveedor usan los agentes.
         </p>
         {!data.secretConfigured && (
-          <p role="alert" className="text-[12.5px] font-medium text-[#141414]">
-            El servidor no tiene AI_KEYS_SECRET configurado. Agrégalo a su .env (mínimo 32 caracteres) y reinicia la API para poder guardar claves.
-          </p>
+          <div role="alert" className="mt-1 p-3 rounded-[10px] border border-[#141414] bg-[#F6F6F6] flex flex-col gap-1">
+            <p className="text-[13px] font-semibold text-[#141414]">Todavía no se pueden guardar claves: falta una configuración del servidor.</p>
+            <p className="text-[12.5px] text-[#141414]">
+              Agrega la variable <code className="font-mono text-[12px]">AI_KEYS_SECRET</code> (mínimo 32 caracteres) al archivo <code className="font-mono text-[12px]">.env</code> del proyecto y reinicia la aplicación. Es la llave con la que se cifran tus claves. Mientras falte, el botón Guardar queda bloqueado y la lista de modelos no aparece.
+            </p>
+          </div>
         )}
       </div>
 
@@ -169,8 +195,15 @@ export function AiConnections() {
                 </label>
               </div>
 
+              {!p.configured && (
+                <p className="text-[12px] text-[#565656]">
+                  {data.secretConfigured
+                    ? `Guarda la clave para ver aquí todos los modelos de ${p.label} y elegir el predeterminado.`
+                    : "Guardar está bloqueado hasta que el servidor tenga AI_KEYS_SECRET (mira el aviso de arriba)."}
+                </p>
+              )}
               {p.configured && (
-                <ModelPicker providerId={p.id} value={models[p.id] || p.model || ""} onChange={(id) => setModels((m) => ({ ...m, [p.id]: id }))} disabled={working} />
+                <ModelPicker providerId={p.id} value={models[p.id] || p.model || ""} onChange={(id) => void choose(p, id)} disabled={working} autoOpenKey={openKey[p.id] ?? 0} defaultOpen />
               )}
               <div className="flex flex-wrap gap-2">
                 <button type="button" disabled={working || !data.secretConfigured} onClick={() => save(p)} className="min-h-[38px] px-3.5 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium disabled:opacity-40">
