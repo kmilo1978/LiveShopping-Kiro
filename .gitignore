@@ -4,3 +4,7 @@ app/dist/
 
 
 .env
+# Cualquier variante o copia del .env tambien queda fuera (backups, .env.local, etc.).
+# La plantilla .env.example si se sube: no lleva valores.
+.env.*
+!.env.example

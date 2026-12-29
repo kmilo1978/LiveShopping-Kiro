@@ -81,11 +81,16 @@ export function AiConnections({ onChanged }: { onChanged?: () => void } = {}) {
 
   /** Elegir un modelo de la lista lo deja guardado como el predeterminado de ese proveedor, sin otro clic. */
   async function choose(p: ProviderState, model: string) {
+    const previo = models[p.id] ?? "";
     setModels((m) => ({ ...m, [p.id]: model }));
     setBusy(p.id);
     const r = await call<ListResponse>("PUT", `/api/ai/providers/${p.id}`, { model });
     setBusy(null);
-    if (!r.ok) return say(p.id, false, r.message);
+    if (!r.ok) {
+      // No dejar el campo mostrando un modelo que el servidor no aceptó.
+      setModels((m) => ({ ...m, [p.id]: previo }));
+      return say(p.id, false, `No se pudo elegir ${model}: ${r.message}`);
+    }
     setData(r.data);
     setModels((m) => ({ ...m, [p.id]: "" }));
     onChanged?.();

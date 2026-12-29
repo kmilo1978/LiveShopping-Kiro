@@ -3,7 +3,9 @@ import { PROVIDER_IDS } from "./providers.mjs";
 
 /** Tipos de tarea que ya generan texto con un modelo (el resto usa plantillas o reglas). */
 export const MODEL_KINDS = Object.freeze(["policies", "sales"]);
-export const MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9._\/:\-]{0,99}$/;
+// Nombres de modelo válidos. El primer carácter admite `~` porque OpenRouter lo usa en sus alias
+// «latest» (por ejemplo `~openai/gpt-astra-latest`), que antes se rechazaban al guardar.
+export const MODEL_RE = /^[A-Za-z0-9~][A-Za-z0-9._\/:\-]{0,99}$/;
 export const MAX_TOKEN_LIMIT = 1_000_000_000;
 
 /**

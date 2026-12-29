@@ -13,7 +13,7 @@ import { createOwner } from "../auth/create-owner.mjs";
 import { hashPassword } from "../auth/passwords.mjs";
 import { createAiApi } from "./index.mjs";
 import { readUsage } from "./providers.mjs";
-import { AGENTS, AGENT_BY_KIND, AGENT_IDS, agentSchema, isConfigurable, mergeAgentConfig } from "./agents.mjs";
+import { AGENTS, AGENT_BY_KIND, AGENT_IDS, MODEL_RE, agentSchema, isConfigurable, mergeAgentConfig } from "./agents.mjs";
 
 assert.ok(config.databaseUrl, "Falta DATABASE_URL en .env (copia .env.example a .env y ejecuta pnpm db:up).");
 const SECRET = randomBytes(24).toString("hex");
@@ -128,6 +128,18 @@ describe("catálogo y reglas de configuración (sin base de datos)", () => {
       assert.ok(AGENTS[id].pendingReason.length > 10, `${id} debe explicar por qué`);
     }
   });
+  test("acepta los nombres de modelo reales de los proveedores, incluidos los alias ~latest de OpenRouter", () => {
+    const validos = [
+      "~openai/gpt-astra-latest", "~deepseek/deepseek-flash-latest:tee", "~google/gemini-helium-latest",
+      "openai/gpt-4o-mini", "meta-llama/llama-3.3-70b-instruct:free", "moonshotai/kimi-k3.2-flash",
+      "claude-3-5-haiku-latest", "gemini-1.5-flash", "gpt-4o", "o3-mini", "meta/llama-3.1-70b-instruct",
+    ];
+    for (const m of validos) assert.equal(MODEL_RE.test(m), true, `deberia aceptar ${m}`);
+  });
+  test("sigue rechazando nombres con caracteres peligrosos o vacíos", () => {
+    const invalidos = ["", " ", "mal modelo", "modelo;DROP TABLE", "modelo?a=1", "../otro", "<script>", "modelo\nsalto", "a".repeat(101)];
+    for (const m of invalidos) assert.equal(MODEL_RE.test(m), false, `no deberia aceptar ${JSON.stringify(m)}`);
+  });
   test("el esquema rechaza campos desconocidos, límites no válidos y proveedores falsos", () => {
     assert.equal(agentSchema.safeParse({ enabled: false, provider: "openai", model: "gpt-x", dailyTokenLimit: 1000, monthlyTokenLimit: null }).success, true);
     for (const bad of [{ otro: 1 }, { dailyTokenLimit: 0 }, { dailyTokenLimit: -5 }, { dailyTokenLimit: 1.5 }, { dailyTokenLimit: "mil" }, { dailyTokenLimit: 2_000_000_000 }, { provider: "inventado" }, { model: "mal modelo!" }, { enabled: "si" }]) {
@@ -221,6 +233,11 @@ describe("PUT /api/ai/agents/:id", () => {
     const cleared = (await saveAgent("vendedor", { provider: null, dailyTokenLimit: null, monthlyTokenLimit: null })).json.agents.find((a) => a.id === "vendedor");
     assert.deepEqual([cleared.provider, cleared.model, cleared.dailyTokenLimit, cleared.monthlyTokenLimit], [null, null, null, null]);
     assert.equal(cleared.effective.source, "activo");
+  });
+  test("se puede guardar un alias ~latest de OpenRouter como modelo del agente", async () => {
+    const r = await saveAgent("vendedor", { provider: "openrouter", model: "~openai/gpt-astra-latest" });
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    assert.equal(r.json.agents.find((a) => a.id === "vendedor").model, "~openai/gpt-astra-latest");
   });
   test("deja constancia en la auditoría", async () => {
     await saveAgent("productor", { dailyTokenLimit: 1234 });
