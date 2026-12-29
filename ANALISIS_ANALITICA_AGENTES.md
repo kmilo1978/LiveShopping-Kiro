@@ -116,27 +116,47 @@ Extiende el Módulo 17 del plan maestro (`analytics_events`, `POST /api/public/e
 - Ningún agente devuelve un precio o descuento que no venga de la base de datos (prueba automática).
 - Un usuario `operator` no puede cambiar modelos ni límites.
 
-## 3. Backlog a evaluar
+## 3. Backlog evaluado una por una (2026-12-29)
 
-Estimaciones de complejidad: criterio de revisión, no medición.
+Evaluación pedida por el dueño: "dime realmente qué sí vale la pena, qué mejora el sistema y qué eliminarías".
 
-| Idea | Complejidad | Depende de | Recomendación |
-|---|---|---|---|
-| Códigos QR con atribución | Baja | Eventos en servidor (ya hay QR y UTM) | Pronto |
-| PWA | Baja | Nada. Cuidar que el caché no guarde respuestas del API | Pronto |
-| Listas de espera | Baja | Inventario y consentimiento | Pronto |
-| Ofertas flash | Media | Precios validados en servidor (Módulos 11 y 12) | Después de la Fase 1 |
-| Plantillas por industria | Baja-media | Demo guiada (Módulo G) | Fase 5 |
-| Encuestas y votaciones en vivo | Media | Tiempo real persistente | Fase 4 |
-| Pruebas A/B | Media-alta | Analítica y suficiente tráfico | Fase 4 |
-| Páginas de aterrizaje con video | Media | Módulo D (videos comprables) | Fase 3 |
-| Fidelización | Media | Identidad del comprador con consentimiento | Fase 5 |
-| Referidos y afiliados | Media-alta | Atribución, comisiones y antifraude | Fase 5 |
-| Marca blanca | Media-alta | Dominios propios | Fase 5 |
-| Cuenta de agencia con varias tiendas | Alta | `stores` y `store_members` ya existen; faltan interfaz y permisos | Fase 5 |
-| Compras grupales | Alta | Retención de pagos | Posponer |
-| Subastas | Alta | Pagos y aspectos legales | Posponer |
-| Recomendación de tallas | Media | Medidas de las prendas | Choca con la decisión del dueño de no guardar medidas de la prenda. Requiere reabrirla |
+Complejidad: **S** = horas, **M** = 1 a 3 días, **L** = 1 a 2 semanas, **XL** = más de 2 semanas. Es criterio de revisión, no medición.
+
+| Idea | Impacto real | Depende de | Complejidad | Costo adicional | Riesgo | Recomendación |
+|---|---|---|---|---|---|---|
+| Códigos QR con atribución | Medio: dice de dónde llega la gente | Eventos en servidor (ya listos) y QR y UTM (ya existen) | S | Ninguno | Bajo | **Hacer.** Pendiente anotado (P2) |
+| PWA (instalar como app) | Bajo hoy: no hay tráfico que lo pida | Nada | S | Ninguno | Medio: el caché puede servir respuestas viejas del API | **Esperar.** Primero que haya compradores reales |
+| Listas de espera | Bajo: no hay inventario real que se agote | Inventario y consentimiento | M | Ninguno | Bajo | **Esperar** |
+| Ofertas flash con vigencia | Alto: es la mecánica del live shopping | Precios validados en servidor (Módulos 11 y 12) | M | Ninguno | Alto si el precio se calcula en el navegador | **Hacer después de pedidos.** Pendiente anotado (P3) |
+| Plantillas por industria | Bajo: optimiza algo que todavía no funciona | Demo guiada (Módulo G) | M | Ninguno | Bajo | **Esperar** |
+| Encuestas y votaciones en vivo | Medio: sube la interacción | Tiempo real persistente (hoy la transmisión vive en memoria) | M | Ninguno | Medio | **Esperar** |
+| Pruebas A/B | Nulo hoy: sin tráfico no hay resultado válido | Analítica real y volumen de visitas | L | Ninguno | Alto: decidir con muestras pequeñas lleva a conclusiones falsas | **Eliminar del backlog cercano** |
+| Páginas de aterrizaje con video | Medio | Módulo D (videos comprables) | L | Ninguno | Medio | **Esperar** |
+| Fidelización (puntos) | Bajo: premia compras que todavía no se registran | Identidad del comprador con consentimiento | L | Ninguno | Medio: datos personales, Ley 1581 | **Esperar** |
+| Referidos y afiliados | Medio a futuro | Atribución, comisiones y antifraude | L | Ninguno | Alto: dinero a terceros sin control de fraude | **Esperar** |
+| Marca blanca | Bajo: es venta a otros, no al comprador | Dominios propios | L | Certificados y DNS | Medio | **Esperar** |
+| Cuenta de agencia con varias tiendas | Bajo hoy: una sola tienda | `stores` y `store_members` ya existen; faltan interfaz y permisos | L | Ninguno | Medio: fugas de datos entre tiendas | **Esperar** |
+| Compras grupales | Bajo | Retención de pagos | XL | Comisiones y retenciones | Alto | **Eliminar** |
+| Subastas | Bajo | Pagos y aspectos legales | XL | Asesoría legal | Alto: regulación de subastas en Colombia | **Eliminar** |
+| Recomendación de tallas | Medio: reduce devoluciones | Medidas de las prendas | M | Ninguno | Medio | **Bloqueada.** Choca con la decisión vigente de no guardar medidas. Sin decisión nueva, no se desarrolla |
+
+**Resumen:** de 15 ideas, 1 se hace pronto (QR), 1 después de pedidos (ofertas flash), 3 se eliminan (pruebas A/B, compras grupales, subastas), 1 está bloqueada (tallas) y 9 esperan a que exista el sistema del que dependen.
+
+### 3.1 Hallazgos de la auditoría del código (2026-12-29)
+
+Medidos sobre `main` = `ddf8655`, no estimados.
+
+1. **Crítico — el vendedor nunca ve los pedidos reales.** El comprador escribe su pedido en el `localStorage` de **su propio** navegador (`app/src/pages/BuyerRoomPage.tsx:798`) y el panel lo lee del `localStorage` del navegador **del vendedor** (`app/src/pages/AdminSimplePages.tsx`). Son dos navegadores distintos: el pedido no llega. Checkout, pedidos y pagos no tienen **ningún** endpoint, **ninguna** prueba y **ninguna** tabla.
+2. **20 claves `mi_tienda_*` con datos de negocio viven en el navegador.** Si el dueño borra el historial, pierde los datos. Si cambia de computador, no los ve.
+3. **Desbalance de esfuerzo.** Agentes IA: 10 de 26 endpoints (38%) y 118 de 287 pruebas (42%). Transmisiones, carrito, checkout, pedidos y pagos juntos: 0 endpoints, 0 pruebas, 0 tablas.
+4. **La transmisión es una variable en memoria** en `app/server/index.mjs`, con una sola emisión escrita a mano. Al reiniciar el servidor se pierde.
+5. **Avance real del plan:** de 20 módulos, 3 cerrados y 1 parcial. Las funciones nuevas de las últimas sesiones no estaban en el plan maestro.
+
+**Conclusión de la auditoría:** las funciones de IA están bien hechas y probadas; el problema no es su calidad sino dónde se invirtió el esfuerzo. La recomendación es **congelar Agentes IA sin borrar nada** y pasar el esfuerzo a pedidos en base de datos, que es lo único que bloquea que la tienda venda de verdad.
+
+### 3.2 Dos archivos demasiado grandes
+
+`AdminSimplePages.tsx` tiene 2.844 líneas y `BuyerRoomPage.tsx` 2.575. Cualquier cambio en pedidos tocará los dos. Conviene partirlos **durante** el trabajo de pedidos, no en una tarea aparte de "limpieza" que no agrega función.
 
 ## 4. Decisiones del dueño (2026-12-28)
 1. **Aprobada:** la analítica mantiene siempre los datos demo separados de los reales.
@@ -144,4 +164,18 @@ Estimaciones de complejidad: criterio de revisión, no medición.
 3. **Reabierta:** la decisión "sin peso ni medidas de la prenda" se reabre solo para evaluar la recomendación de tallas. No hay una nueva decisión todavía. Hasta definirla, el catálogo sigue sin medidas de la prenda y la recomendación de tallas no se desarrolla.
 4. **Aprobado:** el orden de las secciones 1.4 y 2.4. Cada paso se implementa en su propia rama y Pull Request, y solo después de la Fase 1 cuando dependa de ella.
 
-**Primera tarea derivada:** persistir los eventos en el servidor y corregir `product_click` para que incluya el producto (sección 1.4, paso 1).
+**Primera tarea derivada:** persistir los eventos en el servidor y corregir `product_click` para que incluya el producto (sección 1.4, paso 1). **Hecho** en el Pull Request #10.
+
+### 4.1 Decisiones del dueño (2026-12-29)
+5. **Aprobado:** tres tareas quedan como **pendientes anotados**, no se implementan ahora:
+   - **P1 — Resolver la tienda por la URL** (hoy la sala pública depende del `slug` fijo). "Esto lo hacemos luego, guárdalo en pendientes".
+   - **P2 — Códigos QR con atribución.** "Lo dejo en pendiente para implementar".
+   - **P3 — Fechas de vigencia en las ofertas.** Va después de que los pedidos estén en base de datos.
+6. **Aprobado:** `RESUMEN_PARA_AGENTE.md` se actualiza al cerrar **cada** sesión, con el estado, los pendientes y el registro de la sesión. Regla añadida a `AGENTS.md`, sección 4.
+7. **Aprobado solo para esta vez:** el agente escribió `AI_KEYS_SECRET` en el `.env` local por pedido explícito del dueño ("soluciona ya"), pese a la regla de la sección 5 de `AGENTS.md`. **La regla sigue vigente**: queda pendiente que el dueño decida si la cambia de forma permanente.
+
+### 4.2 Decisiones pendientes de respuesta del dueño
+1. ¿Se empieza por los pedidos en base de datos (hallazgo crítico) antes que cualquier función nueva?
+2. ¿Se congelan los Agentes IA hasta que la tienda pueda vender, sin borrar el código?
+3. ¿Se eliminan del backlog las pruebas A/B, las compras grupales y las subastas?
+4. ¿Se cambia de forma permanente la regla de `AGENTS.md` sobre escribir secretos en `.env`?

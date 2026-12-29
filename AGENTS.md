@@ -4,10 +4,12 @@
 
 ## 1. Protocolo obligatorio al iniciar cada sesión
 1. Leer en este orden:
+   - `RESUMEN_PARA_AGENTE.md` (**documento de traspaso: dónde quedó todo y qué sigue**)
    - `AGENTS.md`
    - `ESTADO_ACTUAL.md`
    - `PLAN_MAESTRO_BACKEND.md`
-   - `PROXIMA_SESION.md`
+   - `ANALISIS_ANALITICA_AGENTES.md` (decisiones aprobadas y pendientes anotados)
+   - `PROXIMA_SESION.md` (historial; la parte vigente está en el traspaso)
 2. Verificar el estado del repositorio con `git status` y `git log --oneline -n 10`.
 3. Identificar el último módulo completado y continuar exactamente desde la siguiente tarea pendiente.
 4. No repetir trabajo ya terminado ni revertir decisiones aprobadas.
@@ -31,10 +33,11 @@
 - **PostgreSQL local (Docker, solo `127.0.0.1`):** puerto `5433`. El `5432` lo ocupa el PostgreSQL 16 instalado en Windows; no usarlo ni modificarlo.
 
 ## 4. Calidad, commits y documentación
-- Ejecutar `pnpm run build` dentro de `app/` antes de confirmar cambios.
-- Registrar cada cambio con un commit descriptivo en la rama `main` de `https://github.com/kmilo1978/LiveShopping-Kiro` y hacer `git push`.
+- Ejecutar `pnpm test` y `pnpm run build` dentro de `app/` antes de confirmar cambios.
+- **Nunca hacer commit ni push directo a `main`.** Cada cambio va en su propia rama (`feat/...`, `fix/...`, `docs/...`), se sube con `git push -u origin <rama>` y se integra con un Pull Request que aprueba el dueño.
 - **Nunca** hacer commit ni push al repositorio original `https://github.com/kmilo1978/liveshopping` (queda solo como referencia). Antes de cada `git push`, verificar con `git remote -v` que `origin` apunta a `LiveShopping-Kiro`.
 - Actualizar `ESTADO_ACTUAL.md`, `CHECKLIST_FUNCIONAL.md` y `CHANGELOG.md` después de completar cada módulo.
+- **Al cerrar cada sesión, actualizar `RESUMEN_PARA_AGENTE.md`**: estado real del sistema, pendientes anotados y registro de la sesión. Es el documento que lee el siguiente agente para no releer la conversación.
 - Comunicarse con el usuario en **español claro, sencillo y sin jerga técnica innecesaria**.
 
 ## 5. Agentes IA y conexiones a proveedores (2026-12-24)
