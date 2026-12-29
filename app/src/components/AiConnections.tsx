@@ -139,9 +139,12 @@ export function AiConnections({ onChanged }: { onChanged?: () => void } = {}) {
           Pega la clave de cada proveedor y guárdala. La clave se cifra en el servidor y no se vuelve a mostrar: solo ves los últimos 4 caracteres. Luego elige qué proveedor usan los agentes.
         </p>
         {!data.secretConfigured && (
-          <p role="alert" className="text-[12.5px] font-medium text-[#141414]">
-            El servidor no tiene AI_KEYS_SECRET configurado. Agrégalo a su .env (mínimo 32 caracteres) y reinicia la API para poder guardar claves.
-          </p>
+          <div role="alert" className="mt-1 p-3 rounded-[10px] border border-[#141414] bg-[#F6F6F6] flex flex-col gap-1">
+            <p className="text-[13px] font-semibold text-[#141414]">Todavía no se pueden guardar claves: falta una configuración del servidor.</p>
+            <p className="text-[12.5px] text-[#141414]">
+              Agrega la variable <code className="font-mono text-[12px]">AI_KEYS_SECRET</code> (mínimo 32 caracteres) al archivo <code className="font-mono text-[12px]">.env</code> del proyecto y reinicia la aplicación. Es la llave con la que se cifran tus claves. Mientras falte, el botón Guardar queda bloqueado y la lista de modelos no aparece.
+            </p>
+          </div>
         )}
       </div>
 
@@ -193,10 +196,14 @@ export function AiConnections({ onChanged }: { onChanged?: () => void } = {}) {
               </div>
 
               {!p.configured && (
-                <p className="text-[12px] text-[#565656]">Guarda la clave para ver aquí todos los modelos de {p.label} y elegir el predeterminado.</p>
+                <p className="text-[12px] text-[#565656]">
+                  {data.secretConfigured
+                    ? `Guarda la clave para ver aquí todos los modelos de ${p.label} y elegir el predeterminado.`
+                    : "Guardar está bloqueado hasta que el servidor tenga AI_KEYS_SECRET (mira el aviso de arriba)."}
+                </p>
               )}
               {p.configured && (
-                <ModelPicker providerId={p.id} value={models[p.id] || p.model || ""} onChange={(id) => void choose(p, id)} disabled={working} autoOpenKey={openKey[p.id] ?? 0} />
+                <ModelPicker providerId={p.id} value={models[p.id] || p.model || ""} onChange={(id) => void choose(p, id)} disabled={working} autoOpenKey={openKey[p.id] ?? 0} defaultOpen />
               )}
               <div className="flex flex-wrap gap-2">
                 <button type="button" disabled={working || !data.secretConfigured} onClick={() => save(p)} className="min-h-[38px] px-3.5 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium disabled:opacity-40">

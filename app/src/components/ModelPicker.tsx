@@ -78,6 +78,7 @@ export function ModelPicker({
   onChange,
   disabled = false,
   autoOpenKey = 0,
+  defaultOpen = false,
 }: {
   providerId: string;
   value: string;
@@ -85,8 +86,10 @@ export function ModelPicker({
   disabled?: boolean;
   /** Cada vez que sube este número (y es mayor que 0) la lista se abre sola. Sirve para abrirla justo después de guardar la clave. */
   autoOpenKey?: number;
+  /** Si es true, la lista arranca abierta (por ejemplo en proveedores que ya tienen clave guardada). */
+  defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [data, setData] = useState<ModelsResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -111,7 +114,8 @@ export function ModelPicker({
     setData(null);
     setError("");
     setQuery("");
-    setOpen(false);
+    setOpen(defaultOpen);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [providerId]);
   // Va después del efecto que reinicia al cambiar de proveedor, para que el aviso de abrir no se pierda al montar.
   useEffect(() => {
