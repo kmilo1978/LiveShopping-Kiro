@@ -1,4 +1,11 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
+## 2026-12-29 — Agentes IA: ya se pueden elegir los modelos «latest» de OpenRouter
+- **Problema reportado:** la lista de modelos aparecía pero no dejaba seleccionar.
+- **Causa:** el servidor validaba el nombre del modelo con una expresión que exigía empezar por letra o número. **29 de los 491 modelos de OpenRouter empiezan por `~`** (sus alias «latest», como `~openai/gpt-astra-latest` o `~google/gemini-helium-latest`) y quedaban rechazados al guardar. Como la lista se ordena por «Más nuevos», esos alias salen arriba, así que era muy fácil topar con uno.
+- **Arreglo:** `MODEL_RE` (`server/ai/agents.mjs`, usada en tres sitios) admite `~` como primer carácter. Sigue rechazando espacios, saltos de línea, `;`, `?`, `../`, `<script>` y nombres de más de 100 caracteres. La base de datos nunca restringió caracteres, solo que no esté vacío.
+- **Arreglo relacionado:** si el servidor rechazaba el modelo, el campo Modelo se quedaba mostrándolo como si se hubiera guardado. Ahora vuelve al valor anterior y el aviso dice qué modelo falló y por qué.
+- **Pruebas:** 287 pasando (3 nuevas: nombres reales de los seis proveedores incluidos los alias `~latest`, rechazo de nombres peligrosos, y guardar un alias `~latest` para un agente).
+- **Verificación en navegador real:** 6 comprobaciones, eligiendo a propósito un alias `~latest` (`~google/gemini-helium-latest`) y un modelo normal, y confirmando que el servidor guarda ambos y que la consola no muestra errores.
 ## 2026-12-29 — `.gitignore`: ninguna copia del `.env` puede subirse
 - **Qué:** `.gitignore` solo cubría el archivo `.env` exacto. Una copia como `.env.backup-...` o un `.env.local` quedaban visibles para Git, con todos los secretos dentro. Ahora se ignora cualquier `.env.*`, con una excepción para `.env.example`, que sí se sube porque no lleva valores.
 - **Por qué:** al configurar `AI_KEYS_SECRET` se creó una copia de seguridad del `.env` y Git la vio de inmediato. La copia se borró en el momento (el `.env` quedó verificado: 47 variables, ninguna perdida) y se blindó la regla para que no vuelva a pasar.
