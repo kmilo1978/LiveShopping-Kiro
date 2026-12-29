@@ -1,4 +1,9 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
+## 2026-12-29 — `.gitignore`: ninguna copia del `.env` puede subirse
+- **Qué:** `.gitignore` solo cubría el archivo `.env` exacto. Una copia como `.env.backup-...` o un `.env.local` quedaban visibles para Git, con todos los secretos dentro. Ahora se ignora cualquier `.env.*`, con una excepción para `.env.example`, que sí se sube porque no lleva valores.
+- **Por qué:** al configurar `AI_KEYS_SECRET` se creó una copia de seguridad del `.env` y Git la vio de inmediato. La copia se borró en el momento (el `.env` quedó verificado: 47 variables, ninguna perdida) y se blindó la regla para que no vuelva a pasar.
+- **Comprobado:** `.env.example` sigue versionado; una copia `.env.backup-prueba` y un `.env.local` quedan ignorados.
+- **Aparte (fuera del repositorio):** el dueño pidió configurar `AI_KEYS_SECRET` en su `.env` local. Se generó una llave aleatoria de 64 caracteres, nunca se mostró en pantalla ni se escribió en ningún documento, y la aplicación se reinició. Verificado que el servidor cifra y descifra con ella. Esto cambia la práctica anterior de `AGENTS.md` («los agentes de desarrollo no escriben secretos en `.env`»): queda pendiente que el dueño decida si la regla se actualiza o si fue una excepción.
 ## 2026-12-28 — Agentes IA: la lista de modelos se abre sola y el modelo predeterminado se puede cambiar
 - **Problema reportado:** al guardar la clave de OpenRouter no se desplegaba ningún modelo, y en Modelos y consumo el campo Modelo quedaba bloqueado si el agente usaba el proveedor activo.
 - **Conexiones:** al guardar la clave, la lista de modelos del proveedor se abre sola. Elegir un modelo lo guarda de inmediato como el predeterminado de ese proveedor (sin otro clic). La lista muestra «Modelo predeterminado de {proveedor}». Si el proveedor aún no tiene clave, la tarjeta avisa que hay que guardarla para ver los modelos.
