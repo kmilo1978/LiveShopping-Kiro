@@ -1,4 +1,11 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
+## 2026-12-29 — Traspaso de sesión y backlog evaluado (solo documentación)
+- **Qué:** se reorganizó la documentación para que el siguiente agente no tenga que releer la conversación. No cambia nada del código ni de la base de datos.
+- **`RESUMEN_PARA_AGENTE.md`:** reescrito como documento de traspaso único. Estado real (`main` = `ddf8655`, 287 pruebas, migración `0006`, 17 tablas), hallazgos de la auditoría, pendientes anotados y registro de la sesión.
+- **`AGENTS.md`:** el traspaso pasa a ser la **primera** lectura obligatoria. Regla nueva: al cerrar cada sesión hay que actualizarlo. La sección 4 ya no dice «commit en la rama `main`»: ahora deja por escrito que cada cambio va en su rama y se integra con Pull Request.
+- **`PROXIMA_SESION.md`:** la sección «Retomar aquí» mencionaba una rama (`feat/modulo-3-medios`) que ya se integró hace sesiones. Se reemplazó por un aviso que apunta al traspaso; el resto queda como historial de los módulos 1 a 4.
+- **`ANALISIS_ANALITICA_AGENTES.md`:** las 15 ideas del backlog se evaluaron una por una (impacto, dependencias, complejidad, costo, riesgo y recomendación). Resultado: 1 se hace pronto (QR con atribución), 1 después de pedidos (ofertas flash), **3 se eliminan** (pruebas A/B, compras grupales, subastas), 1 queda bloqueada (recomendación de tallas) y 9 esperan. Se agregaron los 5 hallazgos medidos de la auditoría y las 3 tareas que el dueño dejó como pendientes anotados.
+- **Hallazgo crítico que queda registrado:** el comprador escribe su pedido en el `localStorage` de **su** navegador y el panel lo lee del navegador **del vendedor**. El vendedor nunca ve los pedidos reales. Checkout, pedidos y pagos no tienen ningún endpoint, ninguna prueba ni ninguna tabla.
 ## 2026-12-29 — Agentes IA: ya se pueden elegir los modelos «latest» de OpenRouter
 - **Problema reportado:** la lista de modelos aparecía pero no dejaba seleccionar.
 - **Causa:** el servidor validaba el nombre del modelo con una expresión que exigía empezar por letra o número. **29 de los 491 modelos de OpenRouter empiezan por `~`** (sus alias «latest», como `~openai/gpt-astra-latest` o `~google/gemini-helium-latest`) y quedaban rechazados al guardar. Como la lista se ordena por «Más nuevos», esos alias salen arriba, así que era muy fácil topar con uno.
