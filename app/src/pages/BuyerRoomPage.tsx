@@ -25,6 +25,28 @@ import { COLOMBIA_DEPARTMENTS } from "../data/colombia";
 const CONSENT_TEXT = "Autorizo a tratar mis datos para gestionar y entregar mi pedido, para contactarme por WhatsApp para confirmarlo y para medir sus anuncios con Meta, TikTok y Google (datos cifrados), según su política de tratamiento de datos (Ley 1581 de 2012).";
 const CONSENT_VERSION = "2026-12-24";
 
+/**
+ * Línea del carrito agregada desde la lista (botón + o pack). `picks` es la talla que eligió el
+ * comprador para cada producto. Las líneas guardadas antes de elegir talla no la traen.
+ */
+interface ExtraLine {
+  key: string;
+  /** Producto o pack al que pertenece la línea (la clave del banner). */
+  slideKey?: string;
+  name: string;
+  image: string;
+  priceCOP: number;
+  qty: number;
+  picks?: Array<{ productId: string; size: string }>;
+}
+/** Fila del selector de talla: un producto con sus tallas disponibles. */
+interface PickRow {
+  productId: string;
+  name: string;
+  sizes: string[];
+  chosen: string | null;
+}
+
 interface Comment {
   id: number;
   initials: string;
@@ -469,7 +491,7 @@ export function BuyerRoomPage() {
     } catch { /* ignore */ }
     return openCartParam;
   });
-  const [extraCartItems, setExtraCartItems] = useState<Array<{ key: string; name: string; image: string; priceCOP: number; qty: number }>>(() => {
+  const [extraCartItems, setExtraCartItems] = useState<ExtraLine[]>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem("mi_tienda_extra_cart_v1") || "[]");
       return Array.isArray(saved) ? saved : [];
@@ -480,6 +502,8 @@ export function BuyerRoomPage() {
   useEffect(() => {
     try { localStorage.setItem("mi_tienda_extra_cart_v1", JSON.stringify(extraCartItems)); } catch { /* ignore */ }
   }, [extraCartItems]);
+  // Selector de talla abierto desde el botón + o desde un pack. Null cuando está cerrado.
+  const [sizePick, setSizePick] = useState<{ slide: CarouselSlide; rows: PickRow[] } | null>(null);
   const extrasQty = extraCartItems.reduce((sum, it) => sum + it.qty, 0);
   // Cantidad total del carrito: se calcula siempre desde lo que realmente hay, nunca se guarda aparte.
   const cartCount = (includeMain ? qty + (addedCap ? 1 : 0) : 0) + extrasQty;
@@ -589,6 +613,12 @@ export function BuyerRoomPage() {
       if (addedCap) push(capItem.id, defaultSizeFor(capItem), 1);
     }
     for (const it of extraCartItems) {
+      // Línea con talla elegida por el comprador: se manda esa talla, sin cambiarla.
+      if (it.picks && it.picks.length > 0) {
+        for (const pk of it.picks) push(pk.productId, pk.size, it.qty);
+        continue;
+      }
+      // Línea guardada antes de elegir talla: se mantiene la primera talla con unidades (comportamiento anterior).
       if (it.key.startsWith("pack-")) {
         const rule = offerRules.find((r) => r.id === it.key.slice("pack-".length));
         const pack = rule ? resolvePack(rule, products) : null;
@@ -608,17 +638,69 @@ export function BuyerRoomPage() {
     return true;
   }
 
-  /** Agrega un producto o un pack al pedido sin pasar por talla y color (botón + y botones del pack). */
-  function addSlideToCart(slide: CarouselSlide) {
+  /** Filas del selector de talla: una por producto (un pack tiene una por cada prenda). */
+  function pickRowsFor(slide: CarouselSlide): PickRow[] {
+    let ids: string[] = [slide.productId];
+    if (slide.isPack) {
+      const rule = offerRules.find((r) => `pack-${r.id}` === slide.key);
+      const pack = rule ? resolvePack(rule, products) : null;
+      ids = pack ? pack.products.map((p) => p.id) : [];
+    }
+    return ids.flatMap((id) => {
+      const p = products.find((x) => x.id === id);
+      if (!p) return [];
+      // Solo se ofrecen tallas con unidades. Un producto sin control de inventario ofrece todas.
+      const sizes = (p.variants ?? []).filter((v) => v.stock > 0 || p.trackInventory === false).map((v) => v.size);
+      return [{ productId: p.id, name: p.name, sizes, chosen: sizes.length === 1 ? sizes[0] : null }];
+    });
+  }
+
+  /** Agrega una línea con la talla elegida. Si ya existe la misma combinación, suma una unidad. */
+  function addLine(slide: CarouselSlide, picks: Array<{ productId: string; size: string }>) {
+    const label = picks.map((p) => p.size).join(" / ");
+    const key = slide.isPack ? `${slide.key}|${picks.map((p) => `${p.productId}:${p.size}`).join(",")}` : `${slide.productId}|${picks[0].size}`;
     const image = slide.packImages?.[0] ?? slide.image;
     setExtraCartItems((prev) => {
-      const existing = prev.find((it) => it.key === slide.key);
-      if (existing) return prev.map((it) => (it.key === slide.key ? { ...it, qty: it.qty + 1 } : it));
-      return [...prev, { key: slide.key, name: slide.name, image, priceCOP: slide.priceCOP, qty: 1 }];
+      const existing = prev.find((it) => it.key === key);
+      if (existing) return prev.map((it) => (it.key === key ? { ...it, qty: it.qty + 1 } : it));
+      const name = slide.isPack ? slide.name : `${slide.name} · ${label}`;
+      return [...prev, { key, slideKey: slide.key, name, image, priceCOP: slide.priceCOP, qty: 1, picks }];
     });
     cartTouched.current = true;
     track("add_to_cart");
-    showToast(`+1 ${slide.name} · Carrito: ${cartCount + 1}`);
+    showToast(`+1 ${slide.isPack ? slide.name : `${slide.name} · ${label}`} · Carrito: ${cartCount + 1}`);
+  }
+
+  /**
+   * Agrega un producto o un pack. Si alguna prenda tiene más de una talla disponible, abre el selector
+   * para que el comprador la elija (evita devoluciones). Devuelve true si ya quedó agregado.
+   */
+  function addSlideToCart(slide: CarouselSlide): boolean {
+    const rows = pickRowsFor(slide);
+    if (rows.length === 0) {
+      showToast("Este producto no está disponible ahora mismo");
+      return false;
+    }
+    const agotado = rows.find((r) => r.sizes.length === 0);
+    if (agotado) {
+      showToast(`Sin unidades disponibles de ${agotado.name}`);
+      return false;
+    }
+    if (rows.every((r) => r.chosen !== null)) {
+      addLine(slide, rows.map((r) => ({ productId: r.productId, size: r.chosen as string })));
+      return true;
+    }
+    setSizePick({ slide, rows });
+    return false;
+  }
+
+  /** Confirma las tallas del selector y agrega la línea. */
+  function confirmSizePick() {
+    if (!sizePick) return;
+    const picks = sizePick.rows.map((r) => ({ productId: r.productId, size: r.chosen ?? "" }));
+    if (picks.some((p) => !p.size)) return;
+    addLine(sizePick.slide, picks);
+    setSizePick(null);
   }
 
   /**
@@ -626,7 +708,7 @@ export function BuyerRoomPage() {
    * con talla y color, y la gorra del order bump cuando es el mismo producto.
    */
   function cartQtyFor(slide: CarouselSlide): number {
-    let n = extraCartItems.find((it) => it.key === slide.key)?.qty ?? 0;
+    let n = extraCartItems.filter((it) => (it.slideKey ?? it.key) === slide.key).reduce((sum, it) => sum + it.qty, 0);
     if (!slide.isPack && includeMain && mainItem.id === slide.productId) n += qty;
     if (!slide.isPack && includeMain && addedCap && capItem.id === slide.productId) n += 1;
     return n;
@@ -640,8 +722,11 @@ export function BuyerRoomPage() {
     const actual = cartQtyFor(slide);
     if (actual === 0) return;
     cartTouched.current = true;
-    if (extraCartItems.some((it) => it.key === slide.key)) {
-      setExtraCartItems((prev) => prev.flatMap((it) => (it.key !== slide.key ? [it] : it.qty > 1 ? [{ ...it, qty: it.qty - 1 }] : [])));
+    const lineas = extraCartItems.filter((it) => (it.slideKey ?? it.key) === slide.key);
+    if (lineas.length > 0) {
+      // Quita una unidad de la última línea agregada de este producto (la de la talla más reciente).
+      const ultima = lineas[lineas.length - 1];
+      setExtraCartItems((prev) => prev.flatMap((it) => (it.key !== ultima.key ? [it] : it.qty > 1 ? [{ ...it, qty: it.qty - 1 }] : [])));
     } else if (!slide.isPack && includeMain && mainItem.id === slide.productId) {
       if (qty > 1) setQty(qty - 1);
       else {
@@ -717,7 +802,7 @@ export function BuyerRoomPage() {
   const selectedMethodNote = methodOptions.find((o) => o.id === effectiveMethod)?.note;
   const isDigital = (type?: string) => type === "Digital" || type === "Curso";
   const hasDigital =
-    (includeMain && isDigital(mainItem.productType)) || extraCartItems.some((it) => isDigital(products.find((p) => p.id === it.key)?.productType));
+    (includeMain && isDigital(mainItem.productType)) || extraCartItems.some((it) => isDigital(products.find((p) => p.id === (it.picks?.[0]?.productId ?? it.key))?.productType));
 
   const orderSummary = (
     <div className="rounded-[12px] border border-[#E3E3E3] bg-[#F6F6F6] p-3 flex flex-col gap-2">
@@ -1474,8 +1559,7 @@ export function BuyerRoomPage() {
                     onClick={() => {
                       if (openSlideLink(slide)) return;
                       if (slide.isPack) {
-                        addSlideToCart(slide);
-                        setSheet("cart");
+                        if (addSlideToCart(slide)) setSheet("cart");
                         return;
                       }
                       const target = products.find((p) => p.id === slide.productId);
@@ -1586,6 +1670,51 @@ export function BuyerRoomPage() {
                   <p className="text-[12px] text-[#565656] -mt-1">
                     Toca cualquier producto para elegir color, talla y agregarlo al carrito.
                   </p>
+                  {sizePick && (
+                    <div role="dialog" aria-label="Elige la talla" className="rounded-[12px] border border-[#141414] bg-white p-3 flex flex-col gap-3">
+                      <p className="text-[13.5px] font-semibold">Elige la talla de {sizePick.slide.name}</p>
+                      {sizePick.rows.map((row, ri) => (
+                        <div key={row.productId} className="flex flex-col gap-1.5">
+                          {sizePick.rows.length > 1 && <p className="text-[12px] text-[#565656]">{row.name}</p>}
+                          <div className="flex flex-wrap gap-1.5">
+                            {row.sizes.map((s) => (
+                              <button
+                                key={s}
+                                type="button"
+                                aria-pressed={row.chosen === s}
+                                aria-label={`Talla ${s} de ${row.name}`}
+                                onClick={() =>
+                                  setSizePick((prev) => (prev ? { ...prev, rows: prev.rows.map((r, i) => (i === ri ? { ...r, chosen: s } : r)) } : prev))
+                                }
+                                className={`min-w-[44px] min-h-[40px] px-3 rounded-[8px] border text-[13px] font-medium ${
+                                  row.chosen === s ? "bg-[#141414] text-white border-[#141414]" : "bg-white text-[#141414] border-[#E3E3E3] hover:bg-[#F6F6F6]"
+                                }`}
+                              >
+                                {s}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setSizePick(null)}
+                          className="flex-1 min-h-[42px] rounded-[10px] border border-[#E3E3E3] text-[13px] font-medium bg-white"
+                        >
+                          Cancelar
+                        </button>
+                        <button
+                          type="button"
+                          disabled={sizePick.rows.some((r) => !r.chosen)}
+                          onClick={confirmSizePick}
+                          className="flex-1 min-h-[42px] rounded-[10px] bg-[#141414] text-white text-[13px] font-semibold disabled:opacity-40"
+                        >
+                          Agregar al carrito
+                        </button>
+                      </div>
+                    </div>
+                  )}
                   <div className="divide-y divide-[#E3E3E3] max-h-[58dvh] overflow-y-auto no-scrollbar pr-0.5">
                     {carouselSlides
                       .filter((s) => s.name.toLowerCase().includes(catalogQuery.trim().toLowerCase()))
@@ -1594,8 +1723,7 @@ export function BuyerRoomPage() {
                           key={slide.key}
                           onClick={() => {
                             if (slide.isPack) {
-                        addSlideToCart(slide);
-                        setSheet("cart");
+                        if (addSlideToCart(slide)) setSheet("cart");
                         return;
                       }
                             const p = products.find((item) => item.id === slide.productId);
@@ -1693,8 +1821,7 @@ export function BuyerRoomPage() {
                               onClick={(e) => {
                                 e.stopPropagation();
                                 if (slide.isPack) {
-                        addSlideToCart(slide);
-                        setSheet("cart");
+                        if (addSlideToCart(slide)) setSheet("cart");
                         return;
                       }
                                 const p = products.find((item) => item.id === slide.productId);
