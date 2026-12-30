@@ -34,6 +34,18 @@ export const orderItemSchema = z
     productId: z.string().trim().min(1, "Cada línea necesita el producto").max(80).regex(/^[A-Za-z0-9_-]+$/, "Identificador de producto no válido"),
     size: z.string().trim().min(1, "Elige una talla").max(20),
     color: optionalText(30),
+    /**
+     * Si la línea es una mejora (upsell), la prenda base que el comprador cambia. El servidor
+     * valida que exista una oferta de mejora activa de esa base a este producto y cobra la base
+     * más el pago adicional que configuró la tienda.
+     */
+    upgradeFrom: z
+      .string()
+      .trim()
+      .min(1)
+      .max(80)
+      .regex(/^[A-Za-z0-9_-]+$/, "Identificador de producto no válido")
+      .optional(),
     qty: z
       .number({ message: "Las unidades deben ser un número" })
       .int("Las unidades deben ser un número entero")
@@ -105,7 +117,7 @@ export const newOrderSchema = z
     }
     const seen = new Set();
     for (const [i, it] of o.items.entries()) {
-      const key = `${it.productId}|${it.size.toLowerCase()}|${(it.color ?? "").toLowerCase()}`;
+      const key = `${it.productId}|${it.size.toLowerCase()}|${(it.color ?? "").toLowerCase()}|${it.upgradeFrom ?? ""}`;
       if (seen.has(key)) ctx.addIssue({ code: "custom", path: ["items", i], message: "El mismo producto, talla y color aparece dos veces" });
       seen.add(key);
     }

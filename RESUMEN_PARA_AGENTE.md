@@ -25,7 +25,7 @@
 
 ## 2. Estado del repositorio
 
-**Al cierre de la sesión 2 del 2026-12-30, `main` = `5fe9880`**, con los pedidos completos (PR #16, #17, #18) y el `−` de la lista (PR #20). Hay **una rama abierta sin integrar:** `fix/pack-por-conjunto-y-stock`, con su Pull Request pendiente de aprobar. Sale de `main`. Las ramas viejas `feat/pedidos-*` y `fix/quitar-cualquier-prenda` ya están integradas y siguen existiendo en GitHub.
+**Al cierre de la sesión 3 del 2026-12-30, `main` = `dea6db7`**, con los pedidos completos (PR #16, #17, #18), el `−` de la lista (PR #20) y el pack por conjunto (PR #21). Hay **una rama abierta sin integrar:** `feat/upsell-configurable`, con su Pull Request pendiente de aprobar. Sale de `main`. Las ramas viejas ya integradas siguen existiendo en GitHub hasta que se borren.
 
 | Pull Request | Qué trajo | Estado |
 |---|---|---|
@@ -168,7 +168,7 @@ Se parte en tres entregas. **El criterio de aceptación de todo P0** sigue siend
 2. **Resuelto en la Entrega 2:** cupones y ofertas ya tienen precio en el servidor. Queda que vivan en tablas propias en vez de dentro de `commercial_json`, y que el panel tenga una pantalla para administrarlos.
 3. Un pack comprado dos veces en el mismo pedido solo recibe el descuento una vez. El segundo se cobra a precio de lista.
 4. Los productos agregados con el botón `+` del carrusel no piden talla: el servidor toma la primera talla con unidades. Debería preguntarla.
-5. El upsell «mejora a Premium» todavía no cambia el precio en el servidor: se cobran los dos productos a precio de lista si el comprador los lleva sueltos.
+5. ~~El upsell «mejora a Premium» todavía no cambia el precio en el servidor~~ **HECHO** en la rama `feat/upsell-configurable`: la mejora se configura en Ofertas (prenda base, prenda a la que mejora y lo que paga de más) y el servidor cobra la base más ese monto.
 6. La bajada de cupones desde el servidor no se hace (comparten clave con productos y transmisiones en el navegador, y bajarlos pisaría ese estado). Solo suben.
 7. El límite de pedidos por IP usa la IP de la conexión: detrás de Docker o un proxy, varios compradores pueden compartir IP. Es la misma deuda que la analítica.
 8. `inventory_reservations` (migración `0004`) sigue sin usarse: no hay reserva de unidades mientras la persona paga.
@@ -182,7 +182,7 @@ Se parte en tres entregas. **El criterio de aceptación de todo P0** sigue siend
 2. ~~**Quitar el descuento de unidades del navegador**~~ **HECHO** en la rama `fix/pack-por-conjunto-y-stock`: la sala ya no descuenta; solo lo hace el servidor al confirmar el pago.
 3. ~~**Pack comprado dos veces**~~ **HECHO** en la rama `fix/pack-por-conjunto-y-stock`: cada conjunto completo cobra el pack; el número de conjuntos lo marca el producto con menos unidades. Verificado: dos conjuntos dan 356.490 en la aplicación local.
 4. **Productos sumados con `+` no piden talla.** El servidor toma la primera talla con unidades. Debería preguntarla como la línea «Elegir».
-5. **Upsell «mejora a Premium»** no tiene precio en el servidor. Hoy el pedido se cobra con los dos productos a precio de lista si el comprador los lleva sueltos.
+5. ~~**Upsell «mejora a Premium»**~~ **HECHO** en la rama `feat/upsell-configurable`. Antes el botón mostraba un monto y el carrito cobraba otro; ahora ambos salen de la misma configuración.
 6. **Ofertas y cupones viven dentro de `commercial_json`**, no en tablas propias. Falta una pantalla para administrarlos desde `/ofertas` que sea la fuente única.
 7. **`BroadcastControlPage.tsx` y `OnboardingPage.tsx`** todavía leen pedidos del `localStorage`. No muestran cifras de dinero, pero conviene unificarlos con `loadAllOrders()`.
 8. **Sin aviso en vivo:** si entra un pedido con la pantalla de Pedidos abierta, hay que recargar o volver a la pestaña. El Inicio se actualiza cada minuto.
@@ -278,11 +278,11 @@ git fetch origin
 Set-Location app
 pnpm db:up             # Docker Desktop debe estar abierto
 pnpm db:status         # debe llegar hasta 0007_orders
-pnpm test              # 342 pruebas
+pnpm test              # 349 pruebas
 pnpm run build
 ```
 
-Estado de la rama al cierre: `main` (`5fe9880`). Para revisar el arreglo pendiente: `git checkout fix/pack-por-conjunto-y-stock`.
+Estado de la rama al cierre: `main` (`dea6db7`). Para revisar el trabajo pendiente: `git checkout feat/upsell-configurable`.
 Reconstruir la aplicación tras un cambio: `docker compose up -d --build app` desde la raíz. Abrir `http://localhost:47915`.
 
 Instalación nueva: copiar `.env.example` a `.env`, completar `POSTGRES_PASSWORD`, `DATABASE_URL`, `AUTH_SECRET` y `AI_KEYS_SECRET`; luego `pnpm install`, `pnpm db:migrate`, `pnpm db:seed`, `pnpm auth:create-owner`.
@@ -309,6 +309,7 @@ Panel de Supabase local: `http://localhost:8700`.
 | 2026-12-29 | **Auditoría del sistema** (sección 4). Configurado `AI_KEYS_SECRET` en el `.env` local a pedido del dueño. `.gitignore` blindado: ninguna copia del `.env` puede subirse. Arreglado el selector de modelos: la lista se abre al guardar la clave, el modelo predeterminado se puede cambiar en «Modelos y consumo», y se aceptan los 29 alias `~latest` de OpenRouter que antes el servidor rechazaba (PR #14). Traspaso escrito. | Las 4 decisiones de la sección 8. Empezar por P0 (pedidos reales) si el dueño aprueba. |
 | 2026-12-30 | **Pedidos reales completos (Módulo 14):** la tienda guarda cada pedido, calcula el dinero en el servidor (pack, cupón, envío), registra la autorización Ley 1581 y descuenta inventario al confirmar el pago. La sala lo envía al servidor y el panel lo lee de ahí, con confirmar o rechazar pago y marcar entregado (PR #16, #17 y #18). Arreglado: el `−` de la lista de productos quita cualquier prenda (rama `fix/quitar-cualquier-prenda`, pendiente de PR). Verificado en navegador real de punta a punta y 340 pruebas. | Ver P0b. Decidir pago real, integrar el PR pendiente y borrar ramas viejas. |
 | 2026-12-30 (sesión 2) | Integrado el arreglo del `−` (PR #20). Pack por conjunto: cada juego completo de un pack cobra el pack, y el número de juegos lo marca el producto con menos unidades. La sala dejó de descontar inventario en su copia; solo lo hace el servidor al confirmar el pago. Verificado con pruebas (52 de pedidos, 342 en total) y con un pedido real en la aplicación local. | Pendiente: aprobar el PR de `fix/pack-por-conjunto-y-stock`. Ver P0b puntos 1, 4, 5 y 6. |
+| 2026-12-30 (sesión 3) | Integrados PR #19 (quitar prendas), #20 y #21 (pack por conjunto y sin descuento de inventario en la sala). Upsell configurable: en Ofertas se elige la prenda base, la prenda a la que mejora y cuánto paga de más. La sala y el servidor usan la misma configuración: el botón y el cobro ya no pueden diferir. Verificado con 349 pruebas y en navegador real (la mejora muestra $99.900). | Pendiente: aprobar el PR de `feat/upsell-configurable`. Limpieza de ramas y del archivo de compilación (ver registro). |
 
 ### 2026-12-29 (tarde) — Pedidos en base de datos, Entrega 1
 - **Qué se hizo:** migración `0007_orders`, módulo `app/server/orders/` (validación, cálculo del dinero y rutas), sección Envíos en la configuración, retiro del prototipo de pedidos en memoria. 41 pruebas nuevas: 328 en total, ninguna falla.

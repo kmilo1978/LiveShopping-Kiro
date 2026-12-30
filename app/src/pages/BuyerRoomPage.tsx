@@ -324,7 +324,10 @@ export function BuyerRoomPage() {
   const [toast, setToast] = useState<string>("");
   const [selectedProductId, setSelectedProductId] = useState<string>(products[0]?.id ?? "");
   const activeProduct: Product = products.find((p) => p.id === selectedProductId) ?? products[0];
-  const premiumProduct: Product = products[1] ?? products[0];
+  // Mejora (upsell) configurable en Ofertas: la prenda a la que mejora y lo que paga de más sobre la base.
+  const premiumProduct: Product = products.find((p) => p.id === upsellRule?.productId) ?? products[1] ?? products[0];
+  const upsellFromId = upsellRule?.fromProductId ?? activeProduct.id;
+  const upsellSurcharge = Math.max(0, upsellRule?.priceCOP ?? premiumProduct.priceCOP - activeProduct.priceCOP);
   const capItem: Product = products[2] ?? products[0];
 
   const [thumbIdx, setThumbIdx] = useState(0);
@@ -541,17 +544,19 @@ export function BuyerRoomPage() {
   }, []);
 
   const mainItem = upgradedToPremium ? premiumProduct : activeProduct;
+  // Precio por unidad de la línea principal: la prenda base, más el pago adicional si es una mejora.
+  const mainUnitPrice = upgradedToPremium ? activeProduct.priceCOP + upsellSurcharge : mainItem.priceCOP;
   const bumpPrice = bumpRule?.priceCOP ?? capItem.priceCOP;
   const bundleTargetPrice = bundleRule?.priceCOP ?? 119900;
   const extraCartTotal = extraCartItems.reduce((sum, it) => sum + it.priceCOP * it.qty, 0);
-  const rawSubtotal = (includeMain ? mainItem.priceCOP * qty + (addedCap ? bumpPrice : 0) : 0) + extraCartTotal;
-  const bundleSavings = bundleApplied && upgradedToPremium && addedCap ? Math.max(0, mainItem.priceCOP + bumpPrice - bundleTargetPrice) : 0;
+  const rawSubtotal = (includeMain ? mainUnitPrice * qty + (addedCap ? bumpPrice : 0) : 0) + extraCartTotal;
+  const bundleSavings = bundleApplied && upgradedToPremium && addedCap ? Math.max(0, mainUnitPrice + bumpPrice - bundleTargetPrice) : 0;
   const subtotal = Math.max(0, rawSubtotal - bundleSavings);
 
   // Lo que realmente lleva el pedido: sirve para el carrito, los pasos siguientes y la confirmación.
   const cartLines = [
     ...(includeMain
-      ? [{ key: "main", name: `${mainItem.name} · ${selectedColor} / ${selectedSize}`, qty, priceCOP: mainItem.priceCOP * qty, image: mainItem.image }]
+      ? [{ key: "main", name: `${mainItem.name} · ${selectedColor} / ${selectedSize}`, qty, priceCOP: mainUnitPrice * qty, image: mainItem.image }]
       : []),
     ...(includeMain && addedCap ? [{ key: "cap", name: capItem.name, qty: 1, priceCOP: bumpPrice, image: capItem.image }] : []),
     ...extraCartItems.map((it) => ({ key: it.key, name: it.name, qty: it.qty, priceCOP: it.priceCOP * it.qty, image: it.image })),
@@ -569,14 +574,17 @@ export function BuyerRoomPage() {
    */
   function buildOrderItems(): NewOrderItem[] {
     const items: NewOrderItem[] = [];
-    const push = (productId: string, size: string, add: number, color?: string) => {
+    const push = (productId: string, size: string, add: number, color?: string, upgradeFrom?: string) => {
       if (add <= 0) return;
-      const same = items.find((i) => i.productId === productId && i.size === size && (i.color ?? "") === (color ?? ""));
+      const same = items.find(
+        (i) => i.productId === productId && i.size === size && (i.color ?? "") === (color ?? "") && (i.upgradeFrom ?? "") === (upgradeFrom ?? ""),
+      );
       if (same) same.qty += add;
-      else items.push({ productId, size, qty: add, ...(color ? { color } : {}) });
+      else items.push({ productId, size, qty: add, ...(color ? { color } : {}), ...(upgradeFrom ? { upgradeFrom } : {}) });
     };
     if (includeMain) {
-      push(mainItem.id, selectedSize, qty, selectedColor);
+      // Si el comprador eligió la mejora, la línea va marcada con la prenda base que cambia.
+      push(mainItem.id, selectedSize, qty, selectedColor, upgradedToPremium ? activeProduct.id : undefined);
       if (addedCap) push(capItem.id, defaultSizeFor(capItem), 1);
     }
     for (const it of extraCartItems) {
@@ -1928,7 +1936,7 @@ export function BuyerRoomPage() {
                         </div>
                       </div>
                     </div>
-                    <span className="text-[14px] font-semibold tabular-nums shrink-0">{formatCOP(mainItem.priceCOP * qty)}</span>
+                    <span className="text-[14px] font-semibold tabular-nums shrink-0">{formatCOP(mainUnitPrice * qty)}</span>
                   </div>
 
 </>
@@ -1936,10 +1944,10 @@ export function BuyerRoomPage() {
                   {/* Mejora opcional 1 clic */}
 {includeMain && (
 <>
-                  {upsellRule?.active !== false && !upgradedToPremium && activeProduct.id !== premiumProduct.id ? (
+                  {upsellRule?.active !== false && !upgradedToPremium && activeProduct.id === upsellFromId && activeProduct.id !== premiumProduct.id ? (
                     <div className="p-3 rounded-[12px] bg-[#F6F6F6] border border-[#E3E3E3] flex flex-col gap-2">
                       <p className="text-[13px] font-semibold tabular-nums">
-                        {upsellRule?.name || `Mejora a ${premiumProduct.name}`} (+{formatCOP(upsellRule?.priceCOP ?? Math.max(0, premiumProduct.priceCOP - activeProduct.priceCOP))})
+                        {upsellRule?.name || `Mejora a ${premiumProduct.name}`} (+{formatCOP(upsellSurcharge)})
                       </p>
                       <div className="flex items-center gap-2">
                         <button

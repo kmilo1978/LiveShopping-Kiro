@@ -10,6 +10,8 @@ export interface NewOrderItem {
   size: string;
   color?: string;
   qty: number;
+  /** Si es una mejora, la prenda base que el comprador cambia. El servidor cobra base + pago adicional. */
+  upgradeFrom?: string;
 }
 
 export interface NewOrder {

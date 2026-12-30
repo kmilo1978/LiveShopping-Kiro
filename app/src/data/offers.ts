@@ -11,6 +11,11 @@ export interface OfferRule {
   /** Precio final. En un pack se recalcula siempre desde `compareAtCOP` y `discountPct`. */
   priceCOP: number;
   productId: string;
+  /**
+   * Solo en mejoras (Upsell): la prenda que el comprador cambia por `productId`.
+   * `priceCOP` es lo que paga de más sobre esta prenda base.
+   */
+  fromProductId?: string;
   bundleProductIds?: string[];
   /** Porcentaje de descuento del pack (0 a 90). */
   discountPct?: number;
@@ -49,7 +54,7 @@ export const DEFAULT_PACK: OfferRule = {
 };
 
 export const DEFAULT_RULES: OfferRule[] = [
-  { id: "upsell", name: "Upsell: Básica → Premium", desc: "Sustituye la prenda conservando talla.", priceCOP: 30000, productId: "cam-02", active: true },
+  { id: "upsell", type: "Upsell", name: "Upsell: Básica → Premium", desc: "Sustituye la prenda conservando talla.", priceCOP: 30000, fromProductId: "cam-01", productId: "cam-02", active: true },
   { id: "bump", name: "Order bump: Gorra Negra", desc: "Complemento discreto en Paso 1.", priceCOP: 39900, productId: "gor-01", active: true },
   DEFAULT_PACK,
   { id: "post", name: "Upsell poscompra", desc: "Oferta opcional en confirmación, pago separado.", priceCOP: 39900, productId: "gor-01", active: false },

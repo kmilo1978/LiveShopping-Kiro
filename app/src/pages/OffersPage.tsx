@@ -595,7 +595,7 @@ export function OffersPage() {
                     <>
                       <div className="flex flex-col gap-1">
                         <label htmlFor={`${r.id}-price`} className="text-[12px] font-medium text-[#565656]">
-                          Precio / diferencia (COP)
+                          {r.type === "Upsell" ? "Paga de más por cambiar (COP)" : "Precio / diferencia (COP)"}
                         </label>
                         <input
                           id={`${r.id}-price`}
@@ -606,9 +606,29 @@ export function OffersPage() {
                           className={`${inputClass} tabular-nums`}
                         />
                       </div>
+                      {r.type === "Upsell" && (
+                        <div className="flex flex-col gap-1">
+                          <label htmlFor={`${r.id}-from`} className="text-[12px] font-medium text-[#565656]">
+                            Cambia de (prenda base)
+                          </label>
+                          <select
+                            id={`${r.id}-from`}
+                            value={r.fromProductId ?? ""}
+                            onChange={(e) => updateRule(r.id, { fromProductId: e.target.value })}
+                            className={inputClass}
+                          >
+                            <option value="">Elige la prenda base</option>
+                            {products.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.name} ({formatCOP(p.priceCOP)})
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
                       <div className="flex flex-col gap-1">
                         <label htmlFor={`${r.id}-product`} className="text-[12px] font-medium text-[#565656]">
-                          Producto vinculado
+                          {r.type === "Upsell" ? "Mejora a (prenda que compra)" : "Producto vinculado"}
                         </label>
                         <select
                           id={`${r.id}-product`}
