@@ -4,11 +4,9 @@
 
 > **Lo de abajo quedó desactualizado.** El estado vigente está en `RESUMEN_PARA_AGENTE.md`, que se actualiza al cerrar cada sesión. Esta sección se conserva como historial del 24 de diciembre, con el estado real añadido arriba.
 
-**Repositorio (al 2026-12-30)**
-- `main` = `e1a124d`. Módulos 1 a 4, Docker con URL fija, agentes IA, eventos de analítica en el servidor y la documentación de la auditoría.
-- `feat/pedidos-base-datos`: pedidos reales en base de datos, Entrega 1 de 3. Pendiente de Pull Request.
-- `feat/pedidos-sala-comprador`: la sala manda el pedido al servidor, Entrega 2 de 3.
-- `feat/pedidos-panel-vendedor`: el panel lee los pedidos de la tienda, Entrega 3 de 3. Las tres ramas van una encima de otra: hay que integrarlas en orden.
+**Repositorio (al 2026-12-30, cierre de sesión)**
+- `main` = `fa02a9d`. Módulos 1 a 4, Docker con URL fija, agentes IA, eventos de analítica en el servidor, pedidos reales completos (PR #16, #17 y #18) y la documentación de la auditoría.
+- `fix/quitar-cualquier-prenda` (`d64a597`): el − de la lista de productos quita cualquier prenda. Pendiente de Pull Request.
 
 **Aplicación**
 - Panel y API en `http://localhost:47915`, con `/api/health` en `ok`.
