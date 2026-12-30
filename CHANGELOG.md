@@ -1,4 +1,11 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
+## 2026-12-30 — El pago de la mejora se cobra aparte, también dentro de un pack
+- **Decisión del dueño:** dentro de un pack, el monto de la mejora se suma aparte. El pack cobra su precio fijo y la mejora se cobra encima.
+- **Cómo funciona:** cada línea mejorada guarda su pago adicional. El pack calcula su descuento con el precio base de cada producto, sin ese pago, así que el pago nunca se descuenta.
+- **Verificado:** 350 pruebas (una nueva para este caso). En la aplicación local, pack + mejora cobra $208.245 = $178.245 del pack + $30.000 de la mejora.
+- **Hallazgo sin resolver:** la sala aplica un descuento de combinación premium + gorra que el servidor no aplica cuando la básica se reemplaza. Queda como prioridad alta en el traspaso.
+- **Rama:** `feat/upsell-fuera-de-pack`, desde `main`, pendiente de Pull Request.
+
 ## 2026-12-30 — Upsell configurable: lo que se muestra y lo que se cobra son lo mismo
 - **Problema:** el botón de mejora mostraba el monto que configuraba la tienda (`+$30.000`), pero el carrito cobraba el precio completo de la prenda premium (`$99.900`). Si la tienda cambiaba el monto, el botón cambiaba y el cobro no. Además, la prenda a la que se mejora estaba fija en la segunda posición del catálogo, y el servidor no conocía la mejora.
 - **Ahora, en Ofertas (tipo Upsell):** se elige la prenda base que cambia, la prenda a la que mejora y **cuánto paga de más** el comprador sobre la base. La mejora se muestra solo cuando el comprador tiene la prenda base elegida.
