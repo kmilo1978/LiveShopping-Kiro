@@ -8,3 +8,6 @@ app/dist/
 # La plantilla .env.example si se sube: no lleva valores.
 .env.*
 !.env.example
+
+# Artefacto de compilación de TypeScript (cambia en cada build)
+*.tsbuildinfo
