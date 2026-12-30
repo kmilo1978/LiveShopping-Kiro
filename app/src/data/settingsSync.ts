@@ -84,6 +84,7 @@ function buildOffersSection(): unknown[] | undefined {
         name: str(o.name, 120),
         priceCOP: int(o.priceCOP) as number,
         ...(typeof o.productId === "string" && o.productId ? { productId: o.productId.slice(0, 80) } : {}),
+        ...(typeof o.fromProductId === "string" && o.fromProductId ? { fromProductId: o.fromProductId.slice(0, 80) } : {}),
         ...(ids && ids.length > 0 ? { bundleProductIds: ids } : {}),
         ...(int(o.discountPct) !== undefined ? { discountPct: Math.min(90, int(o.discountPct) as number) } : {}),
         ...(int(o.compareAtCOP) !== undefined ? { compareAtCOP: int(o.compareAtCOP) as number } : {}),

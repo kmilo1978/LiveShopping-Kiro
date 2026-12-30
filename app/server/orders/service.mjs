@@ -33,6 +33,16 @@ export const DEFAULT_OFFERS = Object.freeze([
     bundleProductIds: Object.freeze(["cam-01", "cam-02", "gor-01"]),
     active: true,
   }),
+  // Mejora de la camiseta básica a la premium: el comprador paga de más `priceCOP` sobre la básica.
+  Object.freeze({
+    id: "upsell",
+    type: "Upsell",
+    name: "Mejora a Camiseta Premium",
+    priceCOP: 30_000,
+    fromProductId: "cam-01",
+    productId: "cam-02",
+    active: true,
+  }),
 ]);
 
 /** Configuración de envíos por defecto cuando la tienda todavía no la guardó. */
@@ -131,7 +141,7 @@ export function couponDiscountFor(coupons, code, base) {
  */
 export async function priceOrder(db, storeId, data, pricing) {
   const { shipping, offers = [], coupons = [] } = pricing ?? {};
-  const ids = [...new Set(data.items.map((i) => i.productId))];
+  const ids = [...new Set([...data.items.map((i) => i.productId), ...data.items.map((i) => i.upgradeFrom).filter(Boolean)])];
   const { rows } = await db.query(
     `SELECT p.id, p.sku, p.name, p.price_cop, p.status, p.track_inventory,
             COALESCE(json_agg(json_build_object('size', v.size, 'stock', v.stock)) FILTER (WHERE v.size IS NOT NULL), '[]') AS variants
@@ -152,6 +162,24 @@ export async function priceOrder(db, storeId, data, pricing) {
     if (p.track_inventory && variant.stock < item.qty) {
       throw new HttpError(409, "OUT_OF_STOCK", `No quedan ${item.qty} unidades de "${p.name}" en talla ${variant.size}. Disponibles: ${variant.stock}.`);
     }
+    // Precio unitario. Si es una mejora, el comprador paga el precio de la prenda base más el pago
+    // adicional que configuró la tienda, y solo si esa mejora está activa para esa base y esa prenda.
+    let unitPriceCOP = p.price_cop;
+    if (item.upgradeFrom) {
+      const up = offers.find(
+        // Sin prenda base configurada, la mejora aplica desde cualquier prenda (igual que en la sala).
+        (o) =>
+          o?.type === "Upsell" &&
+          o.active !== false &&
+          o.productId === item.productId &&
+          (!o.fromProductId || o.fromProductId === item.upgradeFrom),
+      );
+      const base = byId.get(item.upgradeFrom);
+      if (!up || !base || base.status !== "Activo") {
+        throw new HttpError(409, "UPSELL_NOT_AVAILABLE", `La mejora de "${p.name}" ya no está disponible. Vuelve a elegir la prenda.`);
+      }
+      unitPriceCOP = base.price_cop + Math.max(0, Math.round(Number(up.priceCOP) || 0));
+    }
     return {
       position,
       productId: p.id,
@@ -160,9 +188,9 @@ export async function priceOrder(db, storeId, data, pricing) {
       // Se guarda la talla tal como está en el catálogo, no como la escribió el navegador.
       size: variant.size,
       color: item.color,
-      unitPriceCOP: p.price_cop,
+      unitPriceCOP,
       qty: item.qty,
-      lineTotalCOP: p.price_cop * item.qty,
+      lineTotalCOP: unitPriceCOP * item.qty,
     };
   });
 

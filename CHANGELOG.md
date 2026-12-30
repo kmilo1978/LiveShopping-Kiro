@@ -1,4 +1,12 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
+## 2026-12-30 — Upsell configurable: lo que se muestra y lo que se cobra son lo mismo
+- **Problema:** el botón de mejora mostraba el monto que configuraba la tienda (`+$30.000`), pero el carrito cobraba el precio completo de la prenda premium (`$99.900`). Si la tienda cambiaba el monto, el botón cambiaba y el cobro no. Además, la prenda a la que se mejora estaba fija en la segunda posición del catálogo, y el servidor no conocía la mejora.
+- **Ahora, en Ofertas (tipo Upsell):** se elige la prenda base que cambia, la prenda a la que mejora y **cuánto paga de más** el comprador sobre la base. La mejora se muestra solo cuando el comprador tiene la prenda base elegida.
+- **Cobro:** el servidor cobra el precio de la prenda base más el monto de la mejora, solo si esa mejora está activa para esa base y esa prenda. Si no lo está, el pedido se rechaza con un mensaje claro.
+- **Compatibilidad:** la mejora de fábrica (básica → premium, `+$30.000`) cobra lo mismo que antes. Una mejora sin prenda base configurada aplica desde cualquier prenda.
+- **Verificado:** 349 pruebas (5 nuevas de mejora). En navegador real, la mejora se activa y el total muestra `$99.900`.
+- **Rama:** `feat/upsell-configurable`, desde `main`, pendiente de Pull Request.
+
 ## 2026-12-30 — Pack por conjunto y el inventario solo se descuenta en el servidor
 - **Pack comprado dos veces:** antes, un carrito con dos juegos completos (camiseta básica, premium y gorra, dos de cada una) cobraba el pack una sola vez y el resto a precio de lista. Ahora cada juego completo cobra el pack. El número de juegos lo marca el producto con menos unidades, así que un carrito con dos camisetas básicas y una premium solo cobra un juego. Ejemplo verificado en la aplicación local: dos juegos dan `356.490`.
 - **Inventario:** la sala ya no descuenta unidades en su copia del catálogo cuando la simulación de pago da «Aprobado». Ese descuento lo hace solo el servidor al confirmar el pago en el panel, así que no se cuenta dos veces ni se descuenta lo que el servidor después rechaza.

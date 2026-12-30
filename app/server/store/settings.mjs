@@ -66,6 +66,8 @@ const offerSchema = z
     name: text(120),
     priceCOP: money,
     productId: z.string().trim().max(80).optional(),
+    // Solo en mejoras (Upsell): la prenda base que el comprador cambia por `productId`.
+    fromProductId: z.string().trim().max(80).optional(),
     bundleProductIds: z.array(z.string().trim().min(1).max(80)).max(12).optional(),
     discountPct: z.number().int().min(0).max(90).optional(),
     compareAtCOP: money.optional(),

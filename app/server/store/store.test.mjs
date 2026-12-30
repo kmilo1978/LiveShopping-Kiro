@@ -171,6 +171,14 @@ describe("guardar y leer", () => {
     assert.equal(s.policies["Preguntas frecuentes (FAQ)"], "FAQ");
   });
 
+  test("guarda el producto de origen de una mejora (upsell) y lo devuelve", async () => {
+    const mejora = { id: "upsell", type: "Upsell", name: "Mejora", priceCOP: 15000, productId: "cam-02", fromProductId: "cam-01", active: true };
+    assert.equal((await put({ offers: [mejora] })).status, 200);
+    const r = await get("owner");
+    assert.equal(r.json.settings.offers[0].fromProductId, "cam-01");
+    assert.equal(r.json.settings.offers[0].productId, "cam-02");
+  });
+
   test("guarda ofertas y cupones, que son los que usa el servidor para cobrar", async () => {
     const offers = [
       { id: "bundle", type: "Bundle", name: "Pack completo", priceCOP: 178245, bundleProductIds: ["cam-01", "cam-02", "gor-01"], discountPct: 15, compareAtCOP: 209700, active: true },

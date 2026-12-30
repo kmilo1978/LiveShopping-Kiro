@@ -451,6 +451,57 @@ describe("Crear pedido desde la sala", () => {
   });
 });
 
+describe("Mejora (upsell) configurable", () => {
+  const setOffers = (offers) =>
+    pool.query(`UPDATE store_settings SET commercial_json = COALESCE(commercial_json, '{}'::jsonb) || $2::jsonb WHERE store_id = $1`, [storeId, JSON.stringify({ offers })]);
+  const limpiar = () => pool.query(`UPDATE store_settings SET commercial_json = commercial_json - 'offers' WHERE store_id = $1`, [storeId]);
+  const mejora = (over = {}) => ({ id: "upsell", type: "Upsell", name: "Mejora", priceCOP: 15_000, productId: "cam-02", fromProductId: "cam-01", active: true, ...over });
+
+  test("sin configuración, la mejora de fábrica cobra la básica más 30.000", async () => {
+    await limpiar();
+    const { json } = await createPublic({ items: [{ productId: "cam-02", size: "M", qty: 1, upgradeFrom: "cam-01" }] });
+    assert.equal(json.order.subtotalCOP, 69_900 + 30_000);
+  });
+
+  test("la tienda elige cuánto paga de más por la mejora", async () => {
+    await setOffers([mejora()]);
+    const { json } = await createPublic({ items: [{ productId: "cam-02", size: "M", qty: 2, upgradeFrom: "cam-01" }] });
+    assert.equal(json.order.items[0].unitPriceCOP, 69_900 + 15_000);
+    assert.equal(json.order.subtotalCOP, 2 * (69_900 + 15_000));
+    await limpiar();
+  });
+
+  test("la línea mejorada no existe sin la mejora: pedir cam-02 directo cobra su precio de lista", async () => {
+    await setOffers([mejora()]);
+    const { json } = await createPublic({ items: [{ productId: "cam-02", size: "M", qty: 1 }] });
+    assert.equal(json.order.subtotalCOP, 99_900);
+    await limpiar();
+  });
+
+  test("una mejora que la tienda no ofrece se rechaza", async () => {
+    // Desde la gorra no hay mejora configurada.
+    const { status, json } = await createPublic({ items: [{ productId: "cam-02", size: "M", qty: 1, upgradeFrom: "gor-01" }] });
+    assert.equal(status, 409);
+    assert.equal(json.code, "UPSELL_NOT_AVAILABLE");
+  });
+
+  test("una mejora sin prenda base aplica desde cualquier prenda", async () => {
+    await setOffers([mejora({ fromProductId: undefined, priceCOP: 20_000 })]);
+    const { json } = await createPublic({ items: [{ productId: "cam-02", size: "M", qty: 1, upgradeFrom: "gor-01" }] });
+    assert.equal(json.order.subtotalCOP, 39_900 + 20_000);
+    await limpiar();
+  });
+
+  test("una mejora apagada no se cobra", async () => {
+    await setOffers([mejora({ active: false })]);
+    const { status, json } = await createPublic({ items: [{ productId: "cam-02", size: "M", qty: 1, upgradeFrom: "cam-01" }] });
+    assert.equal(status, 409);
+    assert.equal(json.code, "UPSELL_NOT_AVAILABLE");
+    await limpiar();
+  });
+
+});
+
 describe("Pedidos en el panel", () => {
   test("el panel ve los pedidos que creó la sala", async () => {
     const { json: creado } = await createPublic({ buyerName: "Camila Torres", items: [{ productId: "cam-01", size: "L", qty: 1 }] });
