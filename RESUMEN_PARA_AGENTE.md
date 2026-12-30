@@ -25,7 +25,7 @@
 
 ## 2. Estado del repositorio
 
-**Al cierre de la sesión 4 del 2026-12-30, `main` = `2769764`**: integrados los PR #16 a #23 (pedidos completos, el `−` de la lista, pack por conjunto, upsell configurable y limpieza del archivo de compilación). Hay **una rama abierta sin integrar:** `feat/upsell-fuera-de-pack`, con el pago de la mejora cobrado aparte también dentro de un pack. Su Pull Request está pendiente de aprobación.
+**Al cierre de la sesión 5 del 2026-12-30, `main` = `49a3c16`.** Todo lo de hoy está integrado (PR #16 a #24). **No hay ramas de trabajo abiertas.** En GitHub solo quedan ramas viejas ya integradas (opcional borrarlas). Lo que sigue es el punto 13 de P0b, con prioridad alta.
 
 | Pull Request | Qué trajo | Estado |
 |---|---|---|
@@ -192,8 +192,8 @@ Se parte en tres entregas. **El criterio de aceptación de todo P0** sigue siend
 9. **Reserva de unidades** (`inventory_reservations`, migración `0004`) sigue sin usarse: dos personas pueden pagar la última unidad.
 10. **Límite de pedidos por IP:** detrás de Docker o un proxy, varios compradores comparten IP. Es la misma deuda que la analítica.
 11. **Prueba inestable:** `server/db/db.test.mjs` falla aproximadamente una de cada cuatro corridas cuando todas las pruebas van en paralelo (crea y borra bases mientras otros archivos usan el mismo servidor). Suelta siempre pasa. Hay que aislarla.
-12. **Ramas viejas en GitHub:** las ya integradas se borraron en local. El borrado en GitHub lo bloqueó el sistema desde aquí; hay que hacerlo desde la página de ramas de GitHub. Lista: `feat/pedidos-base-datos`, `feat/pedidos-sala-comprador`, `feat/pedidos-panel-vendedor`, `fix/quitar-cualquier-prenda`, `fix/pack-por-conjunto-y-stock`, `feat/upsell-configurable`, `chore/limpieza-repo`, y las de sesiones anteriores.
-13. **Prioridad alta: la combinación premium + gorra no coincide entre la sala y el servidor.** Cuando el comprador cambia la básica por la premium y agrega la gorra, la sala aplica un descuento de combinación (`bundleSavings`) que solo calcula ella. El servidor aplica el pack solo si el carrito trae la básica, y en esa mezcla no la trae. Resultado: la sala puede mostrar un total y el servidor cobrar otro. Hay que llevar esa combinación al servidor como oferta de pack, o quitar el descuento de la sala.
+12. ~~**Ramas viejas en GitHub**~~ **HECHO por el dueño (sesión 5):** se borraron las ramas de los pedidos y de los arreglos de hoy. Quedan solo ramas de sesiones anteriores, ya integradas en `main` (`docs-lety-exportacion`, `docs/analisis-analitica-agentes`, `docs/traspaso-auditoria`, `feat/agentes-modelos-consumo`, `feat/checkout-colombia-consentimiento`, `feat/eventos-servidor`, `feat/medidas-popup`, `feat/modulo-3-medios`, `feat/selector-modelos`, `fix/selector-modelos-visible`, `fix/supabase-network`, `modulo-4-productos`). Borrarlas es opcional y no afecta al proyecto.
+13. **Prioridad alta: la combinación premium + gorra no coincide entre la sala y el servidor.** Cuando el comprador cambia la básica por la premium y agrega la gorra, la sala aplica un descuento de combinación (`bundleSavings` en `BuyerRoomPage.tsx`) que solo calcula ella. El servidor aplica el pack solo si el carrito trae la básica, y en esa mezcla no la trae. Resultado: la sala puede mostrar un total y el servidor cobrar otro. **Decisión pendiente del dueño:** (A) llevar esa combinación al servidor como oferta de pack, o (B) quitar el descuento de la sala. Recomendación: A, porque el servidor es la fuente del precio. Ver «Cómo continuar» más abajo.
 
 ### P1 — Resolver la tienda por URL o dominio · NO INICIADO · el dueño pidió dejarlo para después
 - Hoy `PUBLIC_SLUG = "essentials-store"` está fijo en `app/src/data/productsApi.ts` (lo usa también `app/src/data/events.ts`); `app/server/static.mjs` entrega el mismo panel para cualquier host; `store_domains` existe (migración `0001`, con verificación CNAME) pero no se usa para resolver tiendas.
@@ -288,7 +288,7 @@ pnpm test              # 350 pruebas
 pnpm run build
 ```
 
-Estado de la rama al cierre: `main` (`2769764`). Para revisar el trabajo pendiente: `git checkout feat/upsell-fuera-de-pack`. Prioridad: P0b punto 13.
+Estado de la rama al cierre: `main` (`49a3c16`). No hay ramas de trabajo abiertas. Para empezar una tarea nueva, crea una rama desde `main`.
 Reconstruir la aplicación tras un cambio: `docker compose up -d --build app` desde la raíz. Abrir `http://localhost:47915`.
 
 Instalación nueva: copiar `.env.example` a `.env`, completar `POSTGRES_PASSWORD`, `DATABASE_URL`, `AUTH_SECRET` y `AI_KEYS_SECRET`; luego `pnpm install`, `pnpm db:migrate`, `pnpm db:seed`, `pnpm auth:create-owner`.
@@ -317,6 +317,7 @@ Panel de Supabase local: `http://localhost:8700`.
 | 2026-12-30 (sesión 2) | Integrado el arreglo del `−` (PR #20). Pack por conjunto: cada juego completo de un pack cobra el pack, y el número de juegos lo marca el producto con menos unidades. La sala dejó de descontar inventario en su copia; solo lo hace el servidor al confirmar el pago. Verificado con pruebas (52 de pedidos, 342 en total) y con un pedido real en la aplicación local. | Pendiente: aprobar el PR de `fix/pack-por-conjunto-y-stock`. Ver P0b puntos 1, 4, 5 y 6. |
 | 2026-12-30 (sesión 3) | Integrados PR #19 (quitar prendas), #20 y #21 (pack por conjunto y sin descuento de inventario en la sala). Upsell configurable: en Ofertas se elige la prenda base, la prenda a la que mejora y cuánto paga de más. La sala y el servidor usan la misma configuración: el botón y el cobro ya no pueden diferir. Verificado con 349 pruebas y en navegador real (la mejora muestra $99.900). | Pendiente: aprobar el PR de `feat/upsell-configurable`. Limpieza de ramas y del archivo de compilación (ver registro). |
 | 2026-12-30 (sesión 4) | Integrados PR #22 (upsell configurable) y #23 (limpieza). Implementado: el pago de la mejora se cobra aparte también dentro de un pack (decisión del dueño). Verificado: 350 pruebas y un pedido real en la aplicación local (pack + mejora = $208.245). Se detectó una discrepancia entre la sala y el servidor cuando hay mejora con gorra (P0b punto 13). | Pendiente: aprobar el PR de `feat/upsell-fuera-de-pack`; borrar ramas en GitHub; resolver P0b punto 13 (prioridad alta). |
+| 2026-12-30 (sesión 5) | Integrado PR #24 (pago de la mejora cobrado aparte también dentro de un pack; confirmado por el dueño). Borradas en GitHub las ramas de la sesión. Verificado en la aplicación local: pack + mejora = $208.245. Documentación de cierre. | Pendiente: decidir A o B del punto 13 (prioridad alta); pago real (proveedor a elegir); talla en productos sumados con `+` (punto 4). |
 
 ### 2026-12-29 (tarde) — Pedidos en base de datos, Entrega 1
 - **Qué se hizo:** migración `0007_orders`, módulo `app/server/orders/` (validación, cálculo del dinero y rutas), sección Envíos en la configuración, retiro del prototipo de pedidos en memoria. 41 pruebas nuevas: 328 en total, ninguna falla.
@@ -351,3 +352,18 @@ Panel de Supabase local: `http://localhost:8700`.
 - **Arreglo:** el − cuenta el carrito completo y sabe quitar de cada fuente. Rama ix/quitar-cualquier-prenda (desde main), pendiente de Pull Request.
 - **Verificado:** 8 comprobaciones en navegador real (+, Elegir y pack) y 340 pruebas.
 - **Pendiente para decidir con el dueño:** si las ramas ya integradas se borran de GitHub.
+
+## Cómo continuar (para el siguiente agente)
+
+Lee esto antes de tocar código. Pasos en orden:
+
+1. Ejecuta `git checkout main && git pull` y `git status`. Debe estar limpio y en `main`.
+2. Lee `CHECKLIST_FUNCIONAL.md` y `CHANGELOG.md` (entrada más reciente).
+3. **Pregunta al dueño la decisión A o B del punto 13** si no la ha dado. Si la da, sigue con su opción.
+4. **Opción A (recomendada):** en `app/server/orders/service.mjs`, agregar la combinación premium + gorra como oferta de pack o descuento de combinación, de modo que el servidor calcule el mismo descuento que la sala. Después, en `BuyerRoomPage.tsx`, mostrar el total que confirma el servidor (ya existe `serverOrder`). Pruebas: un pedido con mejora + gorra debe cobrar lo mismo en la sala y en el servidor. Verifica también en navegador real.
+5. **Opción B:** quitar `bundleSavings` de `BuyerRoomPage.tsx` y dejar que el servidor sea el único que descuenta.
+6. Corre `pnpm test` y `pnpm run build` en `app/` (350 pruebas hoy).
+7. Crea rama nueva desde `main` (ej. `fix/combinacion-premium-gorra`), haz commit, sube y entrega el enlace de Pull Request al dueño.
+8. Al cerrar, actualiza `RESUMEN_PARA_AGENTE.md` (estado, pendientes y registro de sesión) y `CHANGELOG.md`.
+
+**Reglas que no se rompen:** nunca commit directo a `main`; los secretos no van al repositorio; el archivo `RESUMEN_PARA_AGENTE.md` puede estar bloqueado por el editor del dueño: si pasa, escribe en `_traspaso_nuevo.md` y reemplázalo con `Move-Item -Force`.
