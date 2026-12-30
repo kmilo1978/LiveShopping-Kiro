@@ -109,7 +109,7 @@ interface CarouselSlide {
 }
 
 export function BuyerRoomPage() {
-  const { storeInfo, products, coupons, updateProduct } = useStore();
+  const { storeInfo, products, coupons } = useStore();
   const [searchParams] = useSearchParams();
   const openCartParam = searchParams.get("carrito") === "1";
 
@@ -854,17 +854,9 @@ export function BuyerRoomPage() {
       setPaying(false);
     }
 
-    // Solo descontar stock definitivo cuando el pago es aprobado
-    if (outcome === "approved") {
-      if (includeMain && mainItem.trackInventory !== false) {
-        updateProduct(mainItem.id, {
-          variants: mainItem.variants.map((v) => (v.size === selectedSize ? { ...v, stock: Math.max(0, v.stock - qty) } : v)),
-        });
-      }
-      if (includeMain && addedCap && capItem.trackInventory !== false) {
-        updateProduct(capItem.id, { variants: capItem.variants.map((v) => ({ ...v, stock: Math.max(0, v.stock - 1) })) });
-      }
-    }
+    // El inventario ya no se descuenta aquí. El servidor descuenta las unidades cuando el vendedor
+    // confirma el pago en el panel (Módulo 14), y así no se cuentan dos veces ni se descuenta
+    // lo que el servidor después rechaza.
     // El pedido ya está guardado en la tienda. Aquí no se escribe ninguna copia en el navegador:
     // el panel del vendedor lo lee del servidor (Módulo 14, Entrega 3).
     recordEvent({ type: "purchase", broadcast: BROADCAST_NAME, valueCOP: receipt.totalCOP, orderRef: newRef, outcome, name: buyerName.trim().slice(0, 60) || undefined });

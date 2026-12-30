@@ -83,11 +83,13 @@ export function packPrice(offer, sumOfProducts) {
 /**
  * Descuento por packs. Si el carrito trae al menos una unidad de cada producto de un pack activo,
  * ese conjunto se cobra al precio del pack. Es la misma promesa que ve el comprador en el banner.
- * Cada pack se aplica una sola vez por pedido, para no encadenar descuentos sobre descuentos.
+ * Si el carrito trae dos conjuntos completos, el pack se cobra dos veces; cada conjunto usa solo las
+ * unidades que le tocan, así que el precio no se encadena sobre sí mismo.
  */
 export function packDiscountFor(offers, lines) {
-  const unitPriceById = new Map();
-  for (const l of lines) if (!unitPriceById.has(l.productId)) unitPriceById.set(l.productId, l.unitPriceCOP);
+  // Unidades de cada producto en todo el pedido, sumando las líneas de distintas tallas o colores.
+  const unitsById = new Map();
+  for (const l of lines) unitsById.set(l.productId, (unitsById.get(l.productId) ?? 0) + l.qty);
 
   const applied = [];
   let total = 0;
@@ -95,11 +97,14 @@ export function packDiscountFor(offers, lines) {
     if (offer?.active === false) continue;
     const ids = Array.isArray(offer?.bundleProductIds) ? offer.bundleProductIds : [];
     if (ids.length < 2) continue;
-    if (!ids.every((id) => unitPriceById.has(id))) continue;
-    const sum = ids.reduce((acc, id) => acc + unitPriceById.get(id), 0);
-    const saving = Math.max(0, sum - packPrice(offer, sum));
-    if (saving <= 0) continue;
-    applied.push({ id: offer.id, name: offer.name ?? offer.id, savingCOP: saving });
+    // Cuántos conjuntos completos hay: manda el producto del que menos unidades tenga.
+    const sets = Math.min(...ids.map((id) => unitsById.get(id) ?? 0));
+    if (sets <= 0) continue;
+    const sum = ids.reduce((acc, id) => acc + lines.find((l) => l.productId === id).unitPriceCOP, 0);
+    const savingPerSet = Math.max(0, sum - packPrice(offer, sum));
+    if (savingPerSet <= 0) continue;
+    const saving = savingPerSet * sets;
+    applied.push({ id: offer.id, name: offer.name ?? offer.id, sets, savingCOP: saving });
     total += saving;
   }
   return { packDiscountCOP: total, packs: applied };

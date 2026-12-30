@@ -25,7 +25,7 @@
 
 ## 2. Estado del repositorio
 
-**Al cierre del 2026-12-30, `main` = `fa02a9d`** (incluye los pedidos completos). Hay **una rama abierta sin integrar:** `fix/quitar-cualquier-prenda` (commit `d64a597`), con su Pull Request pendiente de aprobar. Sale de `main` y se puede integrar sola. Las ramas `feat/pedidos-*` ya están integradas (PR #16, #17 y #18) pero siguen existiendo en GitHub.
+**Al cierre de la sesión 2 del 2026-12-30, `main` = `5fe9880`**, con los pedidos completos (PR #16, #17, #18) y el `−` de la lista (PR #20). Hay **una rama abierta sin integrar:** `fix/pack-por-conjunto-y-stock`, con su Pull Request pendiente de aprobar. Sale de `main`. Las ramas viejas `feat/pedidos-*` y `fix/quitar-cualquier-prenda` ya están integradas y siguen existiendo en GitHub.
 
 | Pull Request | Qué trajo | Estado |
 |---|---|---|
@@ -40,7 +40,8 @@
 | #16 | Pedidos en base de datos, Entrega 1: migración `0007`, API y pruebas | Mezclado |
 | #17 | Pedidos, Entrega 2: la sala manda el pedido al servidor; ofertas y cupones con precio en el servidor | Mezclado |
 | #18 | Pedidos, Entrega 3: el panel y el Inicio leen los pedidos del servidor; confirmar pago y marcar entregado | Mezclado |
-| — | Lista de productos: el `−` quita cualquier prenda (`d64a597`) | Rama `fix/quitar-cualquier-prenda`, **pendiente de PR** |
+| #20 | Lista de productos: el `−` quita cualquier prenda | Mezclado |
+| — | Pack por conjunto (cada juego completo cobra el pack) y el inventario ya no se descuenta en la sala | Rama `fix/pack-por-conjunto-y-stock`, **pendiente de PR** |
 
 ---
 
@@ -178,8 +179,8 @@ Se parte en tres entregas. **El criterio de aceptación de todo P0** sigue siend
 
 ### P0b — Deudas que quedaron de los pedidos (en orden sugerido)
 1. **Pago real (Módulo 13).** Hoy el pago es una simulación (Bold Sandbox) y el vendedor confirma el pago a mano. Cuando haya pasarela, debe ser ella quien marque el pedido como pagado. Sin proveedor elegido todavía: pedir al dueño que decida.
-2. **Quitar el descuento de unidades del navegador** en `BuyerRoomPage.tsx`. La sala todavía descuenta de su copia del catálogo cuando la simulación da «Aprobado». El descuento real ya lo hace el servidor al confirmar el pago.
-3. **Pack comprado dos veces** en el mismo pedido: el segundo se cobra a precio de lista. Hay que aplicar el pack por cada conjunto completo.
+2. ~~**Quitar el descuento de unidades del navegador**~~ **HECHO** en la rama `fix/pack-por-conjunto-y-stock`: la sala ya no descuenta; solo lo hace el servidor al confirmar el pago.
+3. ~~**Pack comprado dos veces**~~ **HECHO** en la rama `fix/pack-por-conjunto-y-stock`: cada conjunto completo cobra el pack; el número de conjuntos lo marca el producto con menos unidades. Verificado: dos conjuntos dan 356.490 en la aplicación local.
 4. **Productos sumados con `+` no piden talla.** El servidor toma la primera talla con unidades. Debería preguntarla como la línea «Elegir».
 5. **Upsell «mejora a Premium»** no tiene precio en el servidor. Hoy el pedido se cobra con los dos productos a precio de lista si el comprador los lleva sueltos.
 6. **Ofertas y cupones viven dentro de `commercial_json`**, no en tablas propias. Falta una pantalla para administrarlos desde `/ofertas` que sea la fuente única.
@@ -251,7 +252,7 @@ Checkout con precios en servidor y reserva de stock (Módulo 11); transmisiones 
 2. **¿Se congelan los Agentes IA** hasta tener ventas reales? Recomendación: sí.
 3. **¿Se sacan del backlog las 8 funciones** que dependen de vender? Recomendación: sí, anotadas y sin tocar.
 4. **`AGENTS.md` dice que los agentes no escriben secretos en `.env`.** El 2026-12-29 el dueño pidió configurar `AI_KEYS_SECRET` y se hizo. ¿Se actualiza la regla o fue una excepción?
-5. **¿Se integra el PR de `fix/quitar-cualquier-prenda`?** Está probado (8 comprobaciones en navegador real y 340 pruebas).
+5. ~~¿Se integra el PR de `fix/quitar-cualquier-prenda`?~~ **Integrado** (PR #20).
 6. **¿Se borran las ramas ya integradas en GitHub?** Son las `feat/pedidos-*`, `fix/selector-modelos-visible` y `docs/traspaso-auditoria`.
 7. **Siguiente bloque de trabajo:** pago real (Módulo 13), transmisiones de verdad (Módulo 5) o que el Inicio lea la analítica del servidor (P4). Recomendación: pago real, porque ya hay pedidos que cobrar.
 
@@ -277,11 +278,11 @@ git fetch origin
 Set-Location app
 pnpm db:up             # Docker Desktop debe estar abierto
 pnpm db:status         # debe llegar hasta 0007_orders
-pnpm test              # 340 pruebas
+pnpm test              # 342 pruebas
 pnpm run build
 ```
 
-Estado de la rama al cierre: `main` (`fa02a9d`). Para continuar con el arreglo pendiente: `git checkout fix/quitar-cualquier-prenda`.
+Estado de la rama al cierre: `main` (`5fe9880`). Para revisar el arreglo pendiente: `git checkout fix/pack-por-conjunto-y-stock`.
 Reconstruir la aplicación tras un cambio: `docker compose up -d --build app` desde la raíz. Abrir `http://localhost:47915`.
 
 Instalación nueva: copiar `.env.example` a `.env`, completar `POSTGRES_PASSWORD`, `DATABASE_URL`, `AUTH_SECRET` y `AI_KEYS_SECRET`; luego `pnpm install`, `pnpm db:migrate`, `pnpm db:seed`, `pnpm auth:create-owner`.
@@ -307,6 +308,7 @@ Panel de Supabase local: `http://localhost:8700`.
 | 2026-12-28 | Checkout con departamento y municipio de Colombia y autorización Ley 1581 (PR #8). Documento de análisis de analítica y agentes (PR #9). Eventos de la sala guardados en el servidor, migración `0005`, `product_click` con producto (PR #10). Agentes IA con modelo por agente, límites de tokens y registro de consumo, migración `0006` (PR #11). Catálogo de modelos por proveedor (PR #12). | Leer analítica desde el servidor; traspaso sin escribir. |
 | 2026-12-29 | **Auditoría del sistema** (sección 4). Configurado `AI_KEYS_SECRET` en el `.env` local a pedido del dueño. `.gitignore` blindado: ninguna copia del `.env` puede subirse. Arreglado el selector de modelos: la lista se abre al guardar la clave, el modelo predeterminado se puede cambiar en «Modelos y consumo», y se aceptan los 29 alias `~latest` de OpenRouter que antes el servidor rechazaba (PR #14). Traspaso escrito. | Las 4 decisiones de la sección 8. Empezar por P0 (pedidos reales) si el dueño aprueba. |
 | 2026-12-30 | **Pedidos reales completos (Módulo 14):** la tienda guarda cada pedido, calcula el dinero en el servidor (pack, cupón, envío), registra la autorización Ley 1581 y descuenta inventario al confirmar el pago. La sala lo envía al servidor y el panel lo lee de ahí, con confirmar o rechazar pago y marcar entregado (PR #16, #17 y #18). Arreglado: el `−` de la lista de productos quita cualquier prenda (rama `fix/quitar-cualquier-prenda`, pendiente de PR). Verificado en navegador real de punta a punta y 340 pruebas. | Ver P0b. Decidir pago real, integrar el PR pendiente y borrar ramas viejas. |
+| 2026-12-30 (sesión 2) | Integrado el arreglo del `−` (PR #20). Pack por conjunto: cada juego completo de un pack cobra el pack, y el número de juegos lo marca el producto con menos unidades. La sala dejó de descontar inventario en su copia; solo lo hace el servidor al confirmar el pago. Verificado con pruebas (52 de pedidos, 342 en total) y con un pedido real en la aplicación local. | Pendiente: aprobar el PR de `fix/pack-por-conjunto-y-stock`. Ver P0b puntos 1, 4, 5 y 6. |
 
 ### 2026-12-29 (tarde) — Pedidos en base de datos, Entrega 1
 - **Qué se hizo:** migración `0007_orders`, módulo `app/server/orders/` (validación, cálculo del dinero y rutas), sección Envíos en la configuración, retiro del prototipo de pedidos en memoria. 41 pruebas nuevas: 328 en total, ninguna falla.

@@ -179,9 +179,9 @@ describe("Validación del pedido", () => {
 
 describe("Packs y cupones (cálculo puro)", () => {
   const lineas = [
-    { productId: "cam-01", unitPriceCOP: 69_900 },
-    { productId: "cam-02", unitPriceCOP: 99_900 },
-    { productId: "gor-01", unitPriceCOP: 39_900 },
+    { productId: "cam-01", unitPriceCOP: 69_900, qty: 1 },
+    { productId: "cam-02", unitPriceCOP: 99_900, qty: 1 },
+    { productId: "gor-01", unitPriceCOP: 39_900, qty: 1 },
   ];
 
   test("el precio del pack respeta lo que configuró la tienda", () => {
@@ -200,6 +200,32 @@ describe("Packs y cupones (cálculo puro)", () => {
     assert.equal(packDiscountFor([{ ...pack, active: false }], lineas).packDiscountCOP, 0);
     // Una oferta que no es pack (un solo producto) no descuenta nada.
     assert.equal(packDiscountFor([{ id: "bump", bundleProductIds: ["gor-01"], priceCOP: 1, active: true }], lineas).packDiscountCOP, 0);
+  });
+
+  test("dos conjuntos completos cobran el pack dos veces", () => {
+    const pack = { id: "bundle", name: "Pack", bundleProductIds: ["cam-01", "cam-02", "gor-01"], priceCOP: 178_245, active: true };
+    const dos = [
+      { productId: "cam-01", unitPriceCOP: 69_900, qty: 2 },
+      { productId: "cam-02", unitPriceCOP: 99_900, qty: 2 },
+      { productId: "gor-01", unitPriceCOP: 39_900, qty: 2 },
+    ];
+    const r = packDiscountFor([pack], dos);
+    assert.equal(r.packs[0].sets, 2);
+    assert.equal(r.packDiscountCOP, 2 * (209_700 - 178_245));
+  });
+
+  test("el número de conjuntos lo marca el producto con menos unidades", () => {
+    const pack = { id: "bundle", name: "Pack", bundleProductIds: ["cam-01", "cam-02", "gor-01"], priceCOP: 178_245, active: true };
+    // Dos camisetas básicas en dos tallas distintas, una premium y una gorra: solo hay 1 conjunto completo.
+    const lineas = [
+      { productId: "cam-01", unitPriceCOP: 69_900, qty: 1 },
+      { productId: "cam-01", unitPriceCOP: 69_900, qty: 1 },
+      { productId: "cam-02", unitPriceCOP: 99_900, qty: 1 },
+      { productId: "gor-01", unitPriceCOP: 39_900, qty: 1 },
+    ];
+    const r = packDiscountFor([pack], lineas);
+    assert.equal(r.packs[0].sets, 1);
+    assert.equal(r.packDiscountCOP, 209_700 - 178_245);
   });
 
   test("un pack más caro que sus productos no sube el precio", () => {
