@@ -58,10 +58,12 @@ Leyenda: `[x]` Completo en frontend demo · `[~]` Parcial · `[ ]` Pendiente de 
 - [x] Paso 4 con NIT, redes sociales, `Copiar` referencia y `Compartir`
 - [x] `/pedidos` con `DateRangePicker` de rangos, buscador y exportación CSV real
 - [x] Pestañas `Pedidos`, `Carritos abandonados` e `Informes`
-- [~] Pedidos en base de datos (tablas `orders` y `order_items`, migración `0007`): el servidor crea el pedido, calcula todo el dinero desde el catálogo, guarda la autorización de la Ley 1581 con fecha e IP, numera consecutivo, no duplica por doble clic y descuenta inventario al aprobar. **Falta conectar la sala del comprador y el panel: ambos siguen usando `localStorage`, así que el dueño todavía no ve los pedidos en pantalla**
-- [~] Configuración → Envíos guardada en el servidor (`commercial_json.shipping`), para que el costo de envío lo calcule el servidor y no el navegador
+- [~] Pedidos en base de datos (tablas `orders` y `order_items`, migración `0007`): el servidor crea el pedido, calcula todo el dinero desde el catálogo, guarda la autorización de la Ley 1581 con fecha e IP, numera consecutivo, no duplica por doble clic y descuenta inventario al aprobar
+- [x] La sala del comprador registra el pedido en la tienda antes de pagar; la referencia y el total los confirma el servidor, y si el pedido se rechaza el comprador ve el motivo
+- [ ] **El panel del vendedor lee los pedidos del servidor.** Hoy sigue leyendo del `localStorage` de su navegador, así que el dueño todavía no ve en pantalla los pedidos reales aunque ya estén guardados
+- [x] Ofertas y cupones con precio en el servidor (`commercial_json.offers` y `commercial_json.coupons`): el pack se reconoce cuando el carrito trae todos sus productos, y los cupones admiten porcentaje o importe fijo
 - [ ] Reserva de stock 15 min (`inventory_reservations` existe pero no se usa), pasarelas reales y envío programado real
-- [ ] Ofertas, upsell y packs validados en el servidor (hoy solo existen en el navegador: un pedido con pack se cobraría a precio de lista)
+- [ ] El upsell «mejora a Premium» con precio en el servidor (el pack y el order bump ya lo tienen)
 
 ## Configuración (10 pestañas)
 - [x] `General`, `En vivo`, `Banners`, `Pagos`, `Envíos`, `Políticas`, `Tracking`, `IA y MCP`, `Dominio`, `Avanzada`

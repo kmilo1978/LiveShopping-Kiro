@@ -6,10 +6,34 @@ import { HttpError } from "../auth/http.mjs";
 import { consumeStock } from "../products/service.mjs";
 
 /**
- * Cupones válidos mientras no exista el módulo de cupones. Porcentaje de descuento sobre el subtotal.
- * Vive en el servidor a propósito: el navegador nunca decide cuánto se descuenta.
+ * Cupones que la tienda tiene de fábrica, los mismos que ofrece la sala.
+ * Si la tienda guarda su propia lista en Configuración, esa manda y esta se ignora.
  */
-export const COUPONS = Object.freeze({ BIENVENIDO10: 10, LIVE15: 15 });
+export const DEFAULT_COUPONS = Object.freeze([
+  { code: "BIENVENIDO10", kind: "percent", value: 10, active: true },
+  { code: "LIVE15", kind: "percent", value: 15, active: true },
+  { code: "LIVE10", kind: "percent", value: 10, active: true },
+  { code: "FIJO5000", kind: "fixed", value: 5000, active: true },
+]);
+
+/**
+ * Ofertas de fábrica: el mismo pack que la sala muestra por defecto (`DEFAULT_PACK` en
+ * `app/src/data/offers.ts`). Hace falta porque la configuración de ofertas solo llega al servidor
+ * cuando el dueño abre el panel; sin esto, un pedido con pack se cobraría a precio de lista.
+ * Como el pack exige que estén todos sus productos, en una tienda con otro catálogo nunca aplica.
+ */
+export const DEFAULT_OFFERS = Object.freeze([
+  Object.freeze({
+    id: "bundle",
+    type: "Bundle",
+    name: "Pack completo (3 productos)",
+    priceCOP: 178_245,
+    compareAtCOP: 209_700,
+    discountPct: 15,
+    bundleProductIds: Object.freeze(["cam-01", "cam-02", "gor-01"]),
+    active: true,
+  }),
+]);
 
 /** Configuración de envíos por defecto cuando la tienda todavía no la guardó. */
 export const DEFAULT_SHIPPING = Object.freeze({ baseCOP: 0, freeFromCOP: 0 });
@@ -26,21 +50,82 @@ export function shippingFor(shipping, { deliveryMethod, payableBeforeShipping })
   return base;
 }
 
-/** Lee la configuración de envíos guardada por la tienda (Configuración → Envíos). */
-export async function readShippingConfig(db, storeId) {
-  const { rows } = await db.query("SELECT commercial_json FROM store_settings WHERE store_id = $1", [storeId]);
-  const s = rows[0]?.commercial_json?.shipping;
-  return s && typeof s === "object" ? s : DEFAULT_SHIPPING;
+/**
+ * Lee la configuración que decide el dinero de un pedido:
+ *   - Envíos: Configuración → Envíos, que el panel guarda dentro de `switches_json`
+ *     (`shippingBaseCOP` y `freeShippingFromCOP`), el mismo sitio del que lee la sala.
+ *   - Ofertas y cupones: `commercial_json`. Si la tienda no guardó cupones, se usan los de fábrica.
+ */
+export async function readPricingConfig(db, storeId) {
+  const { rows } = await db.query("SELECT switches_json, commercial_json FROM store_settings WHERE store_id = $1", [storeId]);
+  const live = rows[0]?.switches_json ?? {};
+  const commercial = rows[0]?.commercial_json ?? {};
+  const savedOffers = Array.isArray(commercial.offers) && commercial.offers.length > 0 ? commercial.offers : DEFAULT_OFFERS;
+  const savedCoupons = Array.isArray(commercial.coupons) && commercial.coupons.length > 0 ? commercial.coupons : DEFAULT_COUPONS;
+  return {
+    shipping: { baseCOP: live.shippingBaseCOP, freeFromCOP: live.freeShippingFromCOP },
+    offers: savedOffers,
+    coupons: savedCoupons,
+  };
+}
+
+/**
+ * Precio final de un pack: el número tachado menos su porcentaje de descuento.
+ * Si la oferta trae `priceCOP`, ese manda (es lo que configuró la tienda).
+ */
+export function packPrice(offer, sumOfProducts) {
+  if (Number.isInteger(offer?.priceCOP) && offer.priceCOP > 0) return offer.priceCOP;
+  const compareAt = Number.isInteger(offer?.compareAtCOP) && offer.compareAtCOP > 0 ? offer.compareAtCOP : sumOfProducts;
+  const pct = Math.max(0, Math.min(90, Math.round(Number(offer?.discountPct) || 0)));
+  return Math.max(0, Math.round(compareAt * (1 - pct / 100)));
+}
+
+/**
+ * Descuento por packs. Si el carrito trae al menos una unidad de cada producto de un pack activo,
+ * ese conjunto se cobra al precio del pack. Es la misma promesa que ve el comprador en el banner.
+ * Cada pack se aplica una sola vez por pedido, para no encadenar descuentos sobre descuentos.
+ */
+export function packDiscountFor(offers, lines) {
+  const unitPriceById = new Map();
+  for (const l of lines) if (!unitPriceById.has(l.productId)) unitPriceById.set(l.productId, l.unitPriceCOP);
+
+  const applied = [];
+  let total = 0;
+  for (const offer of offers) {
+    if (offer?.active === false) continue;
+    const ids = Array.isArray(offer?.bundleProductIds) ? offer.bundleProductIds : [];
+    if (ids.length < 2) continue;
+    if (!ids.every((id) => unitPriceById.has(id))) continue;
+    const sum = ids.reduce((acc, id) => acc + unitPriceById.get(id), 0);
+    const saving = Math.max(0, sum - packPrice(offer, sum));
+    if (saving <= 0) continue;
+    applied.push({ id: offer.id, name: offer.name ?? offer.id, savingCOP: saving });
+    total += saving;
+  }
+  return { packDiscountCOP: total, packs: applied };
+}
+
+/** Descuento del cupón sobre una base. Devuelve null si el código no existe o está apagado. */
+export function couponDiscountFor(coupons, code, base) {
+  if (!code) return null;
+  const clean = code.trim().toUpperCase();
+  const found = (coupons ?? []).find((c) => String(c?.code ?? "").toUpperCase() === clean && c?.active !== false);
+  if (!found) return null;
+  const value = Math.max(0, Math.round(Number(found.value) || 0));
+  if (value === 0) return null;
+  const amount = found.kind === "fixed" ? Math.min(value, base) : Math.round(base * (Math.min(90, value) / 100));
+  return { code: clean, kind: found.kind === "fixed" ? "fixed" : "percent", value, amountCOP: amount };
 }
 
 /**
  * Convierte las líneas que pidió el navegador en líneas de pedido con precios reales,
- * y calcula subtotal, descuento, envío y total.
+ * y calcula subtotal, descuentos (pack y cupón), envío y total.
  *
  * Rechaza con un mensaje claro si un producto no existe, no está activo, la talla no existe
  * o no hay unidades suficientes.
  */
-export async function priceOrder(db, storeId, data, shipping) {
+export async function priceOrder(db, storeId, data, pricing) {
+  const { shipping, offers = [], coupons = [] } = pricing ?? {};
   const ids = [...new Set(data.items.map((i) => i.productId))];
   const { rows } = await db.query(
     `SELECT p.id, p.sku, p.name, p.price_cop, p.status, p.track_inventory,
@@ -76,20 +161,27 @@ export async function priceOrder(db, storeId, data, shipping) {
     };
   });
 
-  const subtotalCOP = lines.reduce((sum, l) => sum + l.lineTotalCOP, 0);
-  const code = data.couponCode ? data.couponCode.toUpperCase() : null;
-  const couponPercent = code && Object.hasOwn(COUPONS, code) ? COUPONS[code] : null;
-  const discountCOP = couponPercent ? Math.round(subtotalCOP * (couponPercent / 100)) : 0;
-  const shippingCOP = shippingFor(shipping, { deliveryMethod: data.deliveryMethod, payableBeforeShipping: subtotalCOP - discountCOP });
+  const listTotalCOP = lines.reduce((sum, l) => sum + l.lineTotalCOP, 0);
+  // Primero el pack (es un precio de conjunto), después el cupón sobre lo que queda.
+  const { packDiscountCOP, packs } = packDiscountFor(offers, lines);
+  const subtotalCOP = Math.max(0, listTotalCOP - packDiscountCOP);
+  const coupon = couponDiscountFor(coupons, data.couponCode, subtotalCOP);
+  const couponCOP = coupon ? Math.min(coupon.amountCOP, subtotalCOP) : 0;
+  const shippingCOP = shippingFor(shipping, { deliveryMethod: data.deliveryMethod, payableBeforeShipping: subtotalCOP - couponCOP });
 
   return {
     lines,
+    // El subtotal que se guarda ya tiene aplicado el precio del pack, para que el total cuadre
+    // con lo que el comprador vio: subtotal − cupón + envío.
     subtotalCOP,
-    discountCOP,
+    listTotalCOP,
+    packDiscountCOP,
+    packs,
+    discountCOP: couponCOP,
     shippingCOP,
-    totalCOP: subtotalCOP - discountCOP + shippingCOP,
-    couponCode: couponPercent ? code : null,
-    couponPercent,
+    totalCOP: subtotalCOP - couponCOP + shippingCOP,
+    couponCode: coupon ? coupon.code : null,
+    couponPercent: coupon && coupon.kind === "percent" ? coupon.value : null,
   };
 }
 
@@ -113,8 +205,8 @@ export async function createOrder(pool, store, data, { ip = null } = {}) {
       return { duplicated: true, id: existing.rows[0].id };
     }
 
-    const shipping = await readShippingConfig(client, store.id);
-    const priced = await priceOrder(client, store.id, data, shipping);
+    const pricing = await readPricingConfig(client, store.id);
+    const priced = await priceOrder(client, store.id, data, pricing);
 
     const { rows: nextRows } = await client.query(
       "SELECT COALESCE(MAX(reference_number), 1042) + 1 AS next FROM orders WHERE store_id = $1",
