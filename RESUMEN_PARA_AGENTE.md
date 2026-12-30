@@ -25,7 +25,7 @@
 
 ## 2. Estado del repositorio
 
-**Rama en curso: `feat/pedidos-base-datos`** (Entrega 1 de los pedidos, pendiente de Pull Request). Todo lo anterior está mezclado en `main` (`e1a124d`).
+**Dos ramas en curso, en este orden:** `feat/pedidos-base-datos` (Entrega 1) y `feat/pedidos-sala-comprador` (Entrega 2, construida encima de la anterior). **Hay que integrar la Entrega 1 primero.** Todo lo anterior está mezclado en `main` (`e1a124d`).
 
 | Pull Request | Qué trajo | Estado |
 |---|---|---|
@@ -38,6 +38,7 @@
 | #14 | Arreglos del selector, `.gitignore` blindado, alias `~latest` | Mezclado |
 | #15 | Traspaso de sesión, auditoría y backlog evaluado (documentación) | Mezclado |
 | — | **Pedidos en base de datos, Entrega 1**: migración `0007`, API y 41 pruebas | Rama `feat/pedidos-base-datos` |
+| — | **Pedidos, Entrega 2**: la sala del comprador manda el pedido al servidor; ofertas y cupones con precio en el servidor | Rama `feat/pedidos-sala-comprador` |
 
 ---
 
@@ -45,7 +46,8 @@
 
 - **Aplicación:** `http://localhost:47915`, `/api/health` responde `ok`. **Es la única URL válida.** El puerto `5180` lo ocupa el Vite de la copia vieja `Live Shoping DEMO`, que no tiene estas funciones.
 - **Base de datos:** PostgreSQL en Docker (`127.0.0.1:5433`), 7 migraciones aplicadas (hasta `0007_orders`), 19 tablas.
-- **Pruebas:** `pnpm test` = **328 pasando**. `pnpm run build` correcto.
+- **Pruebas:** `pnpm test` = **340 pasando**. `pnpm run build` correcto.
+- **Prueba inestable conocida:** en una de cada cuatro corridas aproximadamente, `server/db/db.test.mjs` falla al correr en paralelo con los demás archivos (crea y borra bases de datos mientras trece archivos usan el mismo servidor). Suelto (`pnpm run test:db`) siempre pasa. Conviene aislarlo.
 - **Probado con datos reales:** listas públicas de OpenRouter (491 modelos) y NVIDIA (33); eventos de analítica contra la base real; selección de modelos en navegador real (Edge); **creación de un pedido contra la aplicación que corre en `localhost:47915`**, comprobando que el servidor calcula el total, que repetir el envío no duplica el pedido y que un total enviado por el navegador se rechaza (el pedido de prueba se borró después).
 - **Probado solo con respuestas simuladas:** las listas de modelos de Anthropic, Gemini, OpenAI y Meta. La lectura sigue su documentación y puede necesitar ajustes al primer uso con una clave real.
 
@@ -57,7 +59,7 @@ Se midieron endpoints, pruebas, tablas y líneas de código. Resultados:
 
 ### 4.1 Hallazgo crítico: un pedido real nunca llega al vendedor
 
-> **Al 29 de diciembre:** la mitad del servidor ya está resuelta (P0, Entrega 1: el pedido se crea y se guarda en la base de datos). La sala y el panel **todavía** usan `localStorage`, así que el hallazgo sigue vigente para el usuario final hasta terminar las Entregas 2 y 3.
+> **Al 30 de diciembre:** el pedido ya se crea en la base de datos (Entrega 1) y la sala del comprador ya lo manda allí (Entrega 2). **Falta el panel del vendedor** (Entrega 3): sigue leyendo del `localStorage` de su navegador, así que el dueño todavía no ve los pedidos en pantalla aunque ya estén guardados.
 
 El comprador guarda el pedido en el `localStorage` de **su** navegador (`app/src/pages/BuyerRoomPage.tsx:798`). El panel de Pedidos lo lee del `localStorage` del navegador **del vendedor** (`app/src/pages/AdminSimplePages.tsx`). Son dos navegadores distintos.
 
@@ -137,22 +139,32 @@ Se parte en tres entregas. **El criterio de aceptación de todo P0** sigue siend
 - Se retiró el prototipo en memoria `POST /api/checkout` y `GET /api/orders` de `app/server/index.mjs`: inventaba precios con un catálogo escrito a mano y nadie lo usaba.
 - 41 pruebas nuevas (328 en total).
 
-**Entrega 2 — Conectar al comprador · PENDIENTE**
-- `app/src/pages/BuyerRoomPage.tsx` (línea ~798) deja de escribir en `localStorage` y envía el pedido al servidor.
-- Si el servidor rechaza el pedido, el comprador lo ve. Hoy se le dice «confirmado» pase lo que pase.
-- Conectar el resultado del pago (Bold sigue simulado) con el estado del pedido. Hoy todo pedido nace «Pendiente» a propósito: el navegador no decide si un pago está aprobado.
+**Entrega 2 — Conectar al comprador · HECHA** (rama `feat/pedidos-sala-comprador`, pendiente de Pull Request)
+- `app/src/pages/BuyerRoomPage.tsx` registra el pedido en el servidor **antes** de pagar, con `app/src/data/ordersApi.ts`. Si el servidor lo rechaza, el comprador ve el motivo y no avanza. Antes se le decía «confirmado» pasara lo que pasara.
+- La referencia y el total que ve el comprador son los que devolvió el servidor, no los que calculó su navegador. Ya no se inventan referencias `DEMO-xxxx`.
+- **Corregido un error de la Entrega 1:** el servidor buscaba la tarifa de envío en `commercial_json.shipping`, un sitio que nadie escribe. El panel la guarda en `switches_json` (`shippingBaseCOP`, `freeShippingFromCOP`), que es de donde lee la sala. Con el error, un pedido con envío de 12.000 se habría cobrado sin envío.
+- **Ofertas y cupones pasan a tener precio en el servidor.** Era obligatorio: vivían solo en el navegador, así que un pack de 178.245 se habría cobrado a 209.700 de lista. Ahora se guardan en `commercial_json.offers` y `commercial_json.coupons`, los sube `settingsSync.ts` y el servidor aplica el precio del pack cuando el carrito trae todos sus productos.
+- Cupones reconocidos por el servidor: los de la tienda (código → porcentaje) más `LIVE10` y `FIJO5000`, que la sala traía escritos en su código. Un cupón inventado descuenta cero.
+- Si la tienda todavía no guardó sus ofertas, el servidor usa el mismo pack de fábrica que muestra la sala, para no cobrar de más mientras el dueño no abra el panel.
+- **Puente temporal:** la sala sigue escribiendo una copia del pedido en `localStorage`, con las cifras del servidor, para que `/pedidos` muestre algo hasta la Entrega 3. Esa copia se retira en la Entrega 3.
+- Conectar el resultado del pago (Bold sigue simulado) con el estado del pedido sigue pendiente. Todo pedido nace «Pendiente» a propósito: el navegador no decide si un pago está aprobado.
+- **Verificado en navegador real** (Edge contra `localhost:47915`): 10 comprobaciones del recorrido completo de compra. El pedido llegó al servidor con 201, la sala mostró `#1043` y en la base quedó subtotal 69.900 + envío 12.000 = 81.900, con talla M, color Blanco, identificador de sesión e IP del consentimiento. Además, por API: pack cobrado a 178.245 (no 209.700), cupón sobre el precio del pack, `FIJO5000` restando 5.000 y un cupón inventado sin efecto. Los pedidos de prueba se borraron.
 
 **Entrega 3 — Conectar el panel · PENDIENTE**
 - `app/src/pages/AdminSimplePages.tsx` y `BroadcastControlPage.tsx` leen de `GET /api/orders` en vez de `localStorage`.
 - Rescatar los pedidos que hoy estén guardados en el navegador del dueño para que no se pierdan.
 - `app/src/data/orders.ts` deja de ser la fuente de datos (hoy mezcla pedidos guardados con 4 de ejemplo).
 
-**Deudas anotadas de la Entrega 1**
+**Deudas anotadas de las Entregas 1 y 2**
 1. El municipio se valida como texto. El departamento sí se valida contra los 33 de la lista, pero la pareja departamento/municipio no se comprueba en el servidor: la lista de más de 1.100 municipios vive solo en `app/src/data/colombia.ts`. Para validarla habría que compartir esos datos entre la sala y el servidor.
-2. Los cupones (`BIENVENIDO10`, `LIVE15`) son una constante en `app/server/orders/service.mjs`, no una tabla. La sala conoce otros (`LIVE10`, `FIJO5000`) que el servidor no aplica: hay que unificarlos en la Entrega 2.
-3. Las ofertas (upsell, order bump y packs de `app/src/data/offers.ts`) todavía no existen en el servidor. Un pedido con pack hoy se cobraría a precio de lista.
-4. El límite de pedidos por IP usa la IP de la conexión: detrás de Docker o un proxy, varios compradores pueden compartir IP. Es la misma deuda que la analítica.
-5. `inventory_reservations` (migración `0004`) sigue sin usarse: no hay reserva de unidades mientras la persona paga.
+2. **Resuelto en la Entrega 2:** cupones y ofertas ya tienen precio en el servidor. Queda que vivan en tablas propias en vez de dentro de `commercial_json`, y que el panel tenga una pantalla para administrarlos.
+3. Un pack comprado dos veces en el mismo pedido solo recibe el descuento una vez. El segundo se cobra a precio de lista.
+4. Los productos agregados con el botón `+` del carrusel no piden talla: el servidor toma la primera talla con unidades. Debería preguntarla.
+5. El upsell «mejora a Premium» todavía no cambia el precio en el servidor: se cobran los dos productos a precio de lista si el comprador los lleva sueltos.
+6. La bajada de cupones desde el servidor no se hace (comparten clave con productos y transmisiones en el navegador, y bajarlos pisaría ese estado). Solo suben.
+7. El límite de pedidos por IP usa la IP de la conexión: detrás de Docker o un proxy, varios compradores pueden compartir IP. Es la misma deuda que la analítica.
+8. `inventory_reservations` (migración `0004`) sigue sin usarse: no hay reserva de unidades mientras la persona paga.
+9. La sala sigue descontando unidades en su propia copia del catálogo cuando el pago se aprueba. El descuento de verdad lo hace el servidor al aprobar el pedido; hay que quitar el del navegador en la Entrega 3.
 
 ### P1 — Resolver la tienda por URL o dominio · NO INICIADO · el dueño pidió dejarlo para después
 - Hoy `PUBLIC_SLUG = "essentials-store"` está fijo en `app/src/data/productsApi.ts` (lo usa también `app/src/data/events.ts`); `app/server/static.mjs` entrega el mismo panel para cualquier host; `store_domains` existe (migración `0001`, con verificación CNAME) pero no se usa para resolver tiendas.
@@ -194,6 +206,8 @@ Checkout con precios en servidor y reserva de stock (Módulo 11); transmisiones 
 | Función | Archivos |
 |---|---|
 | Pedidos (base de datos, API, dinero) | `app/server/orders/index.mjs`, `app/server/orders/service.mjs`, `app/server/orders/schema.mjs`, `app/server/db/migrations/0007_orders.up.sql` |
+| Pedidos (sala del comprador) | `app/src/data/ordersApi.ts`, `app/src/pages/BuyerRoomPage.tsx` (`buildOrderItems`, `completeCheckout`) |
+| Ofertas y cupones con precio en el servidor | `app/server/store/settings.mjs` (secciones `offers` y `coupons`), `app/src/data/settingsSync.ts` |
 | Agentes IA (catálogo, límites, consumo) | `app/server/ai/agents.mjs`, `app/server/ai/index.mjs`, `app/server/ai/store.mjs` |
 | Proveedores de IA y cifrado de claves | `app/server/ai/providers.mjs`, `app/server/ai/vault.mjs` |
 | Catálogo de modelos por proveedor | `app/server/ai/models.mjs`, `app/src/components/ModelPicker.tsx` |
@@ -273,3 +287,13 @@ Panel de Supabase local: `http://localhost:8700`.
 - **Fuera de lo planeado:** hubo que añadir la configuración de Envíos al servidor. Sin ella el servidor no podía calcular el costo de envío y el total no habría sido de verdad autoritativo.
 - **Verificado en local:** pedido real creado contra `http://localhost:47915`, total calculado por el servidor (179.700 − 17.970 de cupón = 161.730), reenvío del mismo pedido devuelto sin duplicar, total inventado por el navegador rechazado, panel sin sesión con 401. El pedido de prueba se borró.
 - **Siguiente paso:** Entrega 2 (conectar la sala del comprador).
+
+### 2026-12-30 — Pedidos, Entrega 2: la sala del comprador manda el pedido al servidor
+- **Qué se hizo:** `app/src/data/ordersApi.ts` y el nuevo `completeCheckout` de `BuyerRoomPage.tsx`: el pedido se registra en la tienda antes de pagar y la referencia y el total los decide el servidor. Ofertas y cupones pasaron a tener precio en el servidor. 12 pruebas nuevas: 340 en total.
+- **Dos cosas que aparecieron al conectar y cambiaron el plan:**
+  1. La tarifa de envío que lee el servidor estaba en el sitio equivocado (error mío de la Entrega 1). El panel la guarda en `switches_json`, no en `commercial_json`.
+  2. Las ofertas y los cupones solo existían en el navegador. Sin subirlos al servidor, un pack de 178.245 se habría cobrado a 209.700. Por eso la Entrega 2 creció: no era opcional.
+- **Decisión de diseño:** el servidor detecta el pack solo. Si el carrito trae todos los productos de un pack activo, les aplica el precio del pack. Así funciona igual si el comprador pulsa «Ver pack» o si arma el combo producto por producto.
+- **Decisión de diseño:** el pedido se crea **antes** de pagar. Si el pago falla, el pedido queda «Pendiente» y el vendedor lo ve igual, en vez de perderse.
+- **Verificado en navegador real:** 10 comprobaciones del recorrido completo, y cuatro escenarios de precio por API (pack, pack con cupón, cupón de importe fijo y cupón inventado). Los pedidos de prueba se borraron.
+- **Siguiente paso:** Entrega 3 (el panel lee del servidor y se retira la copia del navegador).

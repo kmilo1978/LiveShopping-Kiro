@@ -7,6 +7,7 @@
 import { useSyncExternalStore } from "react";
 import { CHECKOUT_FLOW_KEY, LETY_URL_KEY, PAYMENTS_KEY, POLICIES_KEY, POLICY_TITLES } from "./settings";
 import { TRACKING_KEY } from "./tracking";
+import { OFFERS_STORAGE_KEY } from "./offers";
 
 export const EXTRA_KEY = "mi_tienda_extra_settings_v1";
 export const LIVE_KEY = "mi_tienda_live_prefs_v1";
@@ -15,10 +16,12 @@ export const PUBLIC_STORE_SLUG = "essentials-store";
 const DIRTY_KEY = "ls_settings_dirty";
 const DEBOUNCE_MS = 800;
 
-export type Section = "general" | "live" | "payments" | "checkout" | "tracking" | "policies";
-const SECTIONS: Section[] = ["general", "live", "payments", "checkout", "tracking", "policies"];
+export type Section = "general" | "live" | "payments" | "checkout" | "offers" | "coupons" | "tracking" | "policies";
+const SECTIONS: Section[] = ["general", "live", "payments", "checkout", "offers", "coupons", "tracking", "policies"];
 type Doc = Partial<Record<Section, unknown>>;
-const WATCHED = new Set([EXTRA_KEY, LIVE_KEY, PAYMENTS_KEY, POLICIES_KEY, TRACKING_KEY, CHECKOUT_FLOW_KEY, LETY_URL_KEY]);
+/** Los cupones viven dentro del estado de la tienda, junto a productos y transmisiones. */
+export const STORE_STATE_KEY = "mi_tienda_live_state_v1";
+const WATCHED = new Set([EXTRA_KEY, LIVE_KEY, PAYMENTS_KEY, POLICIES_KEY, TRACKING_KEY, CHECKOUT_FLOW_KEY, LETY_URL_KEY, OFFERS_STORAGE_KEY, STORE_STATE_KEY]);
 
 // ----------------------------------------------------------------- estado visible
 export type SyncState = "idle" | "saving" | "saved" | "error" | "offline" | "forbidden";
@@ -57,6 +60,62 @@ function readObject(key: string): Record<string, unknown> | null {
 }
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
 const GENERAL_KEYS = ["legalName", "taxId", "whatsapp", "email", "customDomain", "subdomain", "instagram", "tiktok", "facebook", "youtube"] as const;
+const int = (v: unknown): number | undefined => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.round(v)) : undefined);
+
+/** Ofertas tal como las entiende el servidor. Solo los campos que deciden el precio. */
+function buildOffersSection(): unknown[] | undefined {
+  let list: unknown;
+  try {
+    list = JSON.parse(localStorage.getItem(OFFERS_STORAGE_KEY) ?? "null");
+  } catch {
+    return undefined;
+  }
+  if (!Array.isArray(list)) return undefined;
+  const clean = list
+    .filter((o): o is Record<string, unknown> => Boolean(o) && typeof o === "object" && !Array.isArray(o))
+    .filter((o) => typeof o.id === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(o.id) && int(o.priceCOP) !== undefined)
+    .slice(0, 40)
+    .map((o) => {
+      const ids = Array.isArray(o.bundleProductIds) ? (o.bundleProductIds as unknown[]).filter((x): x is string => typeof x === "string" && x.length > 0 && x.length <= 80).slice(0, 12) : undefined;
+      const type = o.type;
+      return {
+        id: o.id as string,
+        ...(type === "Upsell" || type === "Order bump" || type === "Bundle" || type === "Poscompra" ? { type } : {}),
+        name: str(o.name, 120),
+        priceCOP: int(o.priceCOP) as number,
+        ...(typeof o.productId === "string" && o.productId ? { productId: o.productId.slice(0, 80) } : {}),
+        ...(ids && ids.length > 0 ? { bundleProductIds: ids } : {}),
+        ...(int(o.discountPct) !== undefined ? { discountPct: Math.min(90, int(o.discountPct) as number) } : {}),
+        ...(int(o.compareAtCOP) !== undefined ? { compareAtCOP: int(o.compareAtCOP) as number } : {}),
+        active: o.active !== false,
+      };
+    });
+  return clean.length > 0 ? clean : undefined;
+}
+
+/**
+ * Cupones tal como los entiende el servidor. Reúne los de la tienda (código → porcentaje) con los dos
+ * que la sala ofrece de fábrica, para que el servidor cobre lo mismo que ve el comprador.
+ * La bajada no se hace: los cupones viven junto a productos y transmisiones, y bajarlos los pisaría.
+ */
+function buildCouponsSection(live: Record<string, unknown> | null): unknown[] | undefined {
+  const state = readObject(STORE_STATE_KEY);
+  const own = (state?.coupons ?? null) as Record<string, unknown> | null;
+  const out: Array<{ code: string; kind: "percent" | "fixed"; value: number; active: boolean }> = [];
+  const add = (code: string, kind: "percent" | "fixed", value: number, active = true) => {
+    const clean = code.trim().toUpperCase();
+    if (!/^[A-Z0-9_-]{2,40}$/.test(clean) || value < 1) return;
+    if (out.some((c) => c.code === clean)) return;
+    out.push({ code: clean, kind, value: kind === "percent" ? Math.min(90, Math.round(value)) : Math.round(value), active });
+  };
+  if (own && typeof own === "object") {
+    for (const [code, pct] of Object.entries(own)) if (typeof pct === "number" && Number.isFinite(pct)) add(code, "percent", pct);
+  }
+  // Los dos que la sala trae escritos en su código (`calcCouponAmount` en BuyerRoomPage).
+  add("LIVE10", "percent", 10, live?.live10Enabled !== false);
+  add("FIJO5000", "fixed", 5000);
+  return out.length > 0 ? out.slice(0, 50) : undefined;
+}
 
 /** Arma el documento que entiende el servidor a partir de lo guardado en este navegador. Descarta lo que no encaja. */
 export function buildDocument(): Doc {
@@ -91,6 +150,11 @@ export function buildDocument(): Doc {
       ...(lety !== null ? { letyUrl: lety.slice(0, 500) } : {}),
     };
   }
+  // Ofertas y cupones: el servidor los necesita para cobrar un pedido exactamente lo que la sala mostró.
+  const offers = buildOffersSection();
+  if (offers) doc.offers = offers;
+  const coupons = buildCouponsSection(live);
+  if (coupons) doc.coupons = coupons;
   const tr = readObject(TRACKING_KEY);
   if (tr) doc.tracking = Object.fromEntries((["ga4Id", "metaPixelId", "tiktokPixelId", "clarityId"] as const).map((k) => [k, str(tr[k], 40)]));
   const pol = readObject(POLICIES_KEY);
@@ -117,6 +181,9 @@ function applyDocument(s: Record<string, unknown> | undefined) {
       if (checkout.flow) write(CHECKOUT_FLOW_KEY, checkout.flow);
       if (typeof checkout.letyUrl === "string") write(LETY_URL_KEY, checkout.letyUrl);
     }
+    // Las ofertas sí se bajan (viven en su propia clave). Los cupones no: comparten clave con
+    // productos y transmisiones, y bajarlos pisaría ese estado.
+    if (Array.isArray(s.offers) && s.offers.length > 0) write(OFFERS_STORAGE_KEY, s.offers);
     if (s.tracking && typeof s.tracking === "object") write(TRACKING_KEY, { ga4Id: "", metaPixelId: "", tiktokPixelId: "", clarityId: "", ...(s.tracking as object) });
     if (s.policies && typeof s.policies === "object") write(POLICIES_KEY, s.policies);
   } finally {

@@ -16,8 +16,9 @@ import {
   shippingFromPrefs,
 } from "../data/settings";
 import { initTracking, loadTrackingConfig, track } from "../data/tracking";
-import { captureUtm, recordEvent, recordOnce } from "../data/events";
+import { captureUtm, recordEvent, recordOnce, sessionId } from "../data/events";
 import { localIsoDate } from "../data/orders";
+import { createOrderApi, newClientRef, type NewOrderItem, type OrderReceipt } from "../data/ordersApi";
 import { DEFAULT_PACK_CTA, isPackOffer, loadOffers, packBadgeText, resolvePack, type OfferRule } from "../data/offers";
 import { COLOMBIA_DEPARTMENTS } from "../data/colombia";
 
@@ -524,6 +525,10 @@ export function BuyerRoomPage() {
   const [policyOpen, setPolicyOpen] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
   const [lastMethodLabel, setLastMethodLabel] = useState("");
+  /** Pedido tal como lo confirmó la tienda: referencia y cifras de verdad. */
+  const [serverOrder, setServerOrder] = useState<OrderReceipt | null>(null);
+  /** Identifica este intento de compra. Si el envío se repite, la tienda no crea un segundo pedido. */
+  const clientRefRef = useRef<string>(newClientRef());
   // Configuración que el comprador ve reflejada (Configuración → Pagos, Envíos y Políticas)
   const payments = loadPayments();
   const checkoutFlow = loadCheckoutFlow();
@@ -553,6 +558,41 @@ export function BuyerRoomPage() {
     ...extraCartItems.map((it) => ({ key: it.key, name: it.name, qty: it.qty, priceCOP: it.priceCOP * it.qty, image: it.image })),
   ];
   const cartEmpty = cartLines.length === 0;
+
+  /** Primera talla con unidades; si no hay, la primera que exista. Los productos agregados con `+` no piden talla. */
+  function defaultSizeFor(p: Product): string {
+    return p.variants?.find((v) => v.stock > 0)?.size ?? p.variants?.[0]?.size ?? "Única";
+  }
+
+  /**
+   * Las líneas que se le mandan al servidor: producto, talla, color y cuántas unidades.
+   * **Nunca precios.** El servidor los pone desde el catálogo y calcula pack, cupón, envío y total.
+   */
+  function buildOrderItems(): NewOrderItem[] {
+    const items: NewOrderItem[] = [];
+    const push = (productId: string, size: string, add: number, color?: string) => {
+      if (add <= 0) return;
+      const same = items.find((i) => i.productId === productId && i.size === size && (i.color ?? "") === (color ?? ""));
+      if (same) same.qty += add;
+      else items.push({ productId, size, qty: add, ...(color ? { color } : {}) });
+    };
+    if (includeMain) {
+      push(mainItem.id, selectedSize, qty, selectedColor);
+      if (addedCap) push(capItem.id, defaultSizeFor(capItem), 1);
+    }
+    for (const it of extraCartItems) {
+      if (it.key.startsWith("pack-")) {
+        const rule = offerRules.find((r) => r.id === it.key.slice("pack-".length));
+        const pack = rule ? resolvePack(rule, products) : null;
+        // Un pack son varios productos: el servidor reconoce el conjunto y le aplica el precio del pack.
+        if (pack) for (const p of pack.products) push(p.id, defaultSizeFor(p), it.qty);
+        continue;
+      }
+      const prod = products.find((p) => p.id === it.key);
+      if (prod) push(prod.id, defaultSizeFor(prod), it.qty);
+    }
+    return items;
+  }
   /** Si el producto o pack tiene enlace propio, lo abre en otra pestaña. Devuelve true cuando lo abrió. */
   function openSlideLink(slide: CarouselSlide): boolean {
     if (!slide.externalUrl) return false;
@@ -702,7 +742,47 @@ export function BuyerRoomPage() {
   async function completeCheckout() {
     if (paying || cartEmpty) return;
     setFormError("");
-    const newRef = `DEMO-${1043 + Math.floor(Math.random() * 890)}`;
+
+    // 1) El pedido se registra en la tienda ANTES de pagar. Así el vendedor lo ve aunque el pago
+    //    quede pendiente, y la referencia y el total los decide el servidor, no este navegador.
+    const items = buildOrderItems();
+    if (items.length === 0) {
+      setFormError("No pudimos identificar los productos del carrito. Vuelve a agregarlos e inténtalo de nuevo.");
+      return;
+    }
+    setPaying(true);
+    const created = await createOrderApi({
+      clientRef: clientRefRef.current,
+      items,
+      couponCode: appliedCoupon?.code,
+      deliveryMethod: effectivePickup ? "recogida" : "envio",
+      buyerName: buyerName.trim(),
+      buyerPhone: buyerPhone.trim(),
+      buyerEmail: buyerEmail.trim() || undefined,
+      ...(effectivePickup
+        ? {}
+        : {
+            dept: buyerDepartment,
+            city: buyerCity.trim(),
+            address: buyerAddress.trim(),
+            addressExtra: buyerApt.trim() || undefined,
+            neighborhood: buyerNeighborhood.trim() || undefined,
+          }),
+      notes: buyerNotes.trim() || undefined,
+      broadcast: BROADCAST_NAME,
+      utm: captureUtm() || undefined,
+      sessionId: sessionId(),
+      consent: { accepted: true, version: CONSENT_VERSION, text: CONSENT_TEXT },
+    });
+    setPaying(false);
+    if (!created.ok) {
+      setFormError(created.message);
+      return;
+    }
+    const receipt = created.order;
+    setServerOrder(receipt);
+    // Si el pedido se reenvía (doble toque o mala señal), se conserva la misma referencia.
+    const newRef = receipt.reference;
     let outcome: PayOutcome = payOutcome;
     let methodLabel = methodOptions.find((o) => o.id === effectiveMethod)?.title ?? "Pago de prueba";
 
@@ -726,7 +806,7 @@ export function BuyerRoomPage() {
         const res = await fetch("/api/payments/bold/simulate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ amountCOP: payableTotal, scenario: payOutcome === "declined" ? "rejected" : payOutcome, reference: newRef }),
+          body: JSON.stringify({ amountCOP: receipt.totalCOP, scenario: payOutcome === "declined" ? "rejected" : payOutcome, reference: newRef }),
         });
         if (!res.ok) throw new Error(String(res.status));
         const data = await res.json();
@@ -752,24 +832,19 @@ export function BuyerRoomPage() {
         updateProduct(capItem.id, { variants: capItem.variants.map((v) => ({ ...v, stock: Math.max(0, v.stock - 1) })) });
       }
     }
-    // Registrar en /pedidos (rechazado/vencido no suma a ventas aprobadas)
+    // Puente temporal: el pedido ya está en la tienda (servidor). Esta copia en el navegador existe
+    // solo para que /pedidos siga mostrando algo hasta que el panel lea del servidor (Entrega 3),
+    // y usa las cifras que devolvió el servidor, no las del navegador.
     try {
       const existing = JSON.parse(localStorage.getItem("mi_tienda_orders_v1") || "[]");
-      const orderItems = [
-        ...(includeMain
-          ? [{ sku: mainItem.sku, name: mainItem.name, size: selectedSize, color: selectedColor, priceCOP: mainItem.priceCOP * qty, qty }]
-          : []),
-        ...(includeMain && addedCap
-          ? [{ sku: capItem.sku, name: capItem.name, size: capItem.variants?.[0]?.size ?? "Única", priceCOP: bumpPrice }]
-          : []),
-        ...extraCartItems.map((it) => ({
-          sku: it.key,
-          name: it.qty > 1 ? `${it.name} ×${it.qty}` : it.name,
-          size: "Única",
-          priceCOP: it.priceCOP * it.qty,
-          qty: it.qty,
-        })),
-      ];
+      const orderItems = receipt.items.map((it) => ({
+        sku: it.sku,
+        name: it.name,
+        size: it.size,
+        ...(it.color ? { color: it.color } : {}),
+        priceCOP: it.lineTotalCOP,
+        qty: it.qty,
+      }));
       const statusMap = {
         approved: { payment: "Aprobado", pickup: "Por entregar" },
         pending: { payment: "Pendiente", pickup: "Por entregar" },
@@ -786,21 +861,23 @@ export function BuyerRoomPage() {
         buyerName: buyerName.trim() || "Comprador invitado",
         buyerPhone: buyerPhone.trim() || "Sin teléfono",
         items: orderItems,
-        coupon: appliedCoupon?.code,
-        discountCOP: discount + bundleSavings,
-        shippingCOP,
+        coupon: receipt.coupon?.code,
+        discountCOP: receipt.discountCOP,
+        shippingCOP: receipt.shippingCOP,
         paymentMethod: methodLabel,
-        totalCOP: payableTotal,
+        totalCOP: receipt.totalCOP,
         paymentStatus: statusMap[outcome].payment,
         pickupStatus: statusMap[outcome].pickup,
         dataConsent: { accepted: buyerConsent, version: CONSENT_VERSION, text: CONSENT_TEXT, acceptedAt: new Date().toISOString() },
       };
       localStorage.setItem("mi_tienda_orders_v1", JSON.stringify([newOrder, ...(Array.isArray(existing) ? existing : [])]));
     } catch { /* ignore */ }
-    recordEvent({ type: "purchase", broadcast: BROADCAST_NAME, valueCOP: payableTotal, orderRef: newRef, outcome, name: buyerName.trim().slice(0, 60) || undefined });
+    recordEvent({ type: "purchase", broadcast: BROADCAST_NAME, valueCOP: receipt.totalCOP, orderRef: newRef, outcome, name: buyerName.trim().slice(0, 60) || undefined });
     setPayOutcome(outcome);
     setLastMethodLabel(methodLabel);
     setOrderRef(newRef);
+    // El siguiente pedido es un intento nuevo: referencia propia para no confundirlo con este.
+    clientRefRef.current = newClientRef();
     setSheet("resultado");
   }
 
@@ -2408,29 +2485,36 @@ export function BuyerRoomPage() {
                           <span className="font-medium shrink-0">{formatCOP(line.priceCOP)}</span>
                         </div>
                       ))}
-                      {!effectivePickup && shippingCOP > 0 && (
+                      {(serverOrder ? serverOrder.shippingCOP > 0 : !effectivePickup && shippingCOP > 0) && (
                         <div className="flex justify-between gap-2">
                           <span>Envío</span>
-                          <span className="font-medium shrink-0">{formatCOP(shippingCOP)}</span>
+                          <span className="font-medium shrink-0">{formatCOP(serverOrder ? serverOrder.shippingCOP : shippingCOP)}</span>
                         </div>
                       )}
-                      {bundleSavings > 0 && (
+                      {!serverOrder && bundleSavings > 0 && (
                         <div className="flex justify-between text-[#565656]">
                           <span>Descuento Bundle</span>
                           <span>-{formatCOP(bundleSavings)}</span>
                         </div>
                       )}
-                      {discount > 0 && (
+                      {(serverOrder ? serverOrder.discountCOP > 0 : discount > 0) && (
                         <div className="flex justify-between text-[#565656]">
-                          <span>Cupón ({appliedCoupon?.code})</span>
-                          <span>-{formatCOP(discount)}</span>
+                          <span>Cupón ({serverOrder?.coupon?.code ?? appliedCoupon?.code})</span>
+                          <span>-{formatCOP(serverOrder ? serverOrder.discountCOP : discount)}</span>
                         </div>
                       )}
                     </div>
+                    {/* El total que manda es el que confirmó la tienda, no el que calculó este navegador. */}
                     <div className="flex justify-between text-[14px] font-bold pt-1.5 border-t border-[#E3E3E3]">
                       <span>Total pagado (demo)</span>
-                      <span>{formatCOP(payableTotal)}</span>
+                      <span>{formatCOP(serverOrder ? serverOrder.totalCOP : payableTotal)}</span>
                     </div>
+                    {serverOrder && serverOrder.totalCOP !== payableTotal && (
+                      <p className="text-[11px] text-[#565656]">
+                        La tienda confirmó este total. Si no coincide con lo que viste antes, es porque algún precio o
+                        promoción cambió mientras comprabas.
+                      </p>
+                    )}
                     <p className="text-[11px] text-[#565656] pt-0.5">No hubo cobro ni despacho real.</p>
                   </div>
 

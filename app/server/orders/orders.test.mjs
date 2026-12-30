@@ -13,7 +13,7 @@ import { createOwner } from "../auth/create-owner.mjs";
 import { hashPassword } from "../auth/passwords.mjs";
 import { createOrdersApi } from "./index.mjs";
 import { newOrderSchema, orderStatusSchema } from "./schema.mjs";
-import { COUPONS, shippingFor } from "./service.mjs";
+import { couponDiscountFor, packDiscountFor, packPrice, shippingFor } from "./service.mjs";
 
 assert.ok(config.databaseUrl, "Falta DATABASE_URL en .env (copia .env.example a .env y ejecuta pnpm db:up).");
 const SECRET = randomBytes(24).toString("hex");
@@ -177,6 +177,52 @@ describe("Validación del pedido", () => {
   });
 });
 
+describe("Packs y cupones (cálculo puro)", () => {
+  const lineas = [
+    { productId: "cam-01", unitPriceCOP: 69_900 },
+    { productId: "cam-02", unitPriceCOP: 99_900 },
+    { productId: "gor-01", unitPriceCOP: 39_900 },
+  ];
+
+  test("el precio del pack respeta lo que configuró la tienda", () => {
+    assert.equal(packPrice({ priceCOP: 178_245 }, 209_700), 178_245);
+    assert.equal(packPrice({ compareAtCOP: 209_700, discountPct: 15 }, 0), 178_245);
+    // Sin número tachado usa la suma de los productos.
+    assert.equal(packPrice({ discountPct: 10 }, 100_000), 90_000);
+    // Un porcentaje disparatado se recorta al 90%.
+    assert.equal(packPrice({ discountPct: 500 }, 100_000), 10_000);
+  });
+
+  test("el pack solo descuenta si están todos sus productos", () => {
+    const pack = { id: "bundle", name: "Pack", bundleProductIds: ["cam-01", "cam-02", "gor-01"], priceCOP: 178_245, active: true };
+    assert.equal(packDiscountFor([pack], lineas).packDiscountCOP, 209_700 - 178_245);
+    assert.equal(packDiscountFor([pack], lineas.slice(0, 2)).packDiscountCOP, 0);
+    assert.equal(packDiscountFor([{ ...pack, active: false }], lineas).packDiscountCOP, 0);
+    // Una oferta que no es pack (un solo producto) no descuenta nada.
+    assert.equal(packDiscountFor([{ id: "bump", bundleProductIds: ["gor-01"], priceCOP: 1, active: true }], lineas).packDiscountCOP, 0);
+  });
+
+  test("un pack más caro que sus productos no sube el precio", () => {
+    const caro = { id: "bundle", bundleProductIds: ["cam-01", "gor-01"], priceCOP: 999_999, active: true };
+    assert.equal(packDiscountFor([caro], lineas).packDiscountCOP, 0);
+  });
+
+  test("el cupón reconoce porcentaje e importe fijo, y nada más", () => {
+    const lista = [
+      { code: "DIEZ", kind: "percent", value: 10, active: true },
+      { code: "CINCOMIL", kind: "fixed", value: 5000, active: true },
+      { code: "APAGADO", kind: "percent", value: 50, active: false },
+    ];
+    assert.equal(couponDiscountFor(lista, "diez", 100_000).amountCOP, 10_000);
+    assert.equal(couponDiscountFor(lista, "CINCOMIL", 100_000).amountCOP, 5_000);
+    // Un importe fijo nunca supera lo que se está pagando.
+    assert.equal(couponDiscountFor(lista, "CINCOMIL", 3_000).amountCOP, 3_000);
+    assert.equal(couponDiscountFor(lista, "APAGADO", 100_000), null);
+    assert.equal(couponDiscountFor(lista, "NOEXISTE", 100_000), null);
+    assert.equal(couponDiscountFor(lista, null, 100_000), null);
+  });
+});
+
 describe("Costo de envío", () => {
   test("recoger en tienda nunca cuesta", () => {
     assert.equal(shippingFor({ baseCOP: 12000 }, { deliveryMethod: "recogida", payableBeforeShipping: 50000 }), 0);
@@ -214,7 +260,7 @@ describe("Crear pedido desde la sala", () => {
 
   test("aplica solo los cupones que conoce el servidor", async () => {
     const valido = await createPublic({ couponCode: "bienvenido10", items: [{ productId: "cam-02", size: "M", qty: 1 }] });
-    assert.equal(valido.json.order.discountCOP, Math.round(99_900 * (COUPONS.BIENVENIDO10 / 100)));
+    assert.equal(valido.json.order.discountCOP, Math.round(99_900 * 0.1));
     assert.equal(valido.json.order.coupon.code, "BIENVENIDO10");
     assert.equal(valido.json.order.totalCOP, 99_900 - valido.json.order.discountCOP);
 
@@ -223,10 +269,74 @@ describe("Crear pedido desde la sala", () => {
     assert.equal(inventado.json.order.coupon, null);
   });
 
-  test("cobra el envío según la configuración de la tienda", async () => {
+  test("aplica los cupones de importe fijo que ofrece la sala", async () => {
+    const { json } = await createPublic({ couponCode: "FIJO5000", items: [{ productId: "cam-01", size: "M", qty: 1 }] });
+    assert.equal(json.order.discountCOP, 5_000);
+    assert.equal(json.order.totalCOP, 69_900 - 5_000);
+  });
+
+  test("usa los cupones que guardó la tienda en vez de los de fábrica", async () => {
     await pool.query(
       `UPDATE store_settings SET commercial_json = COALESCE(commercial_json, '{}'::jsonb) || $2::jsonb WHERE store_id = $1`,
-      [storeId, JSON.stringify({ shipping: { baseCOP: 12_000, freeFromCOP: 150_000 } })],
+      [storeId, JSON.stringify({ coupons: [{ code: "MITIENDA20", kind: "percent", value: 20, active: true }] })],
+    );
+    const propio = await createPublic({ couponCode: "MITIENDA20", items: [{ productId: "cam-01", size: "M", qty: 1 }] });
+    assert.equal(propio.json.order.discountCOP, Math.round(69_900 * 0.2));
+    // Al tener lista propia, los de fábrica dejan de aplicar.
+    const fabrica = await createPublic({ couponCode: "BIENVENIDO10", items: [{ productId: "cam-01", size: "M", qty: 1 }] });
+    assert.equal(fabrica.json.order.discountCOP, 0);
+    await pool.query(`UPDATE store_settings SET commercial_json = commercial_json - 'coupons' WHERE store_id = $1`, [storeId]);
+  });
+
+  test("aplica el pack de fábrica aunque la tienda no haya guardado sus ofertas", async () => {
+    // El dueño puede no haber abierto nunca el panel; el servidor usa el mismo pack que muestra la sala.
+    const { json } = await createPublic({
+      items: [
+        { productId: "cam-01", size: "M", qty: 1 },
+        { productId: "cam-02", size: "M", qty: 1 },
+        { productId: "gor-01", size: "Única", qty: 1 },
+      ],
+    });
+    assert.equal(json.order.subtotalCOP, 178_245, "Debe cobrar el precio del pack, no 209.700 de lista");
+  });
+
+  test("cobra el pack cuando el carrito trae todos sus productos", async () => {
+    await pool.query(
+      `UPDATE store_settings SET commercial_json = COALESCE(commercial_json, '{}'::jsonb) || $2::jsonb WHERE store_id = $1`,
+      [storeId, JSON.stringify({ offers: [{ id: "bundle", type: "Bundle", name: "Pack completo", priceCOP: 178_245, bundleProductIds: ["cam-01", "cam-02", "gor-01"], active: true }] })],
+    );
+    const conPack = await createPublic({
+      items: [
+        { productId: "cam-01", size: "M", qty: 1 },
+        { productId: "cam-02", size: "M", qty: 1 },
+        { productId: "gor-01", size: "Única", qty: 1 },
+      ],
+    });
+    // Lista: 69.900 + 99.900 + 39.900 = 209.700. Pack: 178.245.
+    assert.equal(conPack.json.order.subtotalCOP, 178_245);
+    assert.equal(conPack.json.order.totalCOP, 178_245);
+
+    // Falta un producto del pack: se cobra a precio de lista.
+    const incompleto = await createPublic({ items: [{ productId: "cam-01", size: "M", qty: 1 }, { productId: "cam-02", size: "M", qty: 1 }] });
+    assert.equal(incompleto.json.order.subtotalCOP, 169_800);
+    await pool.query(`UPDATE store_settings SET commercial_json = commercial_json - 'offers' WHERE store_id = $1`, [storeId]);
+  });
+
+  test("un pack apagado no descuenta", async () => {
+    await pool.query(
+      `UPDATE store_settings SET commercial_json = COALESCE(commercial_json, '{}'::jsonb) || $2::jsonb WHERE store_id = $1`,
+      [storeId, JSON.stringify({ offers: [{ id: "bundle", name: "Pack apagado", priceCOP: 1000, bundleProductIds: ["cam-01", "gor-01"], active: false }] })],
+    );
+    const { json } = await createPublic({ items: [{ productId: "cam-01", size: "M", qty: 1 }, { productId: "gor-01", size: "Única", qty: 1 }] });
+    assert.equal(json.order.subtotalCOP, 109_800);
+    await pool.query(`UPDATE store_settings SET commercial_json = commercial_json - 'offers' WHERE store_id = $1`, [storeId]);
+  });
+
+  test("cobra el envío que la tienda configuró en Configuración → Envíos", async () => {
+    // El panel guarda el envío dentro de switches_json, que es de donde lee también la sala.
+    await pool.query(
+      `UPDATE store_settings SET switches_json = COALESCE(switches_json, '{}'::jsonb) || $2::jsonb WHERE store_id = $1`,
+      [storeId, JSON.stringify({ shippingBaseCOP: 12_000, freeShippingFromCOP: 150_000 })],
     );
     const conEnvio = await createPublic({ items: [{ productId: "cam-01", size: "S", qty: 1 }] });
     assert.equal(conEnvio.json.order.shippingCOP, 12_000);
@@ -238,7 +348,7 @@ describe("Crear pedido desde la sala", () => {
     const recogida = await createPublic({ deliveryMethod: "recogida", dept: undefined, city: undefined, address: undefined });
     assert.equal(recogida.json.order.shippingCOP, 0);
 
-    await pool.query(`UPDATE store_settings SET commercial_json = commercial_json - 'shipping' WHERE store_id = $1`, [storeId]);
+    await pool.query(`UPDATE store_settings SET switches_json = switches_json - 'shippingBaseCOP' - 'freeShippingFromCOP' WHERE store_id = $1`, [storeId]);
   });
 
   test("numera los pedidos de forma consecutiva y sin repetir", async () => {

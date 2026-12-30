@@ -170,6 +170,52 @@ describe("guardar y leer", () => {
     assert.equal(s.policies["Términos y condiciones"], "Texto de términos");
     assert.equal(s.policies["Preguntas frecuentes (FAQ)"], "FAQ");
   });
+
+  test("guarda ofertas y cupones, que son los que usa el servidor para cobrar", async () => {
+    const offers = [
+      { id: "bundle", type: "Bundle", name: "Pack completo", priceCOP: 178245, bundleProductIds: ["cam-01", "cam-02", "gor-01"], discountPct: 15, compareAtCOP: 209700, active: true },
+      { id: "bump", type: "Order bump", name: "Gorra", priceCOP: 39900, productId: "gor-01", active: true },
+    ];
+    const coupons = [
+      { code: "BIENVENIDO10", kind: "percent", value: 10, active: true },
+      { code: "FIJO5000", kind: "fixed", value: 5000, active: true },
+    ];
+    assert.equal((await put({ offers, coupons })).status, 200);
+    const r = await get("owner");
+    assert.deepEqual(r.json.settings.offers, offers);
+    assert.deepEqual(r.json.settings.coupons, coupons);
+    // Son listas: al guardar se reemplazan completas, no se mezclan.
+    assert.equal((await put({ offers: [offers[1]] })).status, 200);
+    assert.equal((await get("owner")).json.settings.offers.length, 1);
+  });
+
+  test("rechaza ofertas y cupones mal formados", async () => {
+    const casos = [
+      [{ offers: [{ id: "a b", name: "x", priceCOP: 1, active: true }] }, "identificador con espacio"],
+      [{ offers: [{ id: "ok", name: "x", priceCOP: -1, active: true }] }, "precio negativo"],
+      [{ offers: [{ id: "ok", name: "x", priceCOP: 1, active: true, loQueSea: 1 }] }, "campo desconocido"],
+      [{ offers: [{ id: "dup", name: "x", priceCOP: 1, active: true }, { id: "dup", name: "y", priceCOP: 2, active: true }] }, "identificador repetido"],
+      [{ coupons: [{ code: "minusculas", kind: "percent", value: 10 }] }, "código en minúsculas"],
+      [{ coupons: [{ code: "MUCHO", kind: "percent", value: 95 }] }, "porcentaje mayor que 90"],
+      [{ coupons: [{ code: "CERO", kind: "fixed", value: 0 }] }, "valor cero"],
+      [{ coupons: [{ code: "RARO", kind: "regalo", value: 10 }] }, "tipo inventado"],
+      [{ coupons: [{ code: "IGUAL", kind: "percent", value: 10 }, { code: "IGUAL", kind: "fixed", value: 1 }] }, "código repetido"],
+    ];
+    for (const [body, porque] of casos) {
+      const r = await put(body);
+      assert.equal(r.status, 400, `Debería rechazar: ${porque}`);
+      assert.equal(r.json.code, "VALIDATION_ERROR");
+    }
+  });
+
+  test("la sala pública ve las ofertas pero nunca la lista de cupones", async () => {
+    await put({ offers: [{ id: "bundle", name: "Pack", priceCOP: 1000, bundleProductIds: ["cam-01", "gor-01"], active: true }], coupons: [{ code: "SECRETO50", kind: "percent", value: 50, active: true }] });
+    const pub = await api("GET", "/api/public/stores/essentials-store/settings");
+    assert.equal(pub.status, 200);
+    assert.equal(pub.json.offers.length, 1);
+    assert.equal("coupons" in pub.json, false, "La sala no debe recibir la lista de cupones");
+    assert.equal(JSON.stringify(pub.json).includes("SECRETO50"), false);
+  });
   test("el documento completo que envía el panel (todos los campos de General, incluso vacíos) se guarda", async () => {
     const general = { legalName: "Essentials SAS", taxId: "", whatsapp: "", email: "", customDomain: "", subdomain: "mitienda", instagram: "", tiktok: "", facebook: "", youtube: "" };
     const r = await put({ general });
