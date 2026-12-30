@@ -55,6 +55,22 @@ const paymentsSchema = z
   })
   .strict();
 const checkoutSchema = z.object({ flow: z.enum(["bold", "whatsapp", "lety"]), letyUrl: z.string().trim().max(500) }).partial().strict();
+// Envíos. `baseCOP` y `freeFromCOP` son los únicos valores de dinero de la configuración: con ellos
+// el servidor calcula el costo de envío de cada pedido (Módulo 14), sin creerle nada al navegador.
+const shippingMoney = z.number({ message: "Debe ser un número" }).int("Debe ser un número entero de pesos").min(0, "No puede ser negativo").max(100_000_000, "Es demasiado alto");
+const shippingSchema = z
+  .object({
+    coverage: text(300),
+    baseCOP: shippingMoney,
+    freeFromCOP: shippingMoney,
+    eta: text(120),
+    pickupHours: text(120),
+    carriers: text(200),
+    digitalDelivery: z.boolean(),
+  })
+  .partial()
+  .strict();
+export const SHIPPING_DEFAULTS = Object.freeze({ coverage: "", baseCOP: 0, freeFromCOP: 0, eta: "", pickupHours: "", carriers: "", digitalDelivery: false });
 const idOrEmpty = (re) => z.string().trim().max(40).refine((v) => v === "" || re.test(v), "ID con formato inválido");
 const trackingSchema = z
   .object({
@@ -77,6 +93,7 @@ export const settingsPatchSchema = z
     live: liveSchema,
     payments: paymentsSchema,
     checkout: checkoutSchema,
+    shipping: shippingSchema,
     tracking: trackingSchema,
     policies: policiesSchema,
   })
@@ -132,6 +149,7 @@ async function readDocument(db, storeId) {
       live: s?.switches_json ?? {},
       payments: commercial.payments ?? { enabled: {}, instructions: {} },
       checkout: { flow: commercial.checkout?.flow ?? "bold", letyUrl: commercial.checkout?.letyUrl ?? "" },
+      shipping: { ...SHIPPING_DEFAULTS, ...(commercial.shipping ?? {}) },
       tracking: { ga4Id: "", metaPixelId: "", tiktokPixelId: "", clarityId: "", ...(commercial.tracking ?? {}) },
       policies,
     },
@@ -163,6 +181,7 @@ export async function getPublicSettings(db, slug, { cacheSeconds = 30 } = {}) {
       live: settings.live,
       payments: settings.payments,
       checkout: settings.checkout,
+      shipping: settings.shipping,
       tracking: settings.tracking,
       policies: settings.policies,
       branding: { logoUrl: imageUrl(brand.logoUrl), faviconUrl: imageUrl(brand.faviconUrl), coverUrl: imageUrl(brand.coverUrl) },
@@ -208,6 +227,7 @@ export async function putSettings(pool, ctx, body) {
     if (patch.live) add("switches_json", patch.live); // las preferencias del en vivo se reemplazan completas
     if (patch.payments) commercial.payments = patch.payments;
     if (patch.checkout) commercial.checkout = { ...(commercial.checkout ?? {}), ...patch.checkout };
+    if (patch.shipping) commercial.shipping = { ...(commercial.shipping ?? {}), ...patch.shipping };
     if (patch.tracking) commercial.tracking = { ...(commercial.tracking ?? {}), ...patch.tracking };
     add("commercial_json", commercial);
     await client.query(`UPDATE store_settings SET ${sets.join(", ")} WHERE store_id = $1`, params);

@@ -11,6 +11,7 @@ import { createStaticHandler } from "./static.mjs";
 import { createProductsApi } from "./products/index.mjs";
 import { createMediaApi, createSupabaseStorage } from "./media/index.mjs";
 import { createAnalyticsApi } from "./analytics/index.mjs";
+import { createOrdersApi } from "./orders/index.mjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 const PORT = config.apiPort;
@@ -38,6 +39,8 @@ const mediaApi = createMediaApi({
 
 // Eventos de la sala pública guardados en el servidor (Módulo 17, primera parte).
 const analyticsApi = createAnalyticsApi({ pool: getPool });
+// Pedidos reales en base de datos (Módulo 14, primera parte).
+const ordersApi = createOrdersApi({ auth, pool: getPool });
 // Agentes IA: políticas, guion de ventas, análisis de informes y teleprompter.
 const aiApi = createAiApi({ auth, pool: getPool, vaultSecret: config.aiKeysSecret });
 
@@ -48,11 +51,8 @@ const storeApi = createStoreApi({
   cnameTarget: config.cnameTarget,
   resolveCname: (host) => dns.resolveCname(host),
 });
-const COUPONS = {
-  BIENVENIDO10: 10,
-  LIVE15: 15,
-};
-
+// Catálogo de muestra del prototipo de la sala (snapshot y SSE). El catálogo real está en la base
+// de datos (`/api/public/stores/:slug/products`) y los precios de un pedido salen siempre de allí.
 const PRODUCTS = [
   { id: "cam-01", sku: "CAM-01", name: "Camiseta Básica", priceCOP: 69900, image: "/images/product-basic.png" },
   { id: "cam-02", sku: "CAM-02", name: "Camiseta Premium", priceCOP: 99900, image: "/images/product-premium.png" },
@@ -76,7 +76,6 @@ const state = {
     { id: "c-2", initials: "LM", author: "Laura M.", text: "¿Qué talla lleva la modelo?", occurredAt: new Date().toISOString() },
     { id: "c-3", initials: "IA", author: "Asistente de la tienda", badge: "IA", text: "El algodón de la Camiseta Básica es 100% prelavado, conserva su talla.", isAI: true, occurredAt: new Date().toISOString() },
   ],
-  orders: [],
 };
 
 /** @type {Set<http.ServerResponse>} */
@@ -153,6 +152,7 @@ const server = http.createServer(async (req, res) => {
   if (await mediaApi.handle(req, res, url)) return;
   if (await aiApi.handle(req, res, url)) return;
   if (await analyticsApi.handle(req, res, url)) return;
+  if (await ordersApi.handle(req, res, url)) return;
   // Snapshot público de la sala
   if (req.method === "GET" && path === "/api/watch/coleccion-esenciales") {
     return sendJson(res, 200, {
@@ -204,45 +204,9 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 201, comment);
   }
 
-  // Público: crear pedido validado en servidor (con mejora, upsell y cupón)
-  if (req.method === "POST" && path === "/api/checkout") {
-    const body = await readBody(req);
-    const mainId = body.upgradedToPremium ? "cam-02" : "cam-01";
-    const mainProduct = PRODUCTS.find((p) => p.id === mainId) || PRODUCTS[0];
-    const capProduct = body.addedCap ? PRODUCTS.find((p) => p.id === "gor-01") : null;
-    const subtotalCOP = mainProduct.priceCOP + (capProduct ? capProduct.priceCOP : 0);
-    const code = String(body.couponCode || "").trim().toUpperCase();
-    const discountPct = COUPONS[code] || 0;
-    const discountCOP = Math.round(subtotalCOP * (discountPct / 100));
-    const totalCOP = subtotalCOP - discountCOP;
-
-    const order = {
-      id: randomUUID(),
-      reference: `MT-${1001 + state.orders.length}`,
-      broadcastTitle: state.broadcast.title,
-      buyerName: String(body.buyerName || "Comprador invitado").slice(0, 80),
-      buyerPhone: String(body.buyerPhone || "").slice(0, 30),
-      items: [
-        { sku: mainProduct.sku, name: mainProduct.name, size: String(body.size || "M"), priceCOP: mainProduct.priceCOP },
-        ...(capProduct ? [{ sku: capProduct.sku, name: capProduct.name, size: "Única", priceCOP: capProduct.priceCOP }] : []),
-      ],
-      couponCode: discountPct > 0 ? code : null,
-      discountCOP,
-      totalCOP,
-      status: "Pendiente de validación",
-      createdAt: new Date().toISOString(),
-    };
-    state.orders.unshift(order);
-    emitEvent("order.created", { reference: order.reference, totalCOP: order.totalCOP });
-    return sendJson(res, 201, { ok: true, order });
-  }
-
-  // Admin: listar pedidos
-  if (req.method === "GET" && path === "/api/orders") {
-    if (!(await auth.requireRole(req, res, "viewer"))) return;
-    const confirmedTotalCOP = state.orders.reduce((sum, o) => sum + o.totalCOP, 0);
-    return sendJson(res, 200, { orders: state.orders, confirmedTotalCOP, count: state.orders.length });
-  }
+  // Los pedidos ya no viven aquí: están en base de datos (server/orders/), más arriba en este archivo.
+  // El prototipo en memoria (`POST /api/checkout` y `GET /api/orders`) se retiró: inventaba precios
+  // con un catálogo escrito a mano y perdía todo al reiniciar. Nada del panel lo usaba.
 
   // Simulación de pago con Bold Sandbox (https://developers.bold.co/api-integrations/integration-sandbox)
   if (req.method === "POST" && path === "/api/payments/bold/simulate") {
