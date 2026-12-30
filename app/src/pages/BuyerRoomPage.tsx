@@ -550,7 +550,8 @@ export function BuyerRoomPage() {
   const bundleTargetPrice = bundleRule?.priceCOP ?? 119900;
   const extraCartTotal = extraCartItems.reduce((sum, it) => sum + it.priceCOP * it.qty, 0);
   const rawSubtotal = (includeMain ? mainUnitPrice * qty + (addedCap ? bumpPrice : 0) : 0) + extraCartTotal;
-  const bundleSavings = bundleApplied && upgradedToPremium && addedCap ? Math.max(0, mainUnitPrice + bumpPrice - bundleTargetPrice) : 0;
+  // El descuento de la combinación se calcula con el precio base: el pago adicional de la mejora no se descuenta.
+  const bundleSavings = bundleApplied && upgradedToPremium && addedCap ? Math.max(0, activeProduct.priceCOP + bumpPrice - bundleTargetPrice) : 0;
   const subtotal = Math.max(0, rawSubtotal - bundleSavings);
 
   // Lo que realmente lleva el pedido: sirve para el carrito, los pasos siguientes y la confirmación.

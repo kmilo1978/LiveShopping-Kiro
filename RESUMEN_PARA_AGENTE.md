@@ -25,7 +25,7 @@
 
 ## 2. Estado del repositorio
 
-**Al cierre de la sesión 3 del 2026-12-30, `main` = `dea6db7`**, con los pedidos completos (PR #16, #17, #18), el `−` de la lista (PR #20) y el pack por conjunto (PR #21). Hay **una rama abierta sin integrar:** `feat/upsell-configurable`, con su Pull Request pendiente de aprobar. Sale de `main`. Las ramas viejas ya integradas siguen existiendo en GitHub hasta que se borren.
+**Al cierre de la sesión 4 del 2026-12-30, `main` = `2769764`**: integrados los PR #16 a #23 (pedidos completos, el `−` de la lista, pack por conjunto, upsell configurable y limpieza del archivo de compilación). Hay **una rama abierta sin integrar:** `feat/upsell-fuera-de-pack`, con el pago de la mejora cobrado aparte también dentro de un pack. Su Pull Request está pendiente de aprobación.
 
 | Pull Request | Qué trajo | Estado |
 |---|---|---|
@@ -41,7 +41,10 @@
 | #17 | Pedidos, Entrega 2: la sala manda el pedido al servidor; ofertas y cupones con precio en el servidor | Mezclado |
 | #18 | Pedidos, Entrega 3: el panel y el Inicio leen los pedidos del servidor; confirmar pago y marcar entregado | Mezclado |
 | #20 | Lista de productos: el `−` quita cualquier prenda | Mezclado |
-| — | Pack por conjunto (cada juego completo cobra el pack) y el inventario ya no se descuenta en la sala | Rama `fix/pack-por-conjunto-y-stock`, **pendiente de PR** |
+| #21 | Pack por conjunto (cada juego completo cobra el pack) y la sala ya no descuenta inventario | Mezclado |
+| #22 | Upsell configurable: la prenda base, la prenda a la que mejora y el pago adicional se eligen en Ofertas | Mezclado |
+| #23 | Dejar de rastrear el archivo de compilación de TypeScript | Mezclado |
+| — | El pago de la mejora se cobra aparte, también dentro de un pack | Rama `feat/upsell-fuera-de-pack`, **pendiente de PR** |
 
 ---
 
@@ -182,14 +185,15 @@ Se parte en tres entregas. **El criterio de aceptación de todo P0** sigue siend
 2. ~~**Quitar el descuento de unidades del navegador**~~ **HECHO** en la rama `fix/pack-por-conjunto-y-stock`: la sala ya no descuenta; solo lo hace el servidor al confirmar el pago.
 3. ~~**Pack comprado dos veces**~~ **HECHO** en la rama `fix/pack-por-conjunto-y-stock`: cada conjunto completo cobra el pack; el número de conjuntos lo marca el producto con menos unidades. Verificado: dos conjuntos dan 356.490 en la aplicación local.
 4. **Productos sumados con `+` no piden talla.** El servidor toma la primera talla con unidades. Debería preguntarla como la línea «Elegir».
-5. ~~**Upsell «mejora a Premium»**~~ **HECHO** en la rama `feat/upsell-configurable`. Antes el botón mostraba un monto y el carrito cobraba otro; ahora ambos salen de la misma configuración.
+5. ~~**Upsell «mejora a Premium»**~~ **HECHO** (PR #22). El botón y el cobro usan la misma configuración. Dentro de un pack, el pago de la mejora se cobra aparte (rama `feat/upsell-fuera-de-pack`).
 6. **Ofertas y cupones viven dentro de `commercial_json`**, no en tablas propias. Falta una pantalla para administrarlos desde `/ofertas` que sea la fuente única.
 7. **`BroadcastControlPage.tsx` y `OnboardingPage.tsx`** todavía leen pedidos del `localStorage`. No muestran cifras de dinero, pero conviene unificarlos con `loadAllOrders()`.
 8. **Sin aviso en vivo:** si entra un pedido con la pantalla de Pedidos abierta, hay que recargar o volver a la pestaña. El Inicio se actualiza cada minuto.
 9. **Reserva de unidades** (`inventory_reservations`, migración `0004`) sigue sin usarse: dos personas pueden pagar la última unidad.
 10. **Límite de pedidos por IP:** detrás de Docker o un proxy, varios compradores comparten IP. Es la misma deuda que la analítica.
 11. **Prueba inestable:** `server/db/db.test.mjs` falla aproximadamente una de cada cuatro corridas cuando todas las pruebas van en paralelo (crea y borra bases mientras otros archivos usan el mismo servidor). Suelta siempre pasa. Hay que aislarla.
-12. **Ramas viejas en GitHub:** las `feat/pedidos-*` ya integradas y las de sesiones anteriores conviene borrarlas. Pendiente de confirmación del dueño.
+12. **Ramas viejas en GitHub:** las ya integradas se borraron en local. El borrado en GitHub lo bloqueó el sistema desde aquí; hay que hacerlo desde la página de ramas de GitHub. Lista: `feat/pedidos-base-datos`, `feat/pedidos-sala-comprador`, `feat/pedidos-panel-vendedor`, `fix/quitar-cualquier-prenda`, `fix/pack-por-conjunto-y-stock`, `feat/upsell-configurable`, `chore/limpieza-repo`, y las de sesiones anteriores.
+13. **Prioridad alta: la combinación premium + gorra no coincide entre la sala y el servidor.** Cuando el comprador cambia la básica por la premium y agrega la gorra, la sala aplica un descuento de combinación (`bundleSavings`) que solo calcula ella. El servidor aplica el pack solo si el carrito trae la básica, y en esa mezcla no la trae. Resultado: la sala puede mostrar un total y el servidor cobrar otro. Hay que llevar esa combinación al servidor como oferta de pack, o quitar el descuento de la sala.
 
 ### P1 — Resolver la tienda por URL o dominio · NO INICIADO · el dueño pidió dejarlo para después
 - Hoy `PUBLIC_SLUG = "essentials-store"` está fijo en `app/src/data/productsApi.ts` (lo usa también `app/src/data/events.ts`); `app/server/static.mjs` entrega el mismo panel para cualquier host; `store_domains` existe (migración `0001`, con verificación CNAME) pero no se usa para resolver tiendas.
@@ -253,8 +257,10 @@ Checkout con precios en servidor y reserva de stock (Módulo 11); transmisiones 
 3. **¿Se sacan del backlog las 8 funciones** que dependen de vender? Recomendación: sí, anotadas y sin tocar.
 4. **`AGENTS.md` dice que los agentes no escriben secretos en `.env`.** El 2026-12-29 el dueño pidió configurar `AI_KEYS_SECRET` y se hizo. ¿Se actualiza la regla o fue una excepción?
 5. ~~¿Se integra el PR de `fix/quitar-cualquier-prenda`?~~ **Integrado** (PR #20).
-6. **¿Se borran las ramas ya integradas en GitHub?** Son las `feat/pedidos-*`, `fix/selector-modelos-visible` y `docs/traspaso-auditoria`.
-7. **Siguiente bloque de trabajo:** pago real (Módulo 13), transmisiones de verdad (Módulo 5) o que el Inicio lea la analítica del servidor (P4). Recomendación: pago real, porque ya hay pedidos que cobrar.
+6. ~~¿Se borran las ramas ya integradas en GitHub?~~ **Pendiente del dueño:** el sistema bloqueó el borrado desde aquí. Hay que hacerlo desde GitHub (ver P0b, punto 12).
+8. ~~¿El pago de la mejora se suma al precio de la prenda base?~~ **Confirmado 2026-12-30:** sí. El cliente paga la prenda base más el monto que configura la tienda en Ofertas.
+9. ~~¿Dentro de un pack, el monto de la mejora se suma aparte o lo absorbe el pack?~~ **Confirmado 2026-12-30:** se suma aparte. El pack cobra su precio fijo y la mejora se cobra encima.
+10. **Siguiente bloque de trabajo:** pago real (Módulo 13), transmisiones de verdad (Módulo 5) o que el Inicio lea la analítica del servidor (P4). Recomendación: pago real, porque ya hay pedidos que cobrar.
 
 ---
 
@@ -278,11 +284,11 @@ git fetch origin
 Set-Location app
 pnpm db:up             # Docker Desktop debe estar abierto
 pnpm db:status         # debe llegar hasta 0007_orders
-pnpm test              # 349 pruebas
+pnpm test              # 350 pruebas
 pnpm run build
 ```
 
-Estado de la rama al cierre: `main` (`dea6db7`). Para revisar el trabajo pendiente: `git checkout feat/upsell-configurable`.
+Estado de la rama al cierre: `main` (`2769764`). Para revisar el trabajo pendiente: `git checkout feat/upsell-fuera-de-pack`. Prioridad: P0b punto 13.
 Reconstruir la aplicación tras un cambio: `docker compose up -d --build app` desde la raíz. Abrir `http://localhost:47915`.
 
 Instalación nueva: copiar `.env.example` a `.env`, completar `POSTGRES_PASSWORD`, `DATABASE_URL`, `AUTH_SECRET` y `AI_KEYS_SECRET`; luego `pnpm install`, `pnpm db:migrate`, `pnpm db:seed`, `pnpm auth:create-owner`.
@@ -310,6 +316,7 @@ Panel de Supabase local: `http://localhost:8700`.
 | 2026-12-30 | **Pedidos reales completos (Módulo 14):** la tienda guarda cada pedido, calcula el dinero en el servidor (pack, cupón, envío), registra la autorización Ley 1581 y descuenta inventario al confirmar el pago. La sala lo envía al servidor y el panel lo lee de ahí, con confirmar o rechazar pago y marcar entregado (PR #16, #17 y #18). Arreglado: el `−` de la lista de productos quita cualquier prenda (rama `fix/quitar-cualquier-prenda`, pendiente de PR). Verificado en navegador real de punta a punta y 340 pruebas. | Ver P0b. Decidir pago real, integrar el PR pendiente y borrar ramas viejas. |
 | 2026-12-30 (sesión 2) | Integrado el arreglo del `−` (PR #20). Pack por conjunto: cada juego completo de un pack cobra el pack, y el número de juegos lo marca el producto con menos unidades. La sala dejó de descontar inventario en su copia; solo lo hace el servidor al confirmar el pago. Verificado con pruebas (52 de pedidos, 342 en total) y con un pedido real en la aplicación local. | Pendiente: aprobar el PR de `fix/pack-por-conjunto-y-stock`. Ver P0b puntos 1, 4, 5 y 6. |
 | 2026-12-30 (sesión 3) | Integrados PR #19 (quitar prendas), #20 y #21 (pack por conjunto y sin descuento de inventario en la sala). Upsell configurable: en Ofertas se elige la prenda base, la prenda a la que mejora y cuánto paga de más. La sala y el servidor usan la misma configuración: el botón y el cobro ya no pueden diferir. Verificado con 349 pruebas y en navegador real (la mejora muestra $99.900). | Pendiente: aprobar el PR de `feat/upsell-configurable`. Limpieza de ramas y del archivo de compilación (ver registro). |
+| 2026-12-30 (sesión 4) | Integrados PR #22 (upsell configurable) y #23 (limpieza). Implementado: el pago de la mejora se cobra aparte también dentro de un pack (decisión del dueño). Verificado: 350 pruebas y un pedido real en la aplicación local (pack + mejora = $208.245). Se detectó una discrepancia entre la sala y el servidor cuando hay mejora con gorra (P0b punto 13). | Pendiente: aprobar el PR de `feat/upsell-fuera-de-pack`; borrar ramas en GitHub; resolver P0b punto 13 (prioridad alta). |
 
 ### 2026-12-29 (tarde) — Pedidos en base de datos, Entrega 1
 - **Qué se hizo:** migración `0007_orders`, módulo `app/server/orders/` (validación, cálculo del dinero y rutas), sección Envíos en la configuración, retiro del prototipo de pedidos en memoria. 41 pruebas nuevas: 328 en total, ninguna falla.

@@ -228,6 +228,19 @@ describe("Packs y cupones (cálculo puro)", () => {
     assert.equal(r.packDiscountCOP, 209_700 - 178_245);
   });
 
+  test("dentro de un pack, el pago de la mejora se cobra aparte", () => {
+    const pack = { id: "bundle", name: "Pack", bundleProductIds: ["cam-01", "cam-02", "gor-01"], priceCOP: 178_245, active: true };
+    // Camiseta básica normal, premium mejorada desde la básica (+30.000) y la gorra.
+    const lineas = [
+      { productId: "cam-01", unitPriceCOP: 69_900, qty: 1, surchargeCOP: 0 },
+      { productId: "cam-02", unitPriceCOP: 99_900, qty: 1, surchargeCOP: 30_000 },
+      { productId: "gor-01", unitPriceCOP: 39_900, qty: 1, surchargeCOP: 0 },
+    ];
+    const r = packDiscountFor([pack], lineas);
+    // La lista del pedido es 209.700. Con el pack el conjunto cuesta 178.245 y la mejora suma 30.000 aparte.
+    assert.equal(209_700 - r.packDiscountCOP, 178_245 + 30_000);
+  });
+
   test("un pack más caro que sus productos no sube el precio", () => {
     const caro = { id: "bundle", bundleProductIds: ["cam-01", "gor-01"], priceCOP: 999_999, active: true };
     assert.equal(packDiscountFor([caro], lineas).packDiscountCOP, 0);

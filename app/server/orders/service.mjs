@@ -110,7 +110,14 @@ export function packDiscountFor(offers, lines) {
     // Cuántos conjuntos completos hay: manda el producto del que menos unidades tenga.
     const sets = Math.min(...ids.map((id) => unitsById.get(id) ?? 0));
     if (sets <= 0) continue;
-    const sum = ids.reduce((acc, id) => acc + lines.find((l) => l.productId === id).unitPriceCOP, 0);
+    // Precio de cada producto del pack sin el pago adicional de la mejora. Si el producto aparece sin
+    // mejora, manda esa línea (es su precio de catálogo).
+    const basePrice = (id) => {
+      const sinMejora = lines.find((l) => l.productId === id && !l.surchargeCOP);
+      const l = sinMejora ?? lines.find((x) => x.productId === id);
+      return l.unitPriceCOP - (l.surchargeCOP ?? 0);
+    };
+    const sum = ids.reduce((acc, id) => acc + basePrice(id), 0);
     const savingPerSet = Math.max(0, sum - packPrice(offer, sum));
     if (savingPerSet <= 0) continue;
     const saving = savingPerSet * sets;
@@ -165,6 +172,7 @@ export async function priceOrder(db, storeId, data, pricing) {
     // Precio unitario. Si es una mejora, el comprador paga el precio de la prenda base más el pago
     // adicional que configuró la tienda, y solo si esa mejora está activa para esa base y esa prenda.
     let unitPriceCOP = p.price_cop;
+    let surchargeCOP = 0;
     if (item.upgradeFrom) {
       const up = offers.find(
         // Sin prenda base configurada, la mejora aplica desde cualquier prenda (igual que en la sala).
@@ -178,7 +186,8 @@ export async function priceOrder(db, storeId, data, pricing) {
       if (!up || !base || base.status !== "Activo") {
         throw new HttpError(409, "UPSELL_NOT_AVAILABLE", `La mejora de "${p.name}" ya no está disponible. Vuelve a elegir la prenda.`);
       }
-      unitPriceCOP = base.price_cop + Math.max(0, Math.round(Number(up.priceCOP) || 0));
+      surchargeCOP = Math.max(0, Math.round(Number(up.priceCOP) || 0));
+      unitPriceCOP = base.price_cop + surchargeCOP;
     }
     return {
       position,
@@ -189,6 +198,8 @@ export async function priceOrder(db, storeId, data, pricing) {
       size: variant.size,
       color: item.color,
       unitPriceCOP,
+      // Pago adicional de la mejora. El pack no lo descuenta: se cobra aparte, siempre.
+      surchargeCOP,
       qty: item.qty,
       lineTotalCOP: unitPriceCOP * item.qty,
     };
