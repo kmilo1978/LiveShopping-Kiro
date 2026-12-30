@@ -612,15 +612,37 @@ export function BuyerRoomPage() {
     showToast(`+1 ${slide.name} · Carrito: ${cartCount + 1}`);
   }
 
-  /** Cuántas unidades de ese producto o pack hay en el carrito (las agregadas con + o con el pack). */
-  const qtyInCart = (key: string) => extraCartItems.find((it) => it.key === key)?.qty ?? 0;
+  /**
+   * Unidades de este producto en TODO el carrito: las agregadas con + o con el pack, la línea elegida
+   * con talla y color, y la gorra del order bump cuando es el mismo producto.
+   */
+  function cartQtyFor(slide: CarouselSlide): number {
+    let n = extraCartItems.find((it) => it.key === slide.key)?.qty ?? 0;
+    if (!slide.isPack && includeMain && mainItem.id === slide.productId) n += qty;
+    if (!slide.isPack && includeMain && addedCap && capItem.id === slide.productId) n += 1;
+    return n;
+  }
 
-  /** Quita una unidad. Al llegar a cero, el producto sale del carrito. */
+  /**
+   * Quita una unidad. Busca primero en lo agregado con + o con el pack, luego en la línea elegida con
+   * talla y color, y al final en la gorra del order bump. Al llegar a cero, el producto sale del carrito.
+   */
   function removeSlideFromCart(slide: CarouselSlide) {
-    const actual = qtyInCart(slide.key);
+    const actual = cartQtyFor(slide);
     if (actual === 0) return;
-    setExtraCartItems((prev) => prev.flatMap((it) => (it.key !== slide.key ? [it] : it.qty > 1 ? [{ ...it, qty: it.qty - 1 }] : [])));
     cartTouched.current = true;
+    if (extraCartItems.some((it) => it.key === slide.key)) {
+      setExtraCartItems((prev) => prev.flatMap((it) => (it.key !== slide.key ? [it] : it.qty > 1 ? [{ ...it, qty: it.qty - 1 }] : [])));
+    } else if (!slide.isPack && includeMain && mainItem.id === slide.productId) {
+      if (qty > 1) setQty(qty - 1);
+      else {
+        // Era la última prenda de la línea elegida: la línea y la gorra que dependía de ella salen juntas.
+        setIncludeMain(false);
+        setAddedCap(false);
+      }
+    } else if (!slide.isPack && includeMain && addedCap && capItem.id === slide.productId) {
+      setAddedCap(false);
+    }
     showToast(actual === 1 ? `Quitaste ${slide.name} del carrito` : `-1 ${slide.name} · Carrito: ${cartCount - 1}`);
   }
 
@@ -1631,7 +1653,7 @@ export function BuyerRoomPage() {
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
                             {/* Quitar solo aparece cuando ya hay unidades de ese producto en el carrito. */}
-                            {qtyInCart(slide.key) > 0 && (
+                            {cartQtyFor(slide) > 0 && (
                               <>
                                 <button
                                   type="button"
@@ -1647,9 +1669,9 @@ export function BuyerRoomPage() {
                                 </button>
                                 <span
                                   className="min-w-[18px] text-center text-[13.5px] font-semibold text-[#141414] tabular-nums"
-                                  aria-label={`${qtyInCart(slide.key)} en el carrito`}
+                                  aria-label={`${cartQtyFor(slide)} en el carrito`}
                                 >
-                                  {qtyInCart(slide.key)}
+                                  {cartQtyFor(slide)}
                                 </span>
                               </>
                             )}

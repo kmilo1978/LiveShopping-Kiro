@@ -1,4 +1,11 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
+## 2026-12-30 — En la lista de productos se puede quitar cualquier prenda
+- **Problema reportado:** solo algunas prendas tenían el botón `−`. Las agregadas con `+` o con el pack sí, pero la prenda elegida con talla y color (botón «Elegir») no: el `−` solo miraba las líneas de `+` y pack.
+- **Arreglo:** el `−` cuenta las unidades de **todo** el carrito (`+`, pack, línea elegida con talla y color, y la gorra del order bump). Al quitar, busca primero en `+` y pack, luego en la línea elegida y por último en la gorra. Si se quita la última prenda de la línea elegida, la gorra que dependía de ella también sale.
+- **Verificado en navegador real:** 8 comprobaciones. Con `+`, con «Elegir» y con el pack aparece el `−`, la cantidad es correcta y quitar la última unidad lo hace desaparecer. Sin errores de JavaScript.
+- **Pruebas automáticas:** 340, todas pasando.
+- **Rama:** `fix/quitar-cualquier-prenda`, desde `main`.
+
 ## 2026-12-30 — El vendedor por fin ve sus pedidos (Módulo 14, Entrega 3 de 3)
 - **El hallazgo crítico de la auditoría queda resuelto.** Un pedido hecho desde un celular aparece en el panel del vendedor abierto en otro equipo. Comprobado de punta a punta en dos navegadores distintos, con sesiones separadas.
 - **La pantalla de Pedidos y el Inicio leen de la tienda**, no del navegador. Se bajan al entrar y al volver a la pestaña; el Inicio además cada minuto.
