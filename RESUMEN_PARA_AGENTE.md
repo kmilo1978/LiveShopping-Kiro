@@ -25,7 +25,7 @@
 
 ## 2. Estado del repositorio
 
-**Al cierre de la sesión 6 del 2026-12-30, `main` = `49a3c16`.** Hay **una rama abierta sin integrar:** `fix/talla-en-boton-mas`, con su Pull Request pendiente de aprobación. Hace que el botón **+** pida la talla antes de agregar, para cualquier producto y para los packs, y así evitar devoluciones. Lo que sigue es el punto 13 de P0b (prioridad alta), que sigue esperando la decisión A o B del dueño.
+**Al cierre de la sesión 6 del 2026-12-30, `main` = `49a3c16`.** Hay **una rama abierta sin integrar:** `fix/talla-en-boton-mas`, con su Pull Request pendiente de aprobación. Hace que el botón **+** pida la talla antes de agregar, para cualquier producto y para los packs, y así evitar devoluciones. Enlace para abrir el Pull Request: https://github.com/kmilo1978/LiveShopping-Kiro/pull/new/fix/talla-en-boton-mas Lo que sigue es el punto 13 de P0b (prioridad alta), que sigue esperando la decisión A o B del dueño.
 
 | Pull Request | Qué trajo | Estado |
 |---|---|---|
