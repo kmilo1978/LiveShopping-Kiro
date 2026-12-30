@@ -17,7 +17,6 @@ import {
 } from "../data/settings";
 import { initTracking, loadTrackingConfig, track } from "../data/tracking";
 import { captureUtm, recordEvent, recordOnce, sessionId } from "../data/events";
-import { localIsoDate } from "../data/orders";
 import { createOrderApi, newClientRef, type NewOrderItem, type OrderReceipt } from "../data/ordersApi";
 import { DEFAULT_PACK_CTA, isPackOffer, loadOffers, packBadgeText, resolvePack, type OfferRule } from "../data/offers";
 import { COLOMBIA_DEPARTMENTS } from "../data/colombia";
@@ -613,6 +612,18 @@ export function BuyerRoomPage() {
     showToast(`+1 ${slide.name} · Carrito: ${cartCount + 1}`);
   }
 
+  /** Cuántas unidades de ese producto o pack hay en el carrito (las agregadas con + o con el pack). */
+  const qtyInCart = (key: string) => extraCartItems.find((it) => it.key === key)?.qty ?? 0;
+
+  /** Quita una unidad. Al llegar a cero, el producto sale del carrito. */
+  function removeSlideFromCart(slide: CarouselSlide) {
+    const actual = qtyInCart(slide.key);
+    if (actual === 0) return;
+    setExtraCartItems((prev) => prev.flatMap((it) => (it.key !== slide.key ? [it] : it.qty > 1 ? [{ ...it, qty: it.qty - 1 }] : [])));
+    cartTouched.current = true;
+    showToast(actual === 1 ? `Quitaste ${slide.name} del carrito` : `-1 ${slide.name} · Carrito: ${cartCount - 1}`);
+  }
+
   function calcCouponAmount(code: string, base: number): { label: string; amount: number } | null {
     const clean = code.trim().toUpperCase();
     if (clean === "LIVE10" && livePrefs.live10Enabled !== false) return { label: "-10%", amount: Math.round(base * 0.1) };
@@ -832,46 +843,8 @@ export function BuyerRoomPage() {
         updateProduct(capItem.id, { variants: capItem.variants.map((v) => ({ ...v, stock: Math.max(0, v.stock - 1) })) });
       }
     }
-    // Puente temporal: el pedido ya está en la tienda (servidor). Esta copia en el navegador existe
-    // solo para que /pedidos siga mostrando algo hasta que el panel lea del servidor (Entrega 3),
-    // y usa las cifras que devolvió el servidor, no las del navegador.
-    try {
-      const existing = JSON.parse(localStorage.getItem("mi_tienda_orders_v1") || "[]");
-      const orderItems = receipt.items.map((it) => ({
-        sku: it.sku,
-        name: it.name,
-        size: it.size,
-        ...(it.color ? { color: it.color } : {}),
-        priceCOP: it.lineTotalCOP,
-        qty: it.qty,
-      }));
-      const statusMap = {
-        approved: { payment: "Aprobado", pickup: "Por entregar" },
-        pending: { payment: "Pendiente", pickup: "Por entregar" },
-        declined: { payment: "Rechazado", pickup: "Cancelado" },
-        expired: { payment: "Rechazado", pickup: "Cancelado" },
-      } as const;
-      const newOrder = {
-        reference: newRef,
-        broadcast: "Colección Esenciales",
-        date: "Hoy, ahora",
-        isoDate: localIsoDate(),
-        createdAt: new Date().toISOString(),
-        utm: captureUtm() || undefined,
-        buyerName: buyerName.trim() || "Comprador invitado",
-        buyerPhone: buyerPhone.trim() || "Sin teléfono",
-        items: orderItems,
-        coupon: receipt.coupon?.code,
-        discountCOP: receipt.discountCOP,
-        shippingCOP: receipt.shippingCOP,
-        paymentMethod: methodLabel,
-        totalCOP: receipt.totalCOP,
-        paymentStatus: statusMap[outcome].payment,
-        pickupStatus: statusMap[outcome].pickup,
-        dataConsent: { accepted: buyerConsent, version: CONSENT_VERSION, text: CONSENT_TEXT, acceptedAt: new Date().toISOString() },
-      };
-      localStorage.setItem("mi_tienda_orders_v1", JSON.stringify([newOrder, ...(Array.isArray(existing) ? existing : [])]));
-    } catch { /* ignore */ }
+    // El pedido ya está guardado en la tienda. Aquí no se escribe ninguna copia en el navegador:
+    // el panel del vendedor lo lee del servidor (Módulo 14, Entrega 3).
     recordEvent({ type: "purchase", broadcast: BROADCAST_NAME, valueCOP: receipt.totalCOP, orderRef: newRef, outcome, name: buyerName.trim().slice(0, 60) || undefined });
     setPayOutcome(outcome);
     setLastMethodLabel(methodLabel);
@@ -1657,6 +1630,29 @@ export function BuyerRoomPage() {
                             </div>
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
+                            {/* Quitar solo aparece cuando ya hay unidades de ese producto en el carrito. */}
+                            {qtyInCart(slide.key) > 0 && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    removeSlideFromCart(slide);
+                                  }}
+                                  aria-label={`Quitar una unidad de ${slide.name}`}
+                                  title="Quitar una unidad"
+                                  className="w-[34px] h-[34px] rounded-full border border-[#141414] bg-white text-[#141414] text-[17px] font-semibold inline-flex items-center justify-center hover:bg-[#EBEBEB]"
+                                >
+                                  −
+                                </button>
+                                <span
+                                  className="min-w-[18px] text-center text-[13.5px] font-semibold text-[#141414] tabular-nums"
+                                  aria-label={`${qtyInCart(slide.key)} en el carrito`}
+                                >
+                                  {qtyInCart(slide.key)}
+                                </span>
+                              </>
+                            )}
                             <button
                               type="button"
                               onClick={(e) => {

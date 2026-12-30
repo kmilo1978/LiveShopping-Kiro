@@ -81,6 +81,25 @@ function clean(order: NewOrder): Record<string, unknown> {
   return out;
 }
 
+/** Cambia el estado de un pedido desde el panel. Requiere sesión con rol de operador o superior. */
+export async function setOrderStatusApi(
+  id: string,
+  patch: { paymentStatus?: "Pendiente" | "Aprobado" | "Rechazado"; pickupStatus?: "Por entregar" | "Entregado" | "Cancelado" },
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  try {
+    const res = await fetch(`/api/orders/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    });
+    if (res.ok) return { ok: true };
+    const body = (await res.json().catch(() => ({}))) as { message?: string };
+    return { ok: false, message: body.message ?? `No se pudo actualizar el pedido (error ${res.status}).` };
+  } catch {
+    return { ok: false, message: "Sin conexión con el servidor. Inténtalo de nuevo." };
+  }
+}
+
 export async function createOrderApi(order: NewOrder, slug: string = PUBLIC_SLUG): Promise<CreateOrderResult> {
   try {
     const res = await fetch(`/api/public/stores/${encodeURIComponent(slug)}/orders`, {
