@@ -1,4 +1,10 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
+## 2026-12-30 — Pack por conjunto y el inventario solo se descuenta en el servidor
+- **Pack comprado dos veces:** antes, un carrito con dos juegos completos (camiseta básica, premium y gorra, dos de cada una) cobraba el pack una sola vez y el resto a precio de lista. Ahora cada juego completo cobra el pack. El número de juegos lo marca el producto con menos unidades, así que un carrito con dos camisetas básicas y una premium solo cobra un juego. Ejemplo verificado en la aplicación local: dos juegos dan `356.490`.
+- **Inventario:** la sala ya no descuenta unidades en su copia del catálogo cuando la simulación de pago da «Aprobado». Ese descuento lo hace solo el servidor al confirmar el pago en el panel, así que no se cuenta dos veces ni se descuenta lo que el servidor después rechaza.
+- **Pruebas:** 2 nuevas, 52 en pedidos y 342 en total, todas pasando. Comprobado en la aplicación local que crear un pedido no cambia el inventario.
+- **Rama:** `fix/pack-por-conjunto-y-stock`, desde `main`, pendiente de Pull Request.
+
 ## 2026-12-30 — En la lista de productos se puede quitar cualquier prenda
 - **Problema reportado:** solo algunas prendas tenían el botón `−`. Las agregadas con `+` o con el pack sí, pero la prenda elegida con talla y color (botón «Elegir») no: el `−` solo miraba las líneas de `+` y pack.
 - **Arreglo:** el `−` cuenta las unidades de **todo** el carrito (`+`, pack, línea elegida con talla y color, y la gorra del order bump). Al quitar, busca primero en `+` y pack, luego en la línea elegida y por último en la gorra. Si se quita la última prenda de la línea elegida, la gorra que dependía de ella también sale.
