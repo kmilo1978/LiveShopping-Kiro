@@ -23,7 +23,8 @@ import {
 } from "../data/settings";
 import { isValidClarity, isValidGa4, isValidMeta, isValidTiktok } from "../data/tracking";
 import QRCode from "qrcode";
-import { SAMPLE_ORDERS, getIsoOffset, loadAllOrders, type DemoOrder } from "../data/orders";
+import { ORDERS_KEY, SAMPLE_ORDERS, getIsoOffset, loadAllOrders, onOrdersChanged, refreshOrdersFromServer, type DemoOrder } from "../data/orders";
+import { setOrderStatusApi } from "../data/ordersApi";
 import { ABANDON_AFTER_MIN, LOW_STOCK_UNITS, abandonedCarts } from "../data/analytics";
 import { PolicyAssistant } from "../components/AgentAssistants";
 import { loadEvents } from "../data/events";
@@ -633,6 +634,31 @@ function formatAgo(min: number): string {
 
 export function OrdersPage() {
   const [orders, setOrders] = useState<DemoOrder[]>(() => loadAllOrders());
+  // Los pedidos de verdad están en la tienda (Módulo 14). Se bajan al entrar y al volver a la pestaña.
+  const [ordersNotice, setOrdersNotice] = useState("");
+  const [loadingOrders, setLoadingOrders] = useState(true);
+  useEffect(() => {
+    let vivo = true;
+    const traer = async () => {
+      const r = await refreshOrdersFromServer();
+      if (!vivo) return;
+      setOrders(loadAllOrders());
+      setOrdersNotice(r.ok ? "" : r.message ?? "");
+      setLoadingOrders(false);
+    };
+    void traer();
+    const alVolver = () => {
+      if (document.visibilityState === "visible") void traer();
+    };
+    document.addEventListener("visibilitychange", alVolver);
+    const quitar = onOrdersChanged(() => vivo && setOrders(loadAllOrders()));
+    return () => {
+      vivo = false;
+      document.removeEventListener("visibilitychange", alVolver);
+      quitar();
+    };
+  }, []);
+  const browserOrders = orders.filter((o) => o.source === "navegador");
   const [searchParams] = useSearchParams();
   const [ordersTab, setOrdersTab] = useState<"pedidos" | "carritos" | "informes">(() => {
     const t = searchParams.get("tab");
@@ -686,10 +712,45 @@ export function OrdersPage() {
   );
   const selected = orders.find((o) => o.reference === selectedRef) ?? visible[0] ?? null;
 
-  function markDelivered(ref: string) {
+  /** Confirma o rechaza el pago de un pedido de la tienda. Al confirmar, el servidor descuenta inventario. */
+  async function setPaymentStatus(ref: string, paymentStatus: DemoOrder["paymentStatus"]) {
+    const order = orders.find((o) => o.reference === ref);
+    if (!order?.id) return;
+    setOrdersNotice("");
+    const r = await setOrderStatusApi(order.id, { paymentStatus });
+    if (!r.ok) {
+      setOrdersNotice(r.message);
+      return;
+    }
+    await refreshOrdersFromServer();
+    setOrders(loadAllOrders());
+  }
+
+  /**
+   * Marca el pedido como entregado. Si es de la tienda, el cambio se guarda en el servidor y se
+   * vuelve a bajar la lista; si falla, no se finge que se guardó. Los pedidos viejos de este
+   * navegador se siguen actualizando solo aquí.
+   */
+  async function markDelivered(ref: string) {
+    const order = orders.find((o) => o.reference === ref);
+    if (order?.source === "servidor" && order.id) {
+      setOrdersNotice("");
+      const r = await setOrderStatusApi(order.id, { pickupStatus: "Entregado" });
+      if (!r.ok) {
+        setOrdersNotice(r.message);
+        return;
+      }
+      await refreshOrdersFromServer();
+      setOrders(loadAllOrders());
+      return;
+    }
     setOrders((prev) => {
       const next = prev.map((o) => (o.reference === ref ? { ...o, pickupStatus: "Entregado" as const } : o));
-      try { localStorage.setItem("mi_tienda_orders_v1", JSON.stringify(next)); } catch { /* ignore */ }
+      try {
+        localStorage.setItem(ORDERS_KEY, JSON.stringify(next.filter((o) => o.source === "navegador")));
+      } catch {
+        /* sin almacenamiento */
+      }
       return next;
     });
   }
@@ -699,8 +760,24 @@ export function OrdersPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[26px] leading-[32px] font-semibold tracking-[-0.02em]">Pedidos</h1>
-          <p className="text-[13px] text-[#565656]">Revisa pagos, carritos abandonados e informes descargables.</p>
+          <p className="text-[13px] text-[#565656]">
+            {loadingOrders ? "Cargando los pedidos de la tienda..." : "Revisa pagos, carritos abandonados e informes descargables."}
+          </p>
         </div>
+      {/* Si la tienda no responde, se dice con claridad en vez de mostrar datos viejos como si fueran de hoy. */}
+      {ordersNotice && (
+        <div role="status" className="bg-white border border-[#E3E3E3] rounded-[12px] px-4 py-3 text-[13px] text-[#141414]">
+          {ordersNotice}
+        </div>
+      )}
+      {/* Los pedidos viejos del navegador no están en la tienda: se avisa para que nadie los confunda. */}
+      {browserOrders.length > 0 && (
+        <div className="bg-white border border-[#E3E3E3] rounded-[12px] px-4 py-3 text-[13px] text-[#565656]">
+          Hay {browserOrders.length} pedido(s) guardados solo en este navegador, de antes de conectar la tienda. Aparecen
+          marcados como <span className="font-medium text-[#141414]">En este navegador</span> y no se ven desde otro equipo.
+          Descárgalos con <span className="font-medium text-[#141414]">Exportar CSV</span> si los necesitas.
+        </div>
+      )}
       {/* Calendario real interactivo + buscador por nombre, celular o referencia */}
       {(ordersTab === "pedidos" || ordersTab === "informes") && (
         <div className="flex flex-wrap items-center gap-3 bg-white border border-[#E3E3E3] rounded-[12px] px-4 py-3 text-[13px]">
@@ -833,7 +910,12 @@ export function OrdersPage() {
                   <span className="text-[14px] font-semibold tabular-nums">{o.reference}</span>
                   <div className="min-w-0">
                     <p className="text-[13px] font-medium truncate">{o.broadcast}</p>
-                    <p className="text-[12px] text-[#565656]">{o.date}</p>
+                    <p className="text-[12px] text-[#565656]">
+                      {o.date}
+                      {/* Deja claro cuáles son de la tienda y cuáles no, para no confundir cifras. */}
+                      {o.source === "navegador" && <span className="ml-1.5 text-[#565656]">· En este navegador</span>}
+                      {o.source === "ejemplo" && <span className="ml-1.5 text-[#565656]">· Ejemplo</span>}
+                    </p>
                   </div>
                   <span className="text-[14px] font-semibold tabular-nums">{formatCOP(o.totalCOP)}</span>
                   <span
@@ -897,6 +979,27 @@ export function OrdersPage() {
             </div>
 
             <div className="flex flex-wrap gap-2 pt-1">
+              {/* Un pedido nuevo llega como Pendiente: el navegador del comprador no decide si el pago
+                  entró. Aquí el vendedor lo confirma o lo rechaza, y al confirmar se descuentan las
+                  unidades del inventario (si ya no quedan, el servidor no deja confirmar y lo avisa). */}
+              {selected.source === "servidor" && selected.paymentStatus === "Pendiente" && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentStatus(selected.reference, "Aprobado")}
+                    className="flex-1 min-h-[42px] px-4 rounded-[8px] bg-[#141414] text-white text-[13px] font-medium hover:opacity-90"
+                  >
+                    Confirmar pago
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentStatus(selected.reference, "Rechazado")}
+                    className="min-h-[42px] px-4 rounded-[8px] border border-[#E3E3E3] bg-white text-[13px] font-medium hover:bg-[#F6F6F6]"
+                  >
+                    Rechazar pago
+                  </button>
+                </>
+              )}
               {selected.paymentStatus === "Aprobado" && selected.pickupStatus === "Por entregar" && (
                 <button
                   type="button"

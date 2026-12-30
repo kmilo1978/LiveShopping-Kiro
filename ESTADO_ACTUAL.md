@@ -7,7 +7,8 @@
 **Repositorio (al 2026-12-30)**
 - `main` = `e1a124d`. Módulos 1 a 4, Docker con URL fija, agentes IA, eventos de analítica en el servidor y la documentación de la auditoría.
 - `feat/pedidos-base-datos`: pedidos reales en base de datos, Entrega 1 de 3. Pendiente de Pull Request.
-- `feat/pedidos-sala-comprador`: la sala manda el pedido al servidor, Entrega 2 de 3. Va encima de la anterior: hay que integrar la Entrega 1 primero.
+- `feat/pedidos-sala-comprador`: la sala manda el pedido al servidor, Entrega 2 de 3.
+- `feat/pedidos-panel-vendedor`: el panel lee los pedidos de la tienda, Entrega 3 de 3. Las tres ramas van una encima de otra: hay que integrarlas en orden.
 
 **Aplicación**
 - Panel y API en `http://localhost:47915`, con `/api/health` en `ok`.
@@ -18,7 +19,7 @@
 - Módulo 1 (base de datos), Módulo 2 (sesiones y roles): cerrados.
 - Módulo 3 (tienda): logo, favicon y portada subidos y convertidos; la sección Envíos ya se guarda en el servidor. Pendiente: sala del comprador con logo y portada, y carga de URLs guardadas al entrar a Configuración.
 - Módulo 4 (productos): base de datos, API, CSV y sala pública sin costo. Pendiente: colores, tallas por color, fotos y videos del catálogo (requiere migración nueva).
-- Módulo 14 (pedidos), Entregas 1 y 2 de 3: tablas `orders` y `order_items` (migración `0007`); el servidor crea el pedido y calcula todo el dinero (incluidos pack, cupones y envío); guarda la autorización de la Ley 1581 y descuenta inventario al aprobar. La sala del comprador ya manda el pedido al servidor. **Pendiente: el panel del vendedor, que sigue leyendo del `localStorage` de su navegador.**
+- Módulo 14 (pedidos): **completo en sus tres entregas.** Tablas `orders` y `order_items` (migración `0007`); el servidor crea el pedido y calcula todo el dinero (pack, cupones y envío incluidos); guarda la autorización de la Ley 1581; la sala del comprador manda el pedido a la tienda; y el panel y el Inicio lo leen de ahí, con confirmar o rechazar pago y marcar entregado. Pendiente: pasarela de pago real (hoy el estado lo cambia el vendedor a mano) y reserva de unidades mientras la persona paga.
 - Agentes IA, base común (migración `0006`): modelo, interruptor y límites de tokens por agente, y registro de consumo (`/agentes → Modelos y consumo`). Pendiente: que Revisar informes use un modelo (analista), y los agentes de optimización, editor y seguimiento.
 - Módulo 17 (analítica), primera parte: los eventos de la sala se guardan en el servidor (`POST /api/public/events`, tabla `analytics_events`, migración `0005`). Pendiente: `GET /api/analytics/*` y que el Inicio lea del servidor.
 

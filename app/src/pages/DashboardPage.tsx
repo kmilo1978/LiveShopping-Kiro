@@ -5,7 +5,7 @@ import { formatCOP } from "../data/store";
 import { useStore } from "../data/StoreContext";
 import { computeDashboard, PERIOD_LABEL, type DashboardData, type Period } from "../data/analytics";
 import { EVENTS_KEY, loadEvents } from "../data/events";
-import { ORDERS_KEY, isSampleOrder, loadAllOrders } from "../data/orders";
+import { ORDERS_KEY, isSampleOrder, loadAllOrders, refreshOrdersFromServer } from "../data/orders";
 import { isValidClarity, isValidGa4, isValidMeta, isValidTiktok, loadTrackingConfig } from "../data/tracking";
 
 const fmtPct = (n: number) => `${n.toLocaleString("es-CO", { maximumFractionDigits: 1 })}%`;
@@ -81,16 +81,22 @@ export function HomePage() {
   const [period, setPeriod] = useState<Period>("semana");
   const [tick, setTick] = useState(0);
 
-  // Se actualiza solo: otra pestaña (la sala pública) guarda pedidos o eventos, o se vuelve a esta pestaña.
+  // Se actualiza solo: baja los pedidos de la tienda al entrar, al volver a esta pestaña y cada minuto.
+  // También reacciona a los eventos que guarda la sala pública en otra pestaña.
   useEffect(() => {
     const refresh = () => setTick((t) => t + 1);
+    const traer = async () => {
+      await refreshOrdersFromServer();
+      refresh();
+    };
     const onStorage = (e: StorageEvent) => {
       if (e.key === null || e.key === ORDERS_KEY || e.key === EVENTS_KEY) refresh();
     };
-    const onVisible = () => document.visibilityState === "visible" && refresh();
+    const onVisible = () => document.visibilityState === "visible" && void traer();
+    void traer();
     window.addEventListener("storage", onStorage);
     document.addEventListener("visibilitychange", onVisible);
-    const timer = window.setInterval(refresh, 60_000);
+    const timer = window.setInterval(() => void traer(), 60_000);
     return () => {
       window.removeEventListener("storage", onStorage);
       document.removeEventListener("visibilitychange", onVisible);

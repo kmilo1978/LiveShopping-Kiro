@@ -25,7 +25,7 @@
 
 ## 2. Estado del repositorio
 
-**Dos ramas en curso, en este orden:** `feat/pedidos-base-datos` (Entrega 1) y `feat/pedidos-sala-comprador` (Entrega 2, construida encima de la anterior). **Hay que integrar la Entrega 1 primero.** Todo lo anterior está mezclado en `main` (`e1a124d`).
+**Tres ramas en curso, en este orden:** `feat/pedidos-base-datos` (Entrega 1), `feat/pedidos-sala-comprador` (Entrega 2) y `feat/pedidos-panel-vendedor` (Entrega 3). **Cada una va encima de la anterior: hay que integrarlas en ese orden.** Todo lo anterior está mezclado en `main` (`e1a124d`).
 
 | Pull Request | Qué trajo | Estado |
 |---|---|---|
@@ -39,6 +39,7 @@
 | #15 | Traspaso de sesión, auditoría y backlog evaluado (documentación) | Mezclado |
 | — | **Pedidos en base de datos, Entrega 1**: migración `0007`, API y 41 pruebas | Rama `feat/pedidos-base-datos` |
 | — | **Pedidos, Entrega 2**: la sala del comprador manda el pedido al servidor; ofertas y cupones con precio en el servidor | Rama `feat/pedidos-sala-comprador` |
+| — | **Pedidos, Entrega 3**: el panel y el Inicio leen los pedidos del servidor; confirmar pago y marcar entregado | Rama `feat/pedidos-panel-vendedor` |
 
 ---
 
@@ -59,7 +60,7 @@ Se midieron endpoints, pruebas, tablas y líneas de código. Resultados:
 
 ### 4.1 Hallazgo crítico: un pedido real nunca llega al vendedor
 
-> **Al 30 de diciembre:** el pedido ya se crea en la base de datos (Entrega 1) y la sala del comprador ya lo manda allí (Entrega 2). **Falta el panel del vendedor** (Entrega 3): sigue leyendo del `localStorage` de su navegador, así que el dueño todavía no ve los pedidos en pantalla aunque ya estén guardados.
+> **RESUELTO el 30 de diciembre** con las Entregas 1, 2 y 3. Un pedido hecho desde un celular aparece en el panel del vendedor abierto en otro equipo, comprobado en dos navegadores distintos. Lo que sigue abajo se conserva como registro de lo que estaba mal y cómo se arregló.
 
 El comprador guarda el pedido en el `localStorage` de **su** navegador (`app/src/pages/BuyerRoomPage.tsx:798`). El panel de Pedidos lo lee del `localStorage` del navegador **del vendedor** (`app/src/pages/AdminSimplePages.tsx`). Son dos navegadores distintos.
 
@@ -123,7 +124,7 @@ Con los puntos 1 a 4 el sistema sirve a un negocio real: transmitir, vender, cob
 
 ## 6. PENDIENTES, en orden
 
-### P0 — Pedidos reales en base de datos (Módulo 14) · EN CURSO · máxima prioridad
+### P0 — Pedidos reales en base de datos (Módulo 14) · TERMINADO (pendiente de integrar las tres ramas)
 
 Se parte en tres entregas. **El criterio de aceptación de todo P0** sigue siendo: un pedido hecho desde un celular aparece en el panel del vendedor abierto en otro equipo.
 
@@ -150,10 +151,15 @@ Se parte en tres entregas. **El criterio de aceptación de todo P0** sigue siend
 - Conectar el resultado del pago (Bold sigue simulado) con el estado del pedido sigue pendiente. Todo pedido nace «Pendiente» a propósito: el navegador no decide si un pago está aprobado.
 - **Verificado en navegador real** (Edge contra `localhost:47915`): 10 comprobaciones del recorrido completo de compra. El pedido llegó al servidor con 201, la sala mostró `#1043` y en la base quedó subtotal 69.900 + envío 12.000 = 81.900, con talla M, color Blanco, identificador de sesión e IP del consentimiento. Además, por API: pack cobrado a 178.245 (no 209.700), cupón sobre el precio del pack, `FIJO5000` restando 5.000 y un cupón inventado sin efecto. Los pedidos de prueba se borraron.
 
-**Entrega 3 — Conectar el panel · PENDIENTE**
-- `app/src/pages/AdminSimplePages.tsx` y `BroadcastControlPage.tsx` leen de `GET /api/orders` en vez de `localStorage`.
-- Rescatar los pedidos que hoy estén guardados en el navegador del dueño para que no se pierdan.
-- `app/src/data/orders.ts` deja de ser la fuente de datos (hoy mezcla pedidos guardados con 4 de ejemplo).
+**Entrega 3 — Conectar el panel · HECHA** (rama `feat/pedidos-panel-vendedor`, pendiente de Pull Request)
+- `app/src/data/orders.ts` baja los pedidos de la tienda con `refreshOrdersFromServer()` y los deja en memoria; `loadAllOrders()` devuelve esos. La pantalla de Pedidos y el Inicio los leen de ahí.
+- La pantalla de Pedidos los baja al entrar y al volver a la pestaña. El Inicio además cada minuto.
+- **Se retiró la copia del navegador en la sala del comprador** (el puente de la Entrega 2). El pedido existe una sola vez: en la tienda.
+- **Hueco cerrado:** el panel no tenía cómo confirmar un pago. Como todo pedido nace «Pendiente» (el navegador del comprador no decide si el pago entró), sin esto el vendedor nunca podía avanzar un pedido. Ahora hay **Confirmar pago** y **Rechazar pago**; al confirmar, el servidor descuenta las unidades, y si ya no quedan no deja confirmar y lo dice.
+- Los pedidos viejos que queden en el navegador del dueño **no se tocan ni se inventan en el servidor**: se muestran marcados «En este navegador», con un aviso que explica que no se ven desde otro equipo y que se pueden descargar con Exportar CSV.
+- Los 4 pedidos de ejemplo solo aparecen si el servidor no responde. Con la tienda conectada se ven los reales, aunque sean cero.
+- Si la tienda no responde, se dice con claridad en pantalla en vez de mostrar datos viejos como si fueran de hoy.
+- **Verificado de punta a punta en dos navegadores distintos** (Edge, contextos y sesiones separadas): 12 comprobaciones. El comprador compró en uno, el vendedor lo vio en el otro, confirmó el pago (el inventario se descontó) y lo marcó como entregado; cada cambio quedó guardado en la base de datos. Los pedidos de prueba y el usuario temporal se borraron.
 
 **Deudas anotadas de las Entregas 1 y 2**
 1. El municipio se valida como texto. El departamento sí se valida contra los 33 de la lista, pero la pareja departamento/municipio no se comprueba en el servidor: la lista de más de 1.100 municipios vive solo en `app/src/data/colombia.ts`. Para validarla habría que compartir esos datos entre la sala y el servidor.
@@ -164,7 +170,10 @@ Se parte en tres entregas. **El criterio de aceptación de todo P0** sigue siend
 6. La bajada de cupones desde el servidor no se hace (comparten clave con productos y transmisiones en el navegador, y bajarlos pisaría ese estado). Solo suben.
 7. El límite de pedidos por IP usa la IP de la conexión: detrás de Docker o un proxy, varios compradores pueden compartir IP. Es la misma deuda que la analítica.
 8. `inventory_reservations` (migración `0004`) sigue sin usarse: no hay reserva de unidades mientras la persona paga.
-9. La sala sigue descontando unidades en su propia copia del catálogo cuando el pago se aprueba. El descuento de verdad lo hace el servidor al aprobar el pedido; hay que quitar el del navegador en la Entrega 3.
+9. La sala sigue descontando unidades en su propia copia del catálogo cuando el pago «se aprueba» en la simulación. El descuento de verdad lo hace el servidor al confirmar el pago desde el panel; hay que quitar el del navegador.
+10. El pago sigue siendo una simulación (Bold Sandbox). El estado del pedido lo decide el vendedor a mano desde el panel. Cuando haya pasarela real, debe ser ella quien lo cambie, no una persona.
+11. `BroadcastControlPage.tsx` y `OnboardingPage.tsx` todavía leen pedidos del `localStorage`. No muestran cifras de dinero, pero conviene unificarlos.
+12. La pantalla de Pedidos baja la lista al entrar y al volver a la pestaña; no hay aviso en vivo de un pedido nuevo mientras está abierta.
 
 ### P1 — Resolver la tienda por URL o dominio · NO INICIADO · el dueño pidió dejarlo para después
 - Hoy `PUBLIC_SLUG = "essentials-store"` está fijo en `app/src/data/productsApi.ts` (lo usa también `app/src/data/events.ts`); `app/server/static.mjs` entrega el mismo panel para cualquier host; `store_domains` existe (migración `0001`, con verificación CNAME) pero no se usa para resolver tiendas.
@@ -297,3 +306,12 @@ Panel de Supabase local: `http://localhost:8700`.
 - **Decisión de diseño:** el pedido se crea **antes** de pagar. Si el pago falla, el pedido queda «Pendiente» y el vendedor lo ve igual, en vez de perderse.
 - **Verificado en navegador real:** 10 comprobaciones del recorrido completo, y cuatro escenarios de precio por API (pack, pack con cupón, cupón de importe fijo y cupón inventado). Los pedidos de prueba se borraron.
 - **Siguiente paso:** Entrega 3 (el panel lee del servidor y se retira la copia del navegador).
+
+### 2026-12-30 (tarde) — Pedidos, Entrega 3: el panel del vendedor lee de la tienda
+- **Qué se hizo:** `app/src/data/orders.ts` baja los pedidos del servidor y los sirve a la pantalla de Pedidos y al Inicio; se retiró la copia del navegador que dejaba la sala; y se añadieron **Confirmar pago** y **Rechazar pago** al panel.
+- **Hueco que apareció al conectar:** el panel no tenía cómo confirmar un pago. Como todo pedido nace «Pendiente», el vendedor se habría quedado sin poder avanzar ninguno. Había que cerrarlo en esta entrega.
+- **Decisión:** los pedidos viejos del navegador no se suben al servidor. Inventar en la tienda un pedido del que no se conoce el precio real sería peor que dejarlo marcado y descargable.
+- **Decisión:** los pedidos de ejemplo solo se muestran si el servidor no responde. Con la tienda conectada se ven los reales aunque sean cero: mostrar ejemplos como si fueran ventas es justo lo que criticó la auditoría.
+- **Verificado:** 12 comprobaciones de punta a punta en dos navegadores con sesiones separadas, más 340 pruebas automáticas.
+- **Corregido aparte, a pedido del dueño:** en la lista de productos de la sala solo había `+` para sumar. Ahora, cuando hay unidades en el carrito, aparece `−` y la cantidad; al llegar a cero el producto sale del carrito. Probado en navegador real (8 comprobaciones).
+- **Siguiente paso:** decidir con el dueño si sigue el pago real (Módulo 13), las transmisiones de verdad (Módulo 5) o la analítica leyendo del servidor (P4).

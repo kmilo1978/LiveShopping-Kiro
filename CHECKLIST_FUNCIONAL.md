@@ -60,7 +60,9 @@ Leyenda: `[x]` Completo en frontend demo · `[~]` Parcial · `[ ]` Pendiente de 
 - [x] Pestañas `Pedidos`, `Carritos abandonados` e `Informes`
 - [~] Pedidos en base de datos (tablas `orders` y `order_items`, migración `0007`): el servidor crea el pedido, calcula todo el dinero desde el catálogo, guarda la autorización de la Ley 1581 con fecha e IP, numera consecutivo, no duplica por doble clic y descuenta inventario al aprobar
 - [x] La sala del comprador registra el pedido en la tienda antes de pagar; la referencia y el total los confirma el servidor, y si el pedido se rechaza el comprador ve el motivo
-- [ ] **El panel del vendedor lee los pedidos del servidor.** Hoy sigue leyendo del `localStorage` de su navegador, así que el dueño todavía no ve en pantalla los pedidos reales aunque ya estén guardados
+- [x] **El panel del vendedor y el Inicio leen los pedidos de la tienda.** Un pedido hecho desde un celular aparece en el panel abierto en otro equipo (comprobado en dos navegadores). Los pedidos viejos del navegador quedan marcados «En este navegador» y los de ejemplo solo salen si la tienda no responde
+- [x] Confirmar o rechazar el pago desde el panel; al confirmar, el servidor descuenta las unidades y no deja confirmar si ya no quedan
+- [x] En la lista de productos de la sala se puede sumar con `+` y quitar con `−`, con la cantidad a la vista
 - [x] Ofertas y cupones con precio en el servidor (`commercial_json.offers` y `commercial_json.coupons`): el pack se reconoce cuando el carrito trae todos sus productos, y los cupones admiten porcentaje o importe fijo
 - [ ] Reserva de stock 15 min (`inventory_reservations` existe pero no se usa), pasarelas reales y envío programado real
 - [ ] El upsell «mejora a Premium» con precio en el servidor (el pack y el order bump ya lo tienen)
