@@ -25,7 +25,7 @@
 
 ## 2. Estado del repositorio
 
-**Al cierre de la sesión 5 del 2026-12-30, `main` = `49a3c16`.** Todo lo de hoy está integrado (PR #16 a #24). **No hay ramas de trabajo abiertas.** En GitHub solo quedan ramas viejas ya integradas (opcional borrarlas). Lo que sigue es el punto 13 de P0b, con prioridad alta.
+**Al cierre de la sesión 6 del 2026-12-30, `main` = `49a3c16`.** Hay **una rama abierta sin integrar:** `fix/talla-en-boton-mas`, con su Pull Request pendiente de aprobación. Hace que el botón **+** pida la talla antes de agregar, para cualquier producto y para los packs, y así evitar devoluciones. Lo que sigue es el punto 13 de P0b (prioridad alta), que sigue esperando la decisión A o B del dueño.
 
 | Pull Request | Qué trajo | Estado |
 |---|---|---|
@@ -184,7 +184,7 @@ Se parte en tres entregas. **El criterio de aceptación de todo P0** sigue siend
 1. **Pago real (Módulo 13).** Hoy el pago es una simulación (Bold Sandbox) y el vendedor confirma el pago a mano. Cuando haya pasarela, debe ser ella quien marque el pedido como pagado. Sin proveedor elegido todavía: pedir al dueño que decida.
 2. ~~**Quitar el descuento de unidades del navegador**~~ **HECHO** en la rama `fix/pack-por-conjunto-y-stock`: la sala ya no descuenta; solo lo hace el servidor al confirmar el pago.
 3. ~~**Pack comprado dos veces**~~ **HECHO** en la rama `fix/pack-por-conjunto-y-stock`: cada conjunto completo cobra el pack; el número de conjuntos lo marca el producto con menos unidades. Verificado: dos conjuntos dan 356.490 en la aplicación local.
-4. **Productos sumados con `+` no piden talla.** El servidor toma la primera talla con unidades. Debería preguntarla como la línea «Elegir».
+4. ~~**Productos sumados con `+` no piden talla.**~~ **HECHO** en la rama `fix/talla-en-boton-mas`: al pulsar `+` se abre un selector con las tallas que tienen stock (una fila por prenda en un pack). Si una prenda tiene una sola talla, se agrega directo. La talla elegida viaja al servidor y queda guardada en el pedido. Las líneas que ya estaban en el carrito antes del cambio siguen con la primera talla disponible.
 5. ~~**Upsell «mejora a Premium»**~~ **HECHO** (PR #22). El botón y el cobro usan la misma configuración. Dentro de un pack, el pago de la mejora se cobra aparte (rama `feat/upsell-fuera-de-pack`).
 6. **Ofertas y cupones viven dentro de `commercial_json`**, no en tablas propias. Falta una pantalla para administrarlos desde `/ofertas` que sea la fuente única.
 7. **`BroadcastControlPage.tsx` y `OnboardingPage.tsx`** todavía leen pedidos del `localStorage`. No muestran cifras de dinero, pero conviene unificarlos con `loadAllOrders()`.
@@ -288,7 +288,7 @@ pnpm test              # 350 pruebas
 pnpm run build
 ```
 
-Estado de la rama al cierre: `main` (`49a3c16`). No hay ramas de trabajo abiertas. Para empezar una tarea nueva, crea una rama desde `main`.
+Estado de la rama al cierre: `main` (`49a3c16`). Rama abierta: `fix/talla-en-boton-mas` (pendiente de PR). Prioridad: P0b punto 13, que espera la decisión A o B del dueño.
 Reconstruir la aplicación tras un cambio: `docker compose up -d --build app` desde la raíz. Abrir `http://localhost:47915`.
 
 Instalación nueva: copiar `.env.example` a `.env`, completar `POSTGRES_PASSWORD`, `DATABASE_URL`, `AUTH_SECRET` y `AI_KEYS_SECRET`; luego `pnpm install`, `pnpm db:migrate`, `pnpm db:seed`, `pnpm auth:create-owner`.
@@ -318,6 +318,7 @@ Panel de Supabase local: `http://localhost:8700`.
 | 2026-12-30 (sesión 3) | Integrados PR #19 (quitar prendas), #20 y #21 (pack por conjunto y sin descuento de inventario en la sala). Upsell configurable: en Ofertas se elige la prenda base, la prenda a la que mejora y cuánto paga de más. La sala y el servidor usan la misma configuración: el botón y el cobro ya no pueden diferir. Verificado con 349 pruebas y en navegador real (la mejora muestra $99.900). | Pendiente: aprobar el PR de `feat/upsell-configurable`. Limpieza de ramas y del archivo de compilación (ver registro). |
 | 2026-12-30 (sesión 4) | Integrados PR #22 (upsell configurable) y #23 (limpieza). Implementado: el pago de la mejora se cobra aparte también dentro de un pack (decisión del dueño). Verificado: 350 pruebas y un pedido real en la aplicación local (pack + mejora = $208.245). Se detectó una discrepancia entre la sala y el servidor cuando hay mejora con gorra (P0b punto 13). | Pendiente: aprobar el PR de `feat/upsell-fuera-de-pack`; borrar ramas en GitHub; resolver P0b punto 13 (prioridad alta). |
 | 2026-12-30 (sesión 5) | Integrado PR #24 (pago de la mejora cobrado aparte también dentro de un pack; confirmado por el dueño). Borradas en GitHub las ramas de la sesión. Verificado en la aplicación local: pack + mejora = $208.245. Documentación de cierre. | Pendiente: decidir A o B del punto 13 (prioridad alta); pago real (proveedor a elegir); talla en productos sumados con `+` (punto 4). |
+| 2026-12-30 (sesión 6) | Botón + con selector de talla para cualquier producto y para packs (una fila por prenda). Solo se ofrecen tallas con stock. Verificado en navegador real (10 y 7 comprobaciones) y en la base de datos: el pedido llega con la talla elegida. 350 pruebas. | Pendiente: aprobar el PR de `fix/talla-en-boton-mas`; decidir A o B del punto 13 (prioridad alta); pago real; elegir proveedor. |
 
 ### 2026-12-29 (tarde) — Pedidos en base de datos, Entrega 1
 - **Qué se hizo:** migración `0007_orders`, módulo `app/server/orders/` (validación, cálculo del dinero y rutas), sección Envíos en la configuración, retiro del prototipo de pedidos en memoria. 41 pruebas nuevas: 328 en total, ninguna falla.

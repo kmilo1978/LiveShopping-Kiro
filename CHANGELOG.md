@@ -1,4 +1,12 @@
 # CHANGELOG.md — Historial de Cambios y Decisiones
+## 2026-12-30 — El botón + pide la talla antes de agregar
+- **Problema:** el botón `+` de la lista agregaba la prenda con la primera talla que tuviera stock, sin preguntar. El comprador recibía una talla que no eligió, y eso genera devoluciones.
+- **Ahora:** al pulsar `+` en una prenda con varias tallas se abre un selector con las tallas que tienen stock. Las agotadas no aparecen. Si la prenda tiene una sola talla, se agrega directo. Un pack abre un selector con una fila por cada prenda.
+- **Pedido:** la talla elegida viaja al servidor y queda guardada en el pedido. El servidor no la cambia.
+- **Líneas anteriores:** las que ya estaban en el carrito antes de este cambio siguen con la primera talla disponible, como antes.
+- **Verificado en navegador real:** 10 comprobaciones para una prenda (elegir talla, ver que no aparecen las agotadas, pedido con la talla en la base de datos) y 7 para el pack. Pruebas automáticas: 350, todas pasando.
+- **Rama:** `fix/talla-en-boton-mas`, desde `main`, pendiente de Pull Request.
+
 ## 2026-12-30 — El pago de la mejora se cobra aparte, también dentro de un pack
 - **Decisión del dueño:** dentro de un pack, el monto de la mejora se suma aparte. El pack cobra su precio fijo y la mejora se cobra encima.
 - **Cómo funciona:** cada línea mejorada guarda su pago adicional. El pack calcula su descuento con el precio base de cada producto, sin ese pago, así que el pago nunca se descuenta.
