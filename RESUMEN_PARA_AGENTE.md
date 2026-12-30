@@ -315,3 +315,9 @@ Panel de Supabase local: `http://localhost:8700`.
 - **Verificado:** 12 comprobaciones de punta a punta en dos navegadores con sesiones separadas, más 340 pruebas automáticas.
 - **Corregido aparte, a pedido del dueño:** en la lista de productos de la sala solo había `+` para sumar. Ahora, cuando hay unidades en el carrito, aparece `−` y la cantidad; al llegar a cero el producto sale del carrito. Probado en navegador real (8 comprobaciones).
 - **Siguiente paso:** decidir con el dueño si sigue el pago real (Módulo 13), las transmisiones de verdad (Módulo 5) o la analítica leyendo del servidor (P4).
+
+### 2026-12-30 (noche) — Arreglo: se puede quitar cualquier prenda de la lista
+- **Qué pasó:** el botón − de la lista de productos solo funcionaba con las prendas agregadas con + o con el pack. La prenda elegida con talla y color no tenía −.
+- **Arreglo:** el − cuenta el carrito completo y sabe quitar de cada fuente. Rama ix/quitar-cualquier-prenda (desde main), pendiente de Pull Request.
+- **Verificado:** 8 comprobaciones en navegador real (+, Elegir y pack) y 340 pruebas.
+- **Pendiente para decidir con el dueño:** si las ramas ya integradas se borran de GitHub.
